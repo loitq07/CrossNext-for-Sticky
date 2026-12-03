@@ -1,246 +1,124 @@
 {
   "version": 1,
   "baseUrl": "https://github.com/loitq07/CrossNext-for-Sticky/releases/download/dictionaries-v1/",
+  "languages": [
+    {
+      "code": "en",
+      "name": "English",
+      "viName": "Tiếng Anh"
+    },
+    {
+      "code": "vi",
+      "name": "Vietnamese",
+      "viName": "Tiếng Việt"
+    },
+    {
+      "code": "ar",
+      "name": "Arabic",
+      "viName": "Tiếng Ả Rập"
+    },
+    {
+      "code": "zh",
+      "name": "Chinese",
+      "viName": "Tiếng Trung"
+    },
+    {
+      "code": "fr",
+      "name": "French",
+      "viName": "Tiếng Pháp"
+    },
+    {
+      "code": "de",
+      "name": "German",
+      "viName": "Tiếng Đức"
+    },
+    {
+      "code": "ja",
+      "name": "Japanese",
+      "viName": "Tiếng Nhật"
+    },
+    {
+      "code": "ko",
+      "name": "Korean",
+      "viName": "Tiếng Hàn"
+    },
+    {
+      "code": "es",
+      "name": "Spanish",
+      "viName": "Tiếng Tây Ban Nha"
+    },
+    {
+      "code": "it",
+      "name": "Italian",
+      "viName": "Tiếng Ý"
+    },
+    {
+      "code": "pt",
+      "name": "Portuguese",
+      "viName": "Tiếng Bồ Đào Nha"
+    },
+    {
+      "code": "ru",
+      "name": "Russian",
+      "viName": "Tiếng Nga"
+    },
+    {
+      "code": "nl",
+      "name": "Dutch",
+      "viName": "Tiếng Hà Lan"
+    },
+    {
+      "code": "pl",
+      "name": "Polish",
+      "viName": "Tiếng Ba Lan"
+    },
+    {
+      "code": "tr",
+      "name": "Turkish",
+      "viName": "Tiếng Thổ Nhĩ Kỳ"
+    },
+    {
+      "code": "sv",
+      "name": "Swedish",
+      "viName": "Tiếng Thụy Điển"
+    },
+    {
+      "code": "cs",
+      "name": "Czech",
+      "viName": "Tiếng Séc"
+    },
+    {
+      "code": "el",
+      "name": "Greek",
+      "viName": "Tiếng Hy Lạp"
+    },
+    {
+      "code": "th",
+      "name": "Thai",
+      "viName": "Tiếng Thái"
+    },
+    {
+      "code": "id",
+      "name": "Indonesian",
+      "viName": "Tiếng Indonesia"
+    },
+    {
+      "code": "hi",
+      "name": "Hindi",
+      "viName": "Tiếng Hindi"
+    }
+  ],
   "dictionaries": [
-    {
-      "id": "en-vi",
-      "folder": "English-Vietnamese",
-      "name": "ENGLISH - VIETNAMESE",
-      "viName": "Anh - Việt",
-      "desc": "English to Vietnamese (386k entries, OVDP)",
-      "viDesc": "Từ điển Anh - Việt (386k từ, Hồ Ngọc Đức)",
-      "size": 17474657,
-      "files": [
-        {
-          "name": "star_anhviet.dict.dz",
-          "asset": "en-vi--star_anhviet.dict.dz",
-          "size": 7935293,
-          "sha256": "922455abaf433805ff3805f4cd4f11adad6fdc9d73e39a117691a1bcc7208df6"
-        },
-        {
-          "name": "star_anhviet.idx",
-          "asset": "en-vi--star_anhviet.idx",
-          "size": 9539180,
-          "sha256": "ca8c19e1ef4710f517e5c53483456530df26d32fa2efc145957559b75a1d24f8"
-        },
-        {
-          "name": "star_anhviet.ifo",
-          "asset": "en-vi--star_anhviet.ifo",
-          "size": 184,
-          "sha256": "24e7d6f28f10e5dd108fcc0b7579a615eb4d786648c4b35a12eb44e34107753a"
-        }
-      ]
-    },
-    {
-      "id": "vi-en",
-      "folder": "Vietnamese-English",
-      "name": "VIETNAMESE - ENGLISH",
-      "viName": "Việt - Anh",
-      "desc": "Vietnamese to English (42k entries, OVDP)",
-      "viDesc": "Từ điển Việt - Anh (42k từ, Hồ Ngọc Đức)",
-      "size": 1806521,
-      "files": [
-        {
-          "name": "star_vietanh.dict.dz",
-          "asset": "vi-en--star_vietanh.dict.dz",
-          "size": 975554,
-          "sha256": "a5c4ea773afbbfacfa8a5a2974a3aaeb813a366706f785a1d32814fcdbe1ccd1"
-        },
-        {
-          "name": "star_vietanh.idx",
-          "asset": "vi-en--star_vietanh.idx",
-          "size": 830813,
-          "sha256": "e71a92ff717430692692cd7627c5463855a98260ccecfb9f28aafd7862966bbe"
-        },
-        {
-          "name": "star_vietanh.ifo",
-          "asset": "vi-en--star_vietanh.ifo",
-          "size": 154,
-          "sha256": "d12cf084ae4f339282fec7ae3f30bea4cd34abb26a5e6534c1b5a85ce13e648a"
-        }
-      ]
-    },
-    {
-      "id": "vi-vi",
-      "folder": "Vietnamese",
-      "name": "VIETNAMESE",
-      "viName": "Từ điển Tiếng Việt",
-      "desc": "Vietnamese monolingual (23.8k entries)",
-      "viDesc": "Từ điển Tiếng Việt (23.8k từ, Hồ Ngọc Đức)",
-      "size": 2322386,
-      "files": [
-        {
-          "name": "star_vietviet.dict.dz",
-          "asset": "vi-vi--star_vietviet.dict.dz",
-          "size": 1843987,
-          "sha256": "6a9174d0af15d4f6dd2566c857b288186a771cbc733eaa6ac2e9b67a98ba8091"
-        },
-        {
-          "name": "star_vietviet.idx",
-          "asset": "vi-vi--star_vietviet.idx",
-          "size": 478200,
-          "sha256": "9d37c09fcdeb056f9b47ff0e335deeb909a1cec7b60647f276a5118441a3b6c3"
-        },
-        {
-          "name": "star_vietviet.ifo",
-          "asset": "vi-vi--star_vietviet.ifo",
-          "size": 199,
-          "sha256": "7259faee682a307f548f5e9b20ea148c0ae29948a40b5461c1b32a9e484dc3b8"
-        }
-      ]
-    },
-    {
-      "id": "ja-vi",
-      "folder": "Japanese-Vietnamese",
-      "name": "JAPANESE - VIETNAMESE",
-      "viName": "Nhật - Việt",
-      "desc": "Japanese to Vietnamese (172k entries, OVDP)",
-      "viDesc": "Từ điển Nhật - Việt (172k từ, OVDP)",
-      "size": 15391913,
-      "files": [
-        {
-          "name": "star_nhatviet.dict.dz",
-          "asset": "ja-vi--star_nhatviet.dict.dz",
-          "size": 11649868,
-          "sha256": "031c457a45d917c573bdc1cb46392efa3e7268f94f1a08e51c8878164e800007"
-        },
-        {
-          "name": "star_nhatviet.idx",
-          "asset": "ja-vi--star_nhatviet.idx",
-          "size": 3741886,
-          "sha256": "b4ec0fc563061a3ac0d7ad55758b8ef5751a96f3202fbea725627fd33cffe27c"
-        },
-        {
-          "name": "star_nhatviet.ifo",
-          "asset": "ja-vi--star_nhatviet.ifo",
-          "size": 159,
-          "sha256": "18cad44b669f04cde5a35238a0b47ea77c139693d8846854039583089e31475e"
-        }
-      ]
-    },
-    {
-      "id": "zh-vi",
-      "folder": "Chinese-Vietnamese",
-      "name": "CHINESE - VIETNAMESE",
-      "viName": "Trung - Việt",
-      "desc": "Chinese to Vietnamese (161k entries, OVDP)",
-      "viDesc": "Từ điển Trung - Việt (161k từ, OVDP)",
-      "size": 10269944,
-      "files": [
-        {
-          "name": "star_trungviet.dict.dz",
-          "asset": "zh-vi--star_trungviet.dict.dz",
-          "size": 7141278,
-          "sha256": "2a8c027c93976ed271e8dbedd1067b666c8dc977f84750c1f9f8e444c281ca8c"
-        },
-        {
-          "name": "star_trungviet.idx",
-          "asset": "zh-vi--star_trungviet.idx",
-          "size": 3128508,
-          "sha256": "5fe92f8b533348c6a609093672710210238e7758110518ced0457372847ad7d6"
-        },
-        {
-          "name": "star_trungviet.ifo",
-          "asset": "zh-vi--star_trungviet.ifo",
-          "size": 158,
-          "sha256": "b9ef9e20aef4d8806dddb4d75f10e22109a1a3b3440b20c6087ea3981ffac4ef"
-        }
-      ]
-    },
-    {
-      "id": "ko-vi",
-      "folder": "Korean-Vietnamese",
-      "name": "KOREAN - VIETNAMESE",
-      "viName": "Hàn - Việt",
-      "desc": "Korean to Vietnamese (49.8k entries, OVDP)",
-      "viDesc": "Từ điển Hàn - Việt (49.8k từ, OVDP)",
-      "size": 17065117,
-      "files": [
-        {
-          "name": "star_hanviet.dict.dz",
-          "asset": "ko-vi--star_hanviet.dict.dz",
-          "size": 16200477,
-          "sha256": "bcf5473c19068614515d8cddfe748420938d8eda70c1a39cf92cc412c3b270de"
-        },
-        {
-          "name": "star_hanviet.idx",
-          "asset": "ko-vi--star_hanviet.idx",
-          "size": 864504,
-          "sha256": "179c5398751cbba0d4124b1eab07f6b11fa0349f042560dd8bde2a258374b1c0"
-        },
-        {
-          "name": "star_hanviet.ifo",
-          "asset": "ko-vi--star_hanviet.ifo",
-          "size": 136,
-          "sha256": "cd8c9bf9673000ccfeb791e899f8591e297b733707adb55b11b085fcb6c81881"
-        }
-      ]
-    },
-    {
-      "id": "vi-ko",
-      "folder": "Vietnamese-Korean",
-      "name": "VIETNAMESE - KOREAN",
-      "viName": "Việt - Hàn",
-      "desc": "Vietnamese to Korean (22.1k entries, OVDP)",
-      "viDesc": "Từ điển Việt - Hàn (22.1k từ, OVDP)",
-      "size": 1948387,
-      "files": [
-        {
-          "name": "star_viethan.dict.dz",
-          "asset": "vi-ko--star_viethan.dict.dz",
-          "size": 1530304,
-          "sha256": "ad335f2497271e9ea0f5e7611cf218bf8bacf162b146524310d11e64fe59284c"
-        },
-        {
-          "name": "star_viethan.idx",
-          "asset": "vi-ko--star_viethan.idx",
-          "size": 417928,
-          "sha256": "098f44f47a411c531d22416329cc3fb510c50b4408339efc74a1048349d3a5ef"
-        },
-        {
-          "name": "star_viethan.ifo",
-          "asset": "vi-ko--star_viethan.ifo",
-          "size": 155,
-          "sha256": "b24a395897864abcf43d8384c129abe05150183d6cfacd2a868faeed8e6ebfc6"
-        }
-      ]
-    },
-    {
-      "id": "fr-vi",
-      "folder": "French-Vietnamese",
-      "name": "FRENCH - VIETNAMESE",
-      "viName": "Pháp - Việt",
-      "desc": "French to Vietnamese (47.4k entries, OVDP)",
-      "viDesc": "Từ điển Pháp - Việt (47.4k từ, OVDP)",
-      "size": 3161655,
-      "files": [
-        {
-          "name": "star_phapviet.dict.dz",
-          "asset": "fr-vi--star_phapviet.dict.dz",
-          "size": 2297525,
-          "sha256": "006aa658e43343e87a51af916d73f027c4062d39df6239ae65b99f4a59456584"
-        },
-        {
-          "name": "star_phapviet.idx",
-          "asset": "fr-vi--star_phapviet.idx",
-          "size": 863974,
-          "sha256": "ac49ab4207ccccf63e40ae7f491263169277be5d381b70529c43667588544e21"
-        },
-        {
-          "name": "star_phapviet.ifo",
-          "asset": "fr-vi--star_phapviet.ifo",
-          "size": 156,
-          "sha256": "907236dedb9e00c9af612fcbb3acf2711215578dd1013d2690aa15872fb839ba"
-        }
-      ]
-    },
     {
       "id": "en-simple",
       "folder": "English Simple",
       "name": "ENGLISH SIMPLE",
-      "viName": "Từ điển Anh - Anh",
+      "viName": "Anh - Anh (English Simple)",
       "desc": "Simple English definitions (Wiktionary)",
       "viDesc": "Giải nghĩa tiếng Anh đơn giản (Wiktionary)",
+      "langs": [
+        "en"
+      ],
       "size": 104102302,
       "files": [
         {
@@ -306,12 +184,498 @@
       ]
     },
     {
+      "id": "en-vi",
+      "folder": "English-Vietnamese",
+      "name": "ENGLISH - VIETNAMESE",
+      "viName": "Anh - Việt (386k từ)",
+      "desc": "English to Vietnamese (386k entries, OVDP)",
+      "viDesc": "Từ điển Anh - Việt (386k từ, Hồ Ngọc Đức)",
+      "langs": [
+        "en",
+        "vi"
+      ],
+      "size": 17474657,
+      "files": [
+        {
+          "name": "star_anhviet.dict.dz",
+          "asset": "en-vi--star_anhviet.dict.dz",
+          "size": 7935293,
+          "sha256": "922455abaf433805ff3805f4cd4f11adad6fdc9d73e39a117691a1bcc7208df6"
+        },
+        {
+          "name": "star_anhviet.idx",
+          "asset": "en-vi--star_anhviet.idx",
+          "size": 9539180,
+          "sha256": "ca8c19e1ef4710f517e5c53483456530df26d32fa2efc145957559b75a1d24f8"
+        },
+        {
+          "name": "star_anhviet.ifo",
+          "asset": "en-vi--star_anhviet.ifo",
+          "size": 184,
+          "sha256": "24e7d6f28f10e5dd108fcc0b7579a615eb4d786648c4b35a12eb44e34107753a"
+        }
+      ]
+    },
+    {
+      "id": "en-ar",
+      "folder": "FreeDict EN-AR",
+      "name": "ENGLISH - ARABIC",
+      "viName": "Anh - Ả Rập",
+      "desc": "English to Arabic (87k entries, FreeDict)",
+      "viDesc": "Từ điển Anh - Ả Rập (87k từ, FreeDict)",
+      "langs": [
+        "en",
+        "ar"
+      ],
+      "size": 2082561,
+      "files": [
+        {
+          "name": "COPYING",
+          "asset": "en-ar--COPYING",
+          "size": 18487,
+          "sha256": "5aab25807293519364ffc97cf092cd6bd5bcc8aac512009637f2c335a80c5108"
+        },
+        {
+          "name": "eng-ara.dict.dz",
+          "asset": "en-ar--eng-ara.dict.dz",
+          "size": 529268,
+          "sha256": "2026678654ac402cce90ca694bc245c8e80a943f38a6854bcbfae5c5982a9174"
+        },
+        {
+          "name": "eng-ara.idx",
+          "asset": "en-ar--eng-ara.idx",
+          "size": 1533212,
+          "sha256": "d93bb298e92101d368ecb0e755c1e9cf51755750d7076d9ad6af2465db0bbd27"
+        },
+        {
+          "name": "eng-ara.ifo",
+          "asset": "en-ar--eng-ara.ifo",
+          "size": 1594,
+          "sha256": "84a65189e600a71a3e5cf06fe3928dc9d24350daef283769cd308fbb32b66ace"
+        }
+      ]
+    },
+    {
+      "id": "en-es",
+      "folder": "WikDict EN-ES",
+      "name": "ENGLISH - SPANISH",
+      "viName": "Anh - Tây Ban Nha",
+      "desc": "English to Spanish (WikDict)",
+      "viDesc": "Từ điển Anh - Tây Ban Nha (WikDict)",
+      "langs": [
+        "en",
+        "es"
+      ],
+      "size": 7234620,
+      "files": [
+        {
+          "name": "ATTRIBUTION-expansion.txt",
+          "asset": "en-es--ATTRIBUTION-expansion.txt",
+          "size": 803,
+          "sha256": "e88084d6393787b49bb09211a08fedcaf74cf90e30326f862a84dc23fad7dc1e"
+        },
+        {
+          "name": "ATTRIBUTION.txt",
+          "asset": "en-es--ATTRIBUTION.txt",
+          "size": 974,
+          "sha256": "8d02dc3b387faec784878a1fd2045e9af47cda3e9db1e0dc9c7124dda146e3d2"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "en-es--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "LICENSE-expansion.txt",
+          "asset": "en-es--LICENSE-expansion.txt",
+          "size": 624,
+          "sha256": "daa1a69900d01b789ee9bd7f761847d9b01f5a7572de7e30690af4e46745b2cc"
+        },
+        {
+          "name": "stardict.dict.dz",
+          "asset": "en-es--stardict.dict.dz",
+          "size": 1169570,
+          "sha256": "e2a87289a726fdfe4f5525702dbe6ce5f332a363e5304fc0cb23f8fa0959ba93"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-es--stardict.idx",
+          "size": 1883106,
+          "sha256": "6980cd9c8cc7bca966aa483e472b373145547538090a2b45fd2d51e714c2a205"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-es--stardict.ifo",
+          "size": 954,
+          "sha256": "7204b1635f85141da75211698ce4201dbe61f73697a5e05d4f06a262dc53064c"
+        },
+        {
+          "name": "stardict.syn",
+          "asset": "en-es--stardict.syn",
+          "size": 4158451,
+          "sha256": "50201dd1badf9885a34ea20fd07abad72ccd95d26bcfe52039fa8a1c5b638509"
+        }
+      ]
+    },
+    {
+      "id": "en-fr",
+      "folder": "WikDict EN-FR",
+      "name": "ENGLISH - FRENCH",
+      "viName": "Anh - Pháp",
+      "desc": "English to French (WikDict)",
+      "viDesc": "Từ điển Anh - Pháp (WikDict)",
+      "langs": [
+        "en",
+        "fr"
+      ],
+      "size": 5927545,
+      "files": [
+        {
+          "name": "ATTRIBUTION.txt",
+          "asset": "en-fr--ATTRIBUTION.txt",
+          "size": 974,
+          "sha256": "d1ebd11112b5bbf1ee93f22241200e0fb389ae345212a0315432d877fe3f3e3e"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "en-fr--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "stardict.dict",
+          "asset": "en-fr--stardict.dict",
+          "size": 3492440,
+          "sha256": "7187f5f1a9c4b42ac725a810644d9443eeafbb1ea9d5fc6f0d1ed4c0f16b970a"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-fr--stardict.idx",
+          "size": 1439486,
+          "sha256": "de01bb6cc67fcffc4a37d46cbf6d314b3e3cb5b14317d5c470daa4aee2a80235"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-fr--stardict.ifo",
+          "size": 903,
+          "sha256": "860a79926da0752b0eb4951a4eb035f56041247c220464f26b469bcb59113994"
+        },
+        {
+          "name": "stardict.syn",
+          "asset": "en-fr--stardict.syn",
+          "size": 973604,
+          "sha256": "033301c41492d6c1837e98a3778d701467def34053756e1a8f1a1e6bdb4dc0fa"
+        }
+      ]
+    },
+    {
+      "id": "en-de",
+      "folder": "WikDict EN-DE",
+      "name": "ENGLISH - GERMAN",
+      "viName": "Anh - Đức",
+      "desc": "English to German (WikDict)",
+      "viDesc": "Từ điển Anh - Đức (WikDict)",
+      "langs": [
+        "en",
+        "de"
+      ],
+      "size": 5506694,
+      "files": [
+        {
+          "name": "ATTRIBUTION-expansion.txt",
+          "asset": "en-de--ATTRIBUTION-expansion.txt",
+          "size": 309,
+          "sha256": "c050b7762d9863d18b1abda308fa8f48391e28d5784d815604536c1f1aa9a492"
+        },
+        {
+          "name": "ATTRIBUTION.txt",
+          "asset": "en-de--ATTRIBUTION.txt",
+          "size": 974,
+          "sha256": "1af92f553bcd3d207b99d32a1536b13f2b915d2442799fe6542351a7aece22f3"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "en-de--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "LICENSE-expansion.txt",
+          "asset": "en-de--LICENSE-expansion.txt",
+          "size": 406,
+          "sha256": "75642a0f317b9b9e783dbb0162add890d6370585b0ccecf72041b66d9065258c"
+        },
+        {
+          "name": "stardict.dict.dz",
+          "asset": "en-de--stardict.dict.dz",
+          "size": 980546,
+          "sha256": "bfea8c73fbf286e4b43dcbeef3b98e2dfa4bc88e78d4724aa08ccbf2a5cd72e0"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-de--stardict.idx",
+          "size": 1295405,
+          "sha256": "bb434f72618d79945e739f7a40060cdeefb68ee2fc879c51ab7e8c07a0db68ff"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-de--stardict.ifo",
+          "size": 953,
+          "sha256": "95a8c740809606ba146bf3271d934f1d0d06a47db946f060af55940b446c558a"
+        },
+        {
+          "name": "stardict.syn",
+          "asset": "en-de--stardict.syn",
+          "size": 3207963,
+          "sha256": "62ed0ffc292bcd4e91c45a89169faf92bae6dd2b5d022294b642874f4891e02e"
+        }
+      ]
+    },
+    {
+      "id": "en-ja",
+      "folder": "WikDict EN-JA",
+      "name": "ENGLISH - JAPANESE",
+      "viName": "Anh - Nhật",
+      "desc": "English to Japanese (WikDict)",
+      "viDesc": "Từ điển Anh - Nhật (WikDict)",
+      "langs": [
+        "en",
+        "ja"
+      ],
+      "size": 10436951,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-ja--stardict.dict",
+          "size": 9693347,
+          "sha256": "3fc577be600af739e7ac8cabc1276a75cffc8aed6914b451e7963300f12326af"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-ja--stardict.idx",
+          "size": 742706,
+          "sha256": "d58900e680515a717b47306e3404ebbf615da1c7aeca4a183495834ee41c241d"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-ja--stardict.ifo",
+          "size": 898,
+          "sha256": "6f7521b6abb260c32fe409f798ac2bb3d893cc0328bb462429166382b4289e04"
+        }
+      ]
+    },
+    {
+      "id": "en-zh",
+      "folder": "WikDict EN-ZH",
+      "name": "ENGLISH - CHINESE",
+      "viName": "Anh - Trung",
+      "desc": "English to Chinese (WikDict)",
+      "viDesc": "Từ điển Anh - Trung (WikDict)",
+      "langs": [
+        "en",
+        "zh"
+      ],
+      "size": 7028201,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-zh--stardict.dict",
+          "size": 6539015,
+          "sha256": "c999bb96fa66683cbe6877ca870322cc2900e582b613c9983e54473468fa7942"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-zh--stardict.idx",
+          "size": 488301,
+          "sha256": "98e39f4b30c6c90045604edabb047bdc41178f3b2c7940999d4d3c92542806d4"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-zh--stardict.ifo",
+          "size": 885,
+          "sha256": "875e1481751722fd9d93c1d415b61106c2f24c3e0bbf4cb17df992d2e0b64a2c"
+        }
+      ]
+    },
+    {
+      "id": "ko-en",
+      "folder": "Wiktionary KO-EN",
+      "name": "KOREAN - ENGLISH",
+      "viName": "Hàn - Anh",
+      "desc": "Korean to English (56k entries, Wiktionary)",
+      "viDesc": "Từ điển Hàn - Anh (56k từ, Wiktionary)",
+      "langs": [
+        "ko",
+        "en"
+      ],
+      "size": 17117670,
+      "files": [
+        {
+          "name": "ko-en.dict.dz",
+          "asset": "ko-en--ko-en.dict.dz",
+          "size": 8663545,
+          "sha256": "3d7e5fd012235b86edd3588b5373452c634ebe4d62fadf232ecbf15bb66bc2d6"
+        },
+        {
+          "name": "ko-en.idx",
+          "asset": "ko-en--ko-en.idx",
+          "size": 945065,
+          "sha256": "6c7442aa761b70c8e9bc4acef21a0ace964971a9c416a5f53ee1390877b70974"
+        },
+        {
+          "name": "ko-en.ifo",
+          "asset": "ko-en--ko-en.ifo",
+          "size": 312,
+          "sha256": "ab9734aad6417d5073e91fd26655dec0f31b9c981f700a76fc6f38dd3d424595"
+        },
+        {
+          "name": "ko-en.syn",
+          "asset": "ko-en--ko-en.syn",
+          "size": 7508748,
+          "sha256": "8ccb49082874af3150d1cc45086bf4774d42833888c41e91ba9997610a6ec081"
+        }
+      ]
+    },
+    {
+      "id": "en-it",
+      "folder": "WikDict EN-IT",
+      "name": "ENGLISH - ITALIAN",
+      "viName": "Anh - Ý",
+      "desc": "English to Italian (WikDict)",
+      "viDesc": "Từ điển Anh - Ý (WikDict)",
+      "langs": [
+        "en",
+        "it"
+      ],
+      "size": 14041545,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-it--stardict.dict",
+          "size": 12998599,
+          "sha256": "b75a67ab8b12f3c7bbc6f9e1d81290d52ea5a9ec66f89d36936f80ef4a84cb78"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-it--stardict.idx",
+          "size": 1042063,
+          "sha256": "68a13a8b524b05ef83be8bc5b7d30c1d3900ffc971edefb8cf6ae684a576618a"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-it--stardict.ifo",
+          "size": 883,
+          "sha256": "9ed2fde82735b209274fd8abb21df51018ecf702c6bd80df11eafc92b14e945d"
+        }
+      ]
+    },
+    {
+      "id": "en-pt",
+      "folder": "WikDict EN-PT",
+      "name": "ENGLISH - PORTUGUESE",
+      "viName": "Anh - Bồ Đào Nha",
+      "desc": "English to Portuguese (WikDict)",
+      "viDesc": "Từ điển Anh - Bồ Đào Nha (WikDict)",
+      "langs": [
+        "en",
+        "pt"
+      ],
+      "size": 6948938,
+      "files": [
+        {
+          "name": "ATTRIBUTION-expansion.txt",
+          "asset": "en-pt--ATTRIBUTION-expansion.txt",
+          "size": 858,
+          "sha256": "e0e4a590db6b95c3b441d91358f7f82c45e60343e71277fb2b069d561e9effde"
+        },
+        {
+          "name": "ATTRIBUTION.txt",
+          "asset": "en-pt--ATTRIBUTION.txt",
+          "size": 974,
+          "sha256": "c542e9de0531a877538946b18728e4cd1f6db947772db0dc400c3c55bb1efa37"
+        },
+        {
+          "name": "LICENSE-CC-BY-SA-4.0.txt",
+          "asset": "en-pt--LICENSE-CC-BY-SA-4.0.txt",
+          "size": 20138,
+          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+        },
+        {
+          "name": "LICENSE-expansion.txt",
+          "asset": "en-pt--LICENSE-expansion.txt",
+          "size": 527,
+          "sha256": "26778263244481a31a68ceacc02626ced83ac411dc84c8ca8eca3c00e93ac96f"
+        },
+        {
+          "name": "stardict.dict.dz",
+          "asset": "en-pt--stardict.dict.dz",
+          "size": 1012759,
+          "sha256": "221750d4159df7019779e0e583330879c6c3ad5eac62d93c39c7a0047ddf5b6c"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-pt--stardict.idx",
+          "size": 1888775,
+          "sha256": "8ccc4a4592d525a7268c4e5371826f2d924ccb3c683acf1d0908283c909c3072"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-pt--stardict.ifo",
+          "size": 956,
+          "sha256": "c9b9a9ec8059dcb5a056d60bd7412342ddbec6fb9d8fd4e2b7c7d29c282566d2"
+        },
+        {
+          "name": "stardict.syn",
+          "asset": "en-pt--stardict.syn",
+          "size": 4023951,
+          "sha256": "fccf8ec12474b0c299c13ba9ff12c95d352e98d47701c2cb219a52f856c84ca8"
+        }
+      ]
+    },
+    {
+      "id": "en-ru",
+      "folder": "WikDict EN-RU",
+      "name": "ENGLISH - RUSSIAN",
+      "viName": "Anh - Nga",
+      "desc": "English to Russian (WikDict)",
+      "viDesc": "Từ điển Anh - Nga (WikDict)",
+      "langs": [
+        "en",
+        "ru"
+      ],
+      "size": 19630784,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-ru--stardict.dict",
+          "size": 18434483,
+          "sha256": "062d044f747affdda073b48d020003875d1a15f67a13bfd1d4b8af0a9057892c"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-ru--stardict.idx",
+          "size": 1195412,
+          "sha256": "5fbcb969361df35e5375a96c423b35b4b9d7069af0897f47d70e11cd531c0a4a"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-ru--stardict.ifo",
+          "size": 889,
+          "sha256": "7a20a2ab8632374ee3910c8c60337d2607424408f30a9c4b61e79a81c8c6d2fb"
+        }
+      ]
+    },
+    {
       "id": "es-es",
       "folder": "Spanish Wiktionary",
-      "name": "SPANISH WIKTIONARY",
-      "viName": "Từ điển Tây Ban Nha",
-      "desc": "Spanish monolingual definitions",
+      "name": "SPANISH MONOLINGUAL",
+      "viName": "Đơn ngữ Tây Ban Nha",
+      "desc": "Spanish monolingual definitions (Wiktionary)",
       "viDesc": "Từ điển đơn ngữ tiếng Tây Ban Nha",
+      "langs": [
+        "es"
+      ],
       "size": 31773986,
       "files": [
         {
@@ -377,61 +741,377 @@
       ]
     },
     {
-      "id": "en-es",
-      "folder": "WikDict EN-ES",
-      "name": "ENGLISH - SPANISH",
-      "viName": "Anh - Tây Ban Nha",
-      "desc": "English to Spanish (WikDict)",
-      "viDesc": "Từ điển Anh - Tây Ban Nha (WikDict)",
-      "size": 7234620,
+      "id": "fr-fr",
+      "folder": "French Wiktionary",
+      "name": "FRENCH MONOLINGUAL",
+      "viName": "Đơn ngữ Pháp",
+      "desc": "French monolingual definitions (546k, Wiktionary)",
+      "viDesc": "Từ điển đơn ngữ tiếng Pháp (546k từ)",
+      "langs": [
+        "fr"
+      ],
+      "size": 114604419,
       "files": [
         {
-          "name": "ATTRIBUTION-expansion.txt",
-          "asset": "en-es--ATTRIBUTION-expansion.txt",
-          "size": 803,
-          "sha256": "e88084d6393787b49bb09211a08fedcaf74cf90e30326f862a84dc23fad7dc1e"
+          "name": "fr-fr.dict.dz",
+          "asset": "fr-fr--fr-fr.dict.dz",
+          "size": 73456321,
+          "sha256": "b410db888aa9b960e22ad7ef2b19f924a223eda5e4fca8b871c8ae4e2fda0065"
         },
         {
-          "name": "ATTRIBUTION.txt",
-          "asset": "en-es--ATTRIBUTION.txt",
-          "size": 974,
-          "sha256": "8d02dc3b387faec784878a1fd2045e9af47cda3e9db1e0dc9c7124dda146e3d2"
+          "name": "fr-fr.idx",
+          "asset": "fr-fr--fr-fr.idx",
+          "size": 11126797,
+          "sha256": "a9b2812ad95462da2eadb4898e90b1346a20ba9542e47557469a0eedffa6115e"
         },
         {
-          "name": "LICENSE-CC-BY-SA-4.0.txt",
-          "asset": "en-es--LICENSE-CC-BY-SA-4.0.txt",
-          "size": 20138,
-          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+          "name": "fr-fr.ifo",
+          "asset": "fr-fr--fr-fr.ifo",
+          "size": 323,
+          "sha256": "b202d8e7b5aad652ddb71e69477264c2d5713b4742452cf8f6e194ec07ee0e84"
         },
         {
-          "name": "LICENSE-expansion.txt",
-          "asset": "en-es--LICENSE-expansion.txt",
-          "size": 624,
-          "sha256": "daa1a69900d01b789ee9bd7f761847d9b01f5a7572de7e30690af4e46745b2cc"
+          "name": "fr-fr.syn",
+          "asset": "fr-fr--fr-fr.syn",
+          "size": 30020978,
+          "sha256": "66fee2918fb4ec3f1b4c709714d06257cd3f907492bb0a943974bb6bb2faf12f"
+        }
+      ]
+    },
+    {
+      "id": "de-de",
+      "folder": "German Wiktionary",
+      "name": "GERMAN MONOLINGUAL",
+      "viName": "Đơn ngữ Đức",
+      "desc": "German monolingual definitions (186k, Wiktionary)",
+      "viDesc": "Từ điển đơn ngữ tiếng Đức (186k từ)",
+      "langs": [
+        "de"
+      ],
+      "size": 57161122,
+      "files": [
+        {
+          "name": "de-de.dict.dz",
+          "asset": "de-de--de-de.dict.dz",
+          "size": 40403345,
+          "sha256": "49fa118cf7828e54782e3cf124e793a8e6cf0fab400affafce751078cc3f5e95"
         },
         {
-          "name": "stardict.dict.dz",
-          "asset": "en-es--stardict.dict.dz",
-          "size": 1169570,
-          "sha256": "e2a87289a726fdfe4f5525702dbe6ce5f332a363e5304fc0cb23f8fa0959ba93"
+          "name": "de-de.idx",
+          "asset": "de-de--de-de.idx",
+          "size": 3757816,
+          "sha256": "9d24614abdb043f4958f699f97047ff2aaa076b72e822716ccfe76908fc94288"
         },
         {
-          "name": "stardict.idx",
-          "asset": "en-es--stardict.idx",
-          "size": 1883106,
-          "sha256": "6980cd9c8cc7bca966aa483e472b373145547538090a2b45fd2d51e714c2a205"
+          "name": "de-de.ifo",
+          "asset": "de-de--de-de.ifo",
+          "size": 315,
+          "sha256": "53349b7a28a95a0c374e06cac8ed51ffecc389487a34c4b64ca92dd287978185"
         },
         {
-          "name": "stardict.ifo",
-          "asset": "en-es--stardict.ifo",
-          "size": 954,
-          "sha256": "7204b1635f85141da75211698ce4201dbe61f73697a5e05d4f06a262dc53064c"
+          "name": "de-de.syn",
+          "asset": "de-de--de-de.syn",
+          "size": 12999646,
+          "sha256": "f45bc702865388425711bc0cccd89bb67652f4547bfab3cdbfef7c6ec1730b1e"
+        }
+      ]
+    },
+    {
+      "id": "it-it",
+      "folder": "Italian Wiktionary",
+      "name": "ITALIAN MONOLINGUAL",
+      "viName": "Đơn ngữ Ý",
+      "desc": "Italian monolingual definitions (302k, Wiktionary)",
+      "viDesc": "Từ điển đơn ngữ tiếng Ý (302k từ)",
+      "langs": [
+        "it"
+      ],
+      "size": 31882621,
+      "files": [
+        {
+          "name": "it-it.dict.dz",
+          "asset": "it-it--it-it.dict.dz",
+          "size": 19969704,
+          "sha256": "a37052079d515c0345118694ec5c552d94cd961f849256107a376501cb159e5d"
         },
         {
-          "name": "stardict.syn",
-          "asset": "en-es--stardict.syn",
-          "size": 4158451,
-          "sha256": "50201dd1badf9885a34ea20fd07abad72ccd95d26bcfe52039fa8a1c5b638509"
+          "name": "it-it.idx",
+          "asset": "it-it--it-it.idx",
+          "size": 6060029,
+          "sha256": "c9c0b0e89dd271394a2f83ced68cdb40868b2da073ad570e0284206e3f73681c"
+        },
+        {
+          "name": "it-it.ifo",
+          "asset": "it-it--it-it.ifo",
+          "size": 319,
+          "sha256": "feea5993d1b3e39532f938f6efcd53351e1e17b977b72b2cab38b661e36cbb0b"
+        },
+        {
+          "name": "it-it.syn",
+          "asset": "it-it--it-it.syn",
+          "size": 5852569,
+          "sha256": "969efc1669cf1772e4a1d796ff310379a91083fa6ca4cfa961ae59b02ef9b9d0"
+        }
+      ]
+    },
+    {
+      "id": "pt-pt",
+      "folder": "Portuguese Wiktionary",
+      "name": "PORTUGUESE MONOLINGUAL",
+      "viName": "Đơn ngữ Bồ Đào Nha",
+      "desc": "Portuguese monolingual definitions (96k, Wiktionary)",
+      "viDesc": "Từ điển đơn ngữ tiếng Bồ Đào Nha (96k từ)",
+      "langs": [
+        "pt"
+      ],
+      "size": 30517685,
+      "files": [
+        {
+          "name": "pt-pt.dict.dz",
+          "asset": "pt-pt--pt-pt.dict.dz",
+          "size": 12320373,
+          "sha256": "322cede3558ab63fc39a4eaa19d908481706e3a4b03ebc1ca079fbc5b5ef9c90"
+        },
+        {
+          "name": "pt-pt.idx",
+          "asset": "pt-pt--pt-pt.idx",
+          "size": 1804986,
+          "sha256": "dd1aca426e9fb3b560d906deadc389f2adca3f15f7de24da07b86000b4e0d3f2"
+        },
+        {
+          "name": "pt-pt.ifo",
+          "asset": "pt-pt--pt-pt.ifo",
+          "size": 322,
+          "sha256": "9dc28d48cca0aa1b93c0772e8dd557cf6d17c89471223f22c1fa228d98a357ed"
+        },
+        {
+          "name": "pt-pt.syn",
+          "asset": "pt-pt--pt-pt.syn",
+          "size": 16392004,
+          "sha256": "9e8b961cd6c741b700b75b0bb4d76297cd554b8718d717f07c6818d461f7678b"
+        }
+      ]
+    },
+    {
+      "id": "ja-ja",
+      "folder": "Japanese Wiktionary",
+      "name": "JAPANESE MONOLINGUAL",
+      "viName": "Đơn ngữ Nhật",
+      "desc": "Japanese monolingual definitions (118k, Wiktionary)",
+      "viDesc": "Từ điển đơn ngữ tiếng Nhật (118k từ)",
+      "langs": [
+        "ja"
+      ],
+      "size": 22498773,
+      "files": [
+        {
+          "name": "ja-ja.dict.dz",
+          "asset": "ja-ja--ja-ja.dict.dz",
+          "size": 18172830,
+          "sha256": "18e2e5af1d78157f39c499fb66ff715faa39d70a9dede6d91b3252ff50b90e73"
+        },
+        {
+          "name": "ja-ja.idx",
+          "asset": "ja-ja--ja-ja.idx",
+          "size": 2172763,
+          "sha256": "c7a52de79173d724397a399ec6cf13b5f8f1f03f1a296d79add1c9a68bf352d7"
+        },
+        {
+          "name": "ja-ja.ifo",
+          "asset": "ja-ja--ja-ja.ifo",
+          "size": 333,
+          "sha256": "d01596c84d7e98e81e9be84a9eb0722e5b2be95e0d8d1914f9e0719a5c3eac20"
+        },
+        {
+          "name": "ja-ja.syn",
+          "asset": "ja-ja--ja-ja.syn",
+          "size": 2152847,
+          "sha256": "47c11ef7064f5946224fd519cd392b1721bf1beb6bb588f7bf9a259343cbfc41"
+        }
+      ]
+    },
+    {
+      "id": "zh-zh",
+      "folder": "Chinese Wiktionary",
+      "name": "CHINESE MONOLINGUAL",
+      "viName": "Đơn ngữ Trung",
+      "desc": "Chinese monolingual definitions (65k, Wiktionary)",
+      "viDesc": "Từ điển đơn ngữ tiếng Trung (65k từ)",
+      "langs": [
+        "zh"
+      ],
+      "size": 13162744,
+      "files": [
+        {
+          "name": "zh-zh.dict.dz",
+          "asset": "zh-zh--zh-zh.dict.dz",
+          "size": 11287443,
+          "sha256": "8189d6302815817888db70e41988e62e704c48c1f737de1825fedb4424e3ca56"
+        },
+        {
+          "name": "zh-zh.idx",
+          "asset": "zh-zh--zh-zh.idx",
+          "size": 1081950,
+          "sha256": "e3ee97a979eda4c2e77baf3117d4d7448ef98aee6e4ec6191adb668319dbfdcc"
+        },
+        {
+          "name": "zh-zh.ifo",
+          "asset": "zh-zh--zh-zh.ifo",
+          "size": 313,
+          "sha256": "bd7749690e9c06c13255edbaed3364f81d5f5ecf7fa6bb76102090799e82e67a"
+        },
+        {
+          "name": "zh-zh.syn",
+          "asset": "zh-zh--zh-zh.syn",
+          "size": 793038,
+          "sha256": "a420142014d3508fe50190a2da66c4cd7e44534ad8466077f99f9bb5ae5ac091"
+        }
+      ]
+    },
+    {
+      "id": "nl-nl",
+      "folder": "Dutch Wiktionary",
+      "name": "DUTCH MONOLINGUAL",
+      "viName": "Đơn ngữ Hà Lan",
+      "desc": "Dutch monolingual definitions (Wiktionary)",
+      "viDesc": "Từ điển đơn ngữ tiếng Hà Lan",
+      "langs": [
+        "nl"
+      ],
+      "size": 54686022,
+      "files": [
+        {
+          "name": "nl-nl.dict.dz",
+          "asset": "nl-nl--nl-nl.dict.dz",
+          "size": 33176809,
+          "sha256": "f06d6f9bee325c70427e2b72edb9ceceb26aa938c1ae2e9b62923ae2c5672d19"
+        },
+        {
+          "name": "nl-nl.idx",
+          "asset": "nl-nl--nl-nl.idx",
+          "size": 4546771,
+          "sha256": "2001edf95bc3364fec297257b5ae86712749a40aa84a2745496fd4fc5a2eabf5"
+        },
+        {
+          "name": "nl-nl.ifo",
+          "asset": "nl-nl--nl-nl.ifo",
+          "size": 326,
+          "sha256": "12b1b64b54cb63e4e26d30d4d1607be287dbf96ddc6ea226a36759bae86e5a00"
+        },
+        {
+          "name": "nl-nl.syn",
+          "asset": "nl-nl--nl-nl.syn",
+          "size": 16962116,
+          "sha256": "706a862acfd62ac3134cfbbbee5e004a27a428077d558c8723982a8cdeb672bc"
+        }
+      ]
+    },
+    {
+      "id": "pl-pl",
+      "folder": "Polish Wiktionary",
+      "name": "POLISH MONOLINGUAL",
+      "viName": "Đơn ngữ Ba Lan",
+      "desc": "Polish monolingual definitions (Wiktionary)",
+      "viDesc": "Từ điển đơn ngữ tiếng Ba Lan",
+      "langs": [
+        "pl"
+      ],
+      "size": 55339577,
+      "files": [
+        {
+          "name": "pl-pl.dict.dz",
+          "asset": "pl-pl--pl-pl.dict.dz",
+          "size": 33525527,
+          "sha256": "429a7b1b4a4dbea996ca85786317c8940b65c3960cf4369b0a9414affbc6cca4"
+        },
+        {
+          "name": "pl-pl.idx",
+          "asset": "pl-pl--pl-pl.idx",
+          "size": 2419868,
+          "sha256": "7260dac2bb5a06bce5d8ef7f1ceaf4868f17575606253b634ffa2fb8230b7faf"
+        },
+        {
+          "name": "pl-pl.ifo",
+          "asset": "pl-pl--pl-pl.ifo",
+          "size": 330,
+          "sha256": "1a0c3133a8632ac4b62de3587dcb21497d6b16d4170bdf52dae8783c6958858d"
+        },
+        {
+          "name": "pl-pl.syn",
+          "asset": "pl-pl--pl-pl.syn",
+          "size": 19393852,
+          "sha256": "2267c01ca24f7b40c69a8086409b2bd2a0bce0c9032573fbd4b2a67a4b03823b"
+        }
+      ]
+    },
+    {
+      "id": "vi-vi",
+      "folder": "Vietnamese",
+      "name": "VIETNAMESE MONOLINGUAL",
+      "viName": "Từ điển Tiếng Việt",
+      "desc": "Vietnamese monolingual (23.8k entries)",
+      "viDesc": "Từ điển Tiếng Việt (23.8k từ, Hồ Ngọc Đức)",
+      "langs": [
+        "vi"
+      ],
+      "size": 2322386,
+      "files": [
+        {
+          "name": "star_vietviet.dict.dz",
+          "asset": "vi-vi--star_vietviet.dict.dz",
+          "size": 1843987,
+          "sha256": "6a9174d0af15d4f6dd2566c857b288186a771cbc733eaa6ac2e9b67a98ba8091"
+        },
+        {
+          "name": "star_vietviet.idx",
+          "asset": "vi-vi--star_vietviet.idx",
+          "size": 478200,
+          "sha256": "9d37c09fcdeb056f9b47ff0e335deeb909a1cec7b60647f276a5118441a3b6c3"
+        },
+        {
+          "name": "star_vietviet.ifo",
+          "asset": "vi-vi--star_vietviet.ifo",
+          "size": 199,
+          "sha256": "7259faee682a307f548f5e9b20ea148c0ae29948a40b5461c1b32a9e484dc3b8"
+        }
+      ]
+    },
+    {
+      "id": "ar-en",
+      "folder": "Wiktionary AR-EN",
+      "name": "ARABIC - ENGLISH",
+      "viName": "Ả Rập - Anh",
+      "desc": "Arabic to English (151k entries, Wiktionary)",
+      "viDesc": "Từ điển Ả Rập - Anh (151k từ, Wiktionary)",
+      "langs": [
+        "ar",
+        "en"
+      ],
+      "size": 53883229,
+      "files": [
+        {
+          "name": "ar-en.dict.dz",
+          "asset": "ar-en--ar-en.dict.dz",
+          "size": 16810716,
+          "sha256": "1b1af03d5abffb2ed71834b064a173e5ec0b6e0f3e1fc88c1dc0ab18ebd17cd1"
+        },
+        {
+          "name": "ar-en.idx",
+          "asset": "ar-en--ar-en.idx",
+          "size": 3114944,
+          "sha256": "71a08fc6199cd02f2926652a26b9348ed7a9db60ee7bb3a591da12dda948471f"
+        },
+        {
+          "name": "ar-en.ifo",
+          "asset": "ar-en--ar-en.ifo",
+          "size": 315,
+          "sha256": "8f86f6c2b4c01e255ed296381789bf939a186832234ba69748220699bd9ba774"
+        },
+        {
+          "name": "ar-en.syn",
+          "asset": "ar-en--ar-en.syn",
+          "size": 33957254,
+          "sha256": "0870e9df81cfd5d454ddbbbef0b2f6e7ff2115dd4fb1714528c9384a4899beb8"
         }
       ]
     },
@@ -442,6 +1122,10 @@
       "viName": "Tây Ban Nha - Anh",
       "desc": "Spanish to English (WikDict)",
       "viDesc": "Từ điển Tây Ban Nha - Anh (WikDict)",
+      "langs": [
+        "es",
+        "en"
+      ],
       "size": 19178757,
       "files": [
         {
@@ -495,59 +1179,16 @@
       ]
     },
     {
-      "id": "en-fr",
-      "folder": "WikDict EN-FR",
-      "name": "ENGLISH - FRENCH",
-      "viName": "Anh - Pháp",
-      "desc": "English to French (WikDict)",
-      "viDesc": "Từ điển Anh - Pháp (WikDict)",
-      "size": 5927545,
-      "files": [
-        {
-          "name": "ATTRIBUTION.txt",
-          "asset": "en-fr--ATTRIBUTION.txt",
-          "size": 974,
-          "sha256": "d1ebd11112b5bbf1ee93f22241200e0fb389ae345212a0315432d877fe3f3e3e"
-        },
-        {
-          "name": "LICENSE-CC-BY-SA-4.0.txt",
-          "asset": "en-fr--LICENSE-CC-BY-SA-4.0.txt",
-          "size": 20138,
-          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
-        },
-        {
-          "name": "stardict.dict",
-          "asset": "en-fr--stardict.dict",
-          "size": 3492440,
-          "sha256": "7187f5f1a9c4b42ac725a810644d9443eeafbb1ea9d5fc6f0d1ed4c0f16b970a"
-        },
-        {
-          "name": "stardict.idx",
-          "asset": "en-fr--stardict.idx",
-          "size": 1439486,
-          "sha256": "de01bb6cc67fcffc4a37d46cbf6d314b3e3cb5b14317d5c470daa4aee2a80235"
-        },
-        {
-          "name": "stardict.ifo",
-          "asset": "en-fr--stardict.ifo",
-          "size": 903,
-          "sha256": "860a79926da0752b0eb4951a4eb035f56041247c220464f26b469bcb59113994"
-        },
-        {
-          "name": "stardict.syn",
-          "asset": "en-fr--stardict.syn",
-          "size": 973604,
-          "sha256": "033301c41492d6c1837e98a3778d701467def34053756e1a8f1a1e6bdb4dc0fa"
-        }
-      ]
-    },
-    {
       "id": "fr-en",
       "folder": "WikDict FR-EN",
       "name": "FRENCH - ENGLISH",
       "viName": "Pháp - Anh",
       "desc": "French to English (WikDict)",
       "viDesc": "Từ điển Pháp - Anh (WikDict)",
+      "langs": [
+        "fr",
+        "en"
+      ],
       "size": 9755203,
       "files": [
         {
@@ -589,71 +1230,16 @@
       ]
     },
     {
-      "id": "en-de",
-      "folder": "WikDict EN-DE",
-      "name": "ENGLISH - GERMAN",
-      "viName": "Anh - Đức",
-      "desc": "English to German (WikDict)",
-      "viDesc": "Từ điển Anh - Đức (WikDict)",
-      "size": 5506694,
-      "files": [
-        {
-          "name": "ATTRIBUTION-expansion.txt",
-          "asset": "en-de--ATTRIBUTION-expansion.txt",
-          "size": 309,
-          "sha256": "c050b7762d9863d18b1abda308fa8f48391e28d5784d815604536c1f1aa9a492"
-        },
-        {
-          "name": "ATTRIBUTION.txt",
-          "asset": "en-de--ATTRIBUTION.txt",
-          "size": 974,
-          "sha256": "1af92f553bcd3d207b99d32a1536b13f2b915d2442799fe6542351a7aece22f3"
-        },
-        {
-          "name": "LICENSE-CC-BY-SA-4.0.txt",
-          "asset": "en-de--LICENSE-CC-BY-SA-4.0.txt",
-          "size": 20138,
-          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
-        },
-        {
-          "name": "LICENSE-expansion.txt",
-          "asset": "en-de--LICENSE-expansion.txt",
-          "size": 406,
-          "sha256": "75642a0f317b9b9e783dbb0162add890d6370585b0ccecf72041b66d9065258c"
-        },
-        {
-          "name": "stardict.dict.dz",
-          "asset": "en-de--stardict.dict.dz",
-          "size": 980546,
-          "sha256": "bfea8c73fbf286e4b43dcbeef3b98e2dfa4bc88e78d4724aa08ccbf2a5cd72e0"
-        },
-        {
-          "name": "stardict.idx",
-          "asset": "en-de--stardict.idx",
-          "size": 1295405,
-          "sha256": "bb434f72618d79945e739f7a40060cdeefb68ee2fc879c51ab7e8c07a0db68ff"
-        },
-        {
-          "name": "stardict.ifo",
-          "asset": "en-de--stardict.ifo",
-          "size": 953,
-          "sha256": "95a8c740809606ba146bf3271d934f1d0d06a47db946f060af55940b446c558a"
-        },
-        {
-          "name": "stardict.syn",
-          "asset": "en-de--stardict.syn",
-          "size": 3207963,
-          "sha256": "62ed0ffc292bcd4e91c45a89169faf92bae6dd2b5d022294b642874f4891e02e"
-        }
-      ]
-    },
-    {
       "id": "de-en",
       "folder": "WikDict DE-EN",
       "name": "GERMAN - ENGLISH",
       "viName": "Đức - Anh",
       "desc": "German to English (WikDict)",
       "viDesc": "Từ điển Đức - Anh (WikDict)",
+      "langs": [
+        "de",
+        "en"
+      ],
       "size": 39236086,
       "files": [
         {
@@ -707,61 +1293,35 @@
       ]
     },
     {
-      "id": "en-pt",
-      "folder": "WikDict EN-PT",
-      "name": "ENGLISH - PORTUGUESE",
-      "viName": "Anh - Bồ Đào Nha",
-      "desc": "English to Portuguese (WikDict)",
-      "viDesc": "Từ điển Anh - Bồ Đào Nha (WikDict)",
-      "size": 6948938,
+      "id": "it-en",
+      "folder": "WikDict IT-EN",
+      "name": "ITALIAN - ENGLISH",
+      "viName": "Ý - Anh",
+      "desc": "Italian to English (WikDict)",
+      "viDesc": "Từ điển Ý - Anh (WikDict)",
+      "langs": [
+        "it",
+        "en"
+      ],
+      "size": 5630888,
       "files": [
         {
-          "name": "ATTRIBUTION-expansion.txt",
-          "asset": "en-pt--ATTRIBUTION-expansion.txt",
-          "size": 858,
-          "sha256": "e0e4a590db6b95c3b441d91358f7f82c45e60343e71277fb2b069d561e9effde"
-        },
-        {
-          "name": "ATTRIBUTION.txt",
-          "asset": "en-pt--ATTRIBUTION.txt",
-          "size": 974,
-          "sha256": "c542e9de0531a877538946b18728e4cd1f6db947772db0dc400c3c55bb1efa37"
-        },
-        {
-          "name": "LICENSE-CC-BY-SA-4.0.txt",
-          "asset": "en-pt--LICENSE-CC-BY-SA-4.0.txt",
-          "size": 20138,
-          "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
-        },
-        {
-          "name": "LICENSE-expansion.txt",
-          "asset": "en-pt--LICENSE-expansion.txt",
-          "size": 527,
-          "sha256": "26778263244481a31a68ceacc02626ced83ac411dc84c8ca8eca3c00e93ac96f"
-        },
-        {
-          "name": "stardict.dict.dz",
-          "asset": "en-pt--stardict.dict.dz",
-          "size": 1012759,
-          "sha256": "221750d4159df7019779e0e583330879c6c3ad5eac62d93c39c7a0047ddf5b6c"
+          "name": "stardict.dict",
+          "asset": "it-en--stardict.dict",
+          "size": 5115137,
+          "sha256": "fba89bddafaa5f4befe0060c3e0a361d8cc11f5f33bac2b312bbcce22bec1654"
         },
         {
           "name": "stardict.idx",
-          "asset": "en-pt--stardict.idx",
-          "size": 1888775,
-          "sha256": "8ccc4a4592d525a7268c4e5371826f2d924ccb3c683acf1d0908283c909c3072"
+          "asset": "it-en--stardict.idx",
+          "size": 514869,
+          "sha256": "d9deb90145549569432f0d6c241d0b29d295c5252734c4eb6a928cb6c6908ddf"
         },
         {
           "name": "stardict.ifo",
-          "asset": "en-pt--stardict.ifo",
-          "size": 956,
-          "sha256": "c9b9a9ec8059dcb5a056d60bd7412342ddbec6fb9d8fd4e2b7c7d29c282566d2"
-        },
-        {
-          "name": "stardict.syn",
-          "asset": "en-pt--stardict.syn",
-          "size": 4023951,
-          "sha256": "fccf8ec12474b0c299c13ba9ff12c95d352e98d47701c2cb219a52f856c84ca8"
+          "asset": "it-en--stardict.ifo",
+          "size": 882,
+          "sha256": "202a5a6cc374418a4f14275091b47261809c87058f0207c0edeefdb41e201237"
         }
       ]
     },
@@ -772,6 +1332,10 @@
       "viName": "Bồ Đào Nha - Anh",
       "desc": "Portuguese to English (WikDict)",
       "viDesc": "Từ điển Bồ Đào Nha - Anh (WikDict)",
+      "langs": [
+        "pt",
+        "en"
+      ],
       "size": 7079652,
       "files": [
         {
@@ -825,99 +1389,16 @@
       ]
     },
     {
-      "id": "en-it",
-      "folder": "WikDict EN-IT",
-      "name": "ENGLISH - ITALIAN",
-      "viName": "Anh - Ý",
-      "desc": "English to Italian (WikDict)",
-      "viDesc": "Từ điển Anh - Ý (WikDict)",
-      "size": 14041545,
-      "files": [
-        {
-          "name": "stardict.dict",
-          "asset": "en-it--stardict.dict",
-          "size": 12998599,
-          "sha256": "b75a67ab8b12f3c7bbc6f9e1d81290d52ea5a9ec66f89d36936f80ef4a84cb78"
-        },
-        {
-          "name": "stardict.idx",
-          "asset": "en-it--stardict.idx",
-          "size": 1042063,
-          "sha256": "68a13a8b524b05ef83be8bc5b7d30c1d3900ffc971edefb8cf6ae684a576618a"
-        },
-        {
-          "name": "stardict.ifo",
-          "asset": "en-it--stardict.ifo",
-          "size": 883,
-          "sha256": "9ed2fde82735b209274fd8abb21df51018ecf702c6bd80df11eafc92b14e945d"
-        }
-      ]
-    },
-    {
-      "id": "it-en",
-      "folder": "WikDict IT-EN",
-      "name": "ITALIAN - ENGLISH",
-      "viName": "Ý - Anh",
-      "desc": "Italian to English (WikDict)",
-      "viDesc": "Từ điển Ý - Anh (WikDict)",
-      "size": 5630888,
-      "files": [
-        {
-          "name": "stardict.dict",
-          "asset": "it-en--stardict.dict",
-          "size": 5115137,
-          "sha256": "fba89bddafaa5f4befe0060c3e0a361d8cc11f5f33bac2b312bbcce22bec1654"
-        },
-        {
-          "name": "stardict.idx",
-          "asset": "it-en--stardict.idx",
-          "size": 514869,
-          "sha256": "d9deb90145549569432f0d6c241d0b29d295c5252734c4eb6a928cb6c6908ddf"
-        },
-        {
-          "name": "stardict.ifo",
-          "asset": "it-en--stardict.ifo",
-          "size": 882,
-          "sha256": "202a5a6cc374418a4f14275091b47261809c87058f0207c0edeefdb41e201237"
-        }
-      ]
-    },
-    {
-      "id": "en-ru",
-      "folder": "WikDict EN-RU",
-      "name": "ENGLISH - RUSSIAN",
-      "viName": "Anh - Nga",
-      "desc": "English to Russian (WikDict)",
-      "viDesc": "Từ điển Anh - Nga (WikDict)",
-      "size": 19630784,
-      "files": [
-        {
-          "name": "stardict.dict",
-          "asset": "en-ru--stardict.dict",
-          "size": 18434483,
-          "sha256": "062d044f747affdda073b48d020003875d1a15f67a13bfd1d4b8af0a9057892c"
-        },
-        {
-          "name": "stardict.idx",
-          "asset": "en-ru--stardict.idx",
-          "size": 1195412,
-          "sha256": "5fbcb969361df35e5375a96c423b35b4b9d7069af0897f47d70e11cd531c0a4a"
-        },
-        {
-          "name": "stardict.ifo",
-          "asset": "en-ru--stardict.ifo",
-          "size": 889,
-          "sha256": "7a20a2ab8632374ee3910c8c60337d2607424408f30a9c4b61e79a81c8c6d2fb"
-        }
-      ]
-    },
-    {
       "id": "ru-en",
       "folder": "WikDict RU-EN",
       "name": "RUSSIAN - ENGLISH",
       "viName": "Nga - Anh",
       "desc": "Russian to English (WikDict)",
       "viDesc": "Từ điển Nga - Anh (WikDict)",
+      "langs": [
+        "ru",
+        "en"
+      ],
       "size": 7362131,
       "files": [
         {
@@ -941,41 +1422,16 @@
       ]
     },
     {
-      "id": "en-ja",
-      "folder": "WikDict EN-JA",
-      "name": "ENGLISH - JAPANESE",
-      "viName": "Anh - Nhật",
-      "desc": "English to Japanese (WikDict)",
-      "viDesc": "Từ điển Anh - Nhật (WikDict)",
-      "size": 10436951,
-      "files": [
-        {
-          "name": "stardict.dict",
-          "asset": "en-ja--stardict.dict",
-          "size": 9693347,
-          "sha256": "3fc577be600af739e7ac8cabc1276a75cffc8aed6914b451e7963300f12326af"
-        },
-        {
-          "name": "stardict.idx",
-          "asset": "en-ja--stardict.idx",
-          "size": 742706,
-          "sha256": "d58900e680515a717b47306e3404ebbf615da1c7aeca4a183495834ee41c241d"
-        },
-        {
-          "name": "stardict.ifo",
-          "asset": "en-ja--stardict.ifo",
-          "size": 898,
-          "sha256": "6f7521b6abb260c32fe409f798ac2bb3d893cc0328bb462429166382b4289e04"
-        }
-      ]
-    },
-    {
       "id": "ja-en",
       "folder": "WikDict JA-EN",
       "name": "JAPANESE - ENGLISH",
       "viName": "Nhật - Anh",
       "desc": "Japanese to English (WikDict)",
       "viDesc": "Từ điển Nhật - Anh (WikDict)",
+      "langs": [
+        "ja",
+        "en"
+      ],
       "size": 1962579,
       "files": [
         {
@@ -999,41 +1455,16 @@
       ]
     },
     {
-      "id": "en-zh",
-      "folder": "WikDict EN-ZH",
-      "name": "ENGLISH - CHINESE",
-      "viName": "Anh - Trung",
-      "desc": "English to Chinese (WikDict)",
-      "viDesc": "Từ điển Anh - Trung (WikDict)",
-      "size": 7028201,
-      "files": [
-        {
-          "name": "stardict.dict",
-          "asset": "en-zh--stardict.dict",
-          "size": 6539015,
-          "sha256": "c999bb96fa66683cbe6877ca870322cc2900e582b613c9983e54473468fa7942"
-        },
-        {
-          "name": "stardict.idx",
-          "asset": "en-zh--stardict.idx",
-          "size": 488301,
-          "sha256": "98e39f4b30c6c90045604edabb047bdc41178f3b2c7940999d4d3c92542806d4"
-        },
-        {
-          "name": "stardict.ifo",
-          "asset": "en-zh--stardict.ifo",
-          "size": 885,
-          "sha256": "875e1481751722fd9d93c1d415b61106c2f24c3e0bbf4cb17df992d2e0b64a2c"
-        }
-      ]
-    },
-    {
       "id": "zh-en",
       "folder": "WikDict ZH-EN",
       "name": "CHINESE - ENGLISH",
       "viName": "Trung - Anh",
       "desc": "Chinese to English (WikDict)",
       "viDesc": "Từ điển Trung - Anh (WikDict)",
+      "langs": [
+        "zh",
+        "en"
+      ],
       "size": 5292228,
       "files": [
         {
@@ -1053,6 +1484,795 @@
           "asset": "zh-en--stardict.ifo",
           "size": 884,
           "sha256": "ad5f77997e5dbd68c7b3788e903cb1e2bb17e86f93129f7ca89a77b07ca365f2"
+        }
+      ]
+    },
+    {
+      "id": "en-nl",
+      "folder": "WikDict EN-NL",
+      "name": "ENGLISH - DUTCH",
+      "viName": "Anh - Hà Lan",
+      "desc": "English to Dutch (WikDict)",
+      "viDesc": "Từ điển Anh - Hà Lan (WikDict)",
+      "langs": [
+        "en",
+        "nl"
+      ],
+      "size": 11897026,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-nl--stardict.dict",
+          "size": 11070069,
+          "sha256": "de67560218282aaec5887134e994a2b5937bd45c28945751d09c4736d6a2aaa8"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-nl--stardict.idx",
+          "size": 826073,
+          "sha256": "13ca6f63c0b303e2eab7cdbef988b0fae839aa9f608310ca2c5dcf73f471548c"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-nl--stardict.ifo",
+          "size": 884,
+          "sha256": "4988d43ee16e2338803e5c1a54215cd9163629da4bd401e046930ff335720421"
+        }
+      ]
+    },
+    {
+      "id": "nl-en",
+      "folder": "WikDict NL-EN",
+      "name": "DUTCH - ENGLISH",
+      "viName": "Hà Lan - Anh",
+      "desc": "Dutch to English (WikDict)",
+      "viDesc": "Từ điển Hà Lan - Anh (WikDict)",
+      "langs": [
+        "nl",
+        "en"
+      ],
+      "size": 7254541,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "nl-en--stardict.dict",
+          "size": 6487695,
+          "sha256": "db5310ba3b79bbe872a00383af6932f292895ccb09f4f3ca5cf910ecdeeac863"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "nl-en--stardict.idx",
+          "size": 765962,
+          "sha256": "0c6310e1162774c09c881703da79355dc77f67bcd0f2316e1620aa83989366bb"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "nl-en--stardict.ifo",
+          "size": 884,
+          "sha256": "3774d51a8773a8a97edd14cc06aebd01c2c77381185fafca70a274b2ca1845e9"
+        }
+      ]
+    },
+    {
+      "id": "en-pl",
+      "folder": "WikDict EN-PL",
+      "name": "ENGLISH - POLISH",
+      "viName": "Anh - Ba Lan",
+      "desc": "English to Polish (WikDict)",
+      "viDesc": "Từ điển Anh - Ba Lan (WikDict)",
+      "langs": [
+        "en",
+        "pl"
+      ],
+      "size": 17642698,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-pl--stardict.dict",
+          "size": 16247136,
+          "sha256": "3a573da4ebfa1f3ad0acfef44e72c93fe5acd59e961cab731909ef946a0266a9"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-pl--stardict.idx",
+          "size": 1394674,
+          "sha256": "2a32fd15dc5bb9eb26169d05c49b039f68544d122dc1a0a0b670a617f6cd863f"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-pl--stardict.ifo",
+          "size": 888,
+          "sha256": "2b577cc8388869bd1180e2482a29fa2c7548b5937cdf46d3e7b9e6c630d32f58"
+        }
+      ]
+    },
+    {
+      "id": "pl-en",
+      "folder": "WikDict PL-EN",
+      "name": "POLISH - ENGLISH",
+      "viName": "Ba Lan - Anh",
+      "desc": "Polish to English (WikDict)",
+      "viDesc": "Từ điển Ba Lan - Anh (WikDict)",
+      "langs": [
+        "pl",
+        "en"
+      ],
+      "size": 12027490,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "pl-en--stardict.dict",
+          "size": 11170163,
+          "sha256": "12afb07ff904a8eade6bd8883608a297e83cc4ec6ca9e3a0ca8b8684493abce2"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "pl-en--stardict.idx",
+          "size": 856440,
+          "sha256": "e92783f201d65d0c741d5420ea7170ea5f03f1ee92ef40183e887a3d4d932f56"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "pl-en--stardict.ifo",
+          "size": 887,
+          "sha256": "cdf65495fbd4e36141d34a9d7ee6bae7e3a6dcca6409f1fd5a95b3ebb0bba14b"
+        }
+      ]
+    },
+    {
+      "id": "en-tr",
+      "folder": "WikDict EN-TR",
+      "name": "ENGLISH - TURKISH",
+      "viName": "Anh - Thổ Nhĩ Kỳ",
+      "desc": "English to Turkish (WikDict)",
+      "viDesc": "Từ điển Anh - Thổ Nhĩ Kỳ (WikDict)",
+      "langs": [
+        "en",
+        "tr"
+      ],
+      "size": 7827839,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-tr--stardict.dict",
+          "size": 7297117,
+          "sha256": "27d7b128da567514b4e79298c35dc98d2585b93511152f4d2f80f8ea0a753164"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-tr--stardict.idx",
+          "size": 529840,
+          "sha256": "ec943bc083638566c278d2a3e78c7cbdc33e0c02fdf8303c06e421977dc04344"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-tr--stardict.ifo",
+          "size": 882,
+          "sha256": "31ec1a80f99af46cb0e08a6e99721e1f9ad4e0ebf9f533099a2e3e328c268245"
+        }
+      ]
+    },
+    {
+      "id": "tr-en",
+      "folder": "WikDict TR-EN",
+      "name": "TURKISH - ENGLISH",
+      "viName": "Thổ Nhĩ Kỳ - Anh",
+      "desc": "Turkish to English (WikDict)",
+      "viDesc": "Từ điển Thổ Nhĩ Kỳ - Anh (WikDict)",
+      "langs": [
+        "tr",
+        "en"
+      ],
+      "size": 1778571,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "tr-en--stardict.dict",
+          "size": 1536574,
+          "sha256": "0b309d8039487df5f04f542d90f21fdc6f9fc77cc3a5e020bf0b0d003e34927e"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "tr-en--stardict.idx",
+          "size": 241115,
+          "sha256": "06c3a94a50ffe319b2c7f61f2c07990916110f9ca3a5e686a07e92bfd3633102"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "tr-en--stardict.ifo",
+          "size": 882,
+          "sha256": "6eae19ff73a11ccc58e73b69570d960f9d6f0f5e203eaaf4294daea4be4b2a80"
+        }
+      ]
+    },
+    {
+      "id": "en-sv",
+      "folder": "WikDict EN-SV",
+      "name": "ENGLISH - SWEDISH",
+      "viName": "Anh - Thụy Điển",
+      "desc": "English to Swedish (WikDict)",
+      "viDesc": "Từ điển Anh - Thụy Điển (WikDict)",
+      "langs": [
+        "en",
+        "sv"
+      ],
+      "size": 11811021,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-sv--stardict.dict",
+          "size": 10963174,
+          "sha256": "78021e0343e450096e7cc7a75db2a70c3faa798f50899f0f743256f1014412b7"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-sv--stardict.idx",
+          "size": 846966,
+          "sha256": "e57e0afc26b9e3f6686b5d86bab1805aecae2c30a0d806358fa210b47c98b8e8"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-sv--stardict.ifo",
+          "size": 881,
+          "sha256": "26a7becea046c86a61b97ecf767fb10c72a20dec465a00713a5e95ea4a7994a9"
+        }
+      ]
+    },
+    {
+      "id": "sv-en",
+      "folder": "WikDict SV-EN",
+      "name": "SWEDISH - ENGLISH",
+      "viName": "Thụy Điển - Anh",
+      "desc": "Swedish to English (WikDict)",
+      "viDesc": "Từ điển Thụy Điển - Anh (WikDict)",
+      "langs": [
+        "sv",
+        "en"
+      ],
+      "size": 8549081,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "sv-en--stardict.dict",
+          "size": 5099533,
+          "sha256": "e1964245b2c0a4762ccaf5b1446502f3e54a303e625178e9c892a2f61ef5953d"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "sv-en--stardict.idx",
+          "size": 615635,
+          "sha256": "4018e624abe11aca2fce49fabf22d129fe3439f55746c15c802a238ac9e09f7a"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "sv-en--stardict.ifo",
+          "size": 901,
+          "sha256": "e110f395d9ad711da2670b023327e6664aa20279bb4630651e2c8551143114a8"
+        },
+        {
+          "name": "stardict.syn",
+          "asset": "sv-en--stardict.syn",
+          "size": 2833012,
+          "sha256": "68376d2497f612c3b31499d3d975ab71d9a7375e5dd00872fe42399ad0e02454"
+        }
+      ]
+    },
+    {
+      "id": "en-cs",
+      "folder": "WikDict EN-CS",
+      "name": "ENGLISH - CZECH",
+      "viName": "Anh - Séc",
+      "desc": "English to Czech (WikDict)",
+      "viDesc": "Từ điển Anh - Séc (WikDict)",
+      "langs": [
+        "en",
+        "cs"
+      ],
+      "size": 9671053,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-cs--stardict.dict",
+          "size": 9033634,
+          "sha256": "90f01d91f7b190958d68cda577be5015dd49e41c40ba33513a5e894fb9dc8b50"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-cs--stardict.idx",
+          "size": 636544,
+          "sha256": "af2d0e93799c17a77a77ed5a57e1e385c8c98efabd1a0fa453f2dc87136e9de0"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-cs--stardict.ifo",
+          "size": 875,
+          "sha256": "ebc7fbbfaea72a61f3b7d7923904b95a24fefabaa6070fd3abcaf4717d40260b"
+        }
+      ]
+    },
+    {
+      "id": "cs-en",
+      "folder": "WikDict CS-EN",
+      "name": "CZECH - ENGLISH",
+      "viName": "Séc - Anh",
+      "desc": "Czech to English (WikDict)",
+      "viDesc": "Từ điển Séc - Anh (WikDict)",
+      "langs": [
+        "cs",
+        "en"
+      ],
+      "size": 3364926,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "cs-en--stardict.dict",
+          "size": 2997951,
+          "sha256": "dcb29b0f68cac2db769eaef8421b87d51a8994a3e2f1d42ae9babc44111ecdb6"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "cs-en--stardict.idx",
+          "size": 366100,
+          "sha256": "edcae42a9b6d3fec1bc3d87c74167b3a7e542b942cb7fafcdd27f1323f96397a"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "cs-en--stardict.ifo",
+          "size": 875,
+          "sha256": "9c0faf657502b269dcf455adfd726fa55a871a76df6b25e3765be6be304c9154"
+        }
+      ]
+    },
+    {
+      "id": "en-el",
+      "folder": "WikDict EN-EL",
+      "name": "ENGLISH - GREEK",
+      "viName": "Anh - Hy Lạp",
+      "desc": "English to Greek (WikDict)",
+      "viDesc": "Từ điển Anh - Hy Lạp (WikDict)",
+      "langs": [
+        "en",
+        "el"
+      ],
+      "size": 9296572,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-el--stardict.dict",
+          "size": 8689529,
+          "sha256": "49d700d908316131f8a52b2fd5e70a69ad10b13c83bba9d08849f80c22448ea5"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-el--stardict.idx",
+          "size": 606153,
+          "sha256": "9028f9bbb97d389603d13ae39375610fe308d6063c14c75c0b8d446c147e3d48"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-el--stardict.ifo",
+          "size": 890,
+          "sha256": "5200819b8c316d0673cbe485cf2fb0c98f5d017b84fbc3bfef3c541b3d5844b7"
+        }
+      ]
+    },
+    {
+      "id": "el-en",
+      "folder": "WikDict EL-EN",
+      "name": "GREEK - ENGLISH",
+      "viName": "Hy Lạp - Anh",
+      "desc": "Greek to English (WikDict)",
+      "viDesc": "Từ điển Hy Lạp - Anh (WikDict)",
+      "langs": [
+        "el",
+        "en"
+      ],
+      "size": 6720382,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "el-en--stardict.dict",
+          "size": 5492158,
+          "sha256": "a69abf77fe9b5c505416b36f949def0580fec7a6f2b52dbee6cd18893aa562ce"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "el-en--stardict.idx",
+          "size": 1227333,
+          "sha256": "dc946a8494c398df62af2f76a9f1043977bedc836be9e91f9a959df5ecaa7dd4"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "el-en--stardict.ifo",
+          "size": 891,
+          "sha256": "dfc40fda24ce5664ad2077743636e725d8dbf0c338ba9735027d69b3205fe13f"
+        }
+      ]
+    },
+    {
+      "id": "en-th",
+      "folder": "Wiktionary EN-TH",
+      "name": "ENGLISH - THAI",
+      "viName": "Anh - Thái",
+      "desc": "English to Thai (Wiktionary)",
+      "viDesc": "Từ điển Anh - Thái (Wiktionary)",
+      "langs": [
+        "en",
+        "th"
+      ],
+      "size": 20102215,
+      "files": [
+        {
+          "name": "en-th.dict.dz",
+          "asset": "en-th--en-th.dict.dz",
+          "size": 10056125,
+          "sha256": "5f4b254270e8c1dab2bc7f3da65ccc31c0ec478000eed44a41b4213b64b329ca"
+        },
+        {
+          "name": "en-th.idx",
+          "asset": "en-th--en-th.idx",
+          "size": 9479552,
+          "sha256": "00fe41edb6228f8f56a21465bcc5b2b1a8e2e5630ac4d3cfba40e211bfef410f"
+        },
+        {
+          "name": "en-th.ifo",
+          "asset": "en-th--en-th.ifo",
+          "size": 393,
+          "sha256": "fd3ee01cae3945dbf9e13cca7c37efd03fa4933c4c6d21794dd348c0f5f22888"
+        },
+        {
+          "name": "en-th.syn",
+          "asset": "en-th--en-th.syn",
+          "size": 566145,
+          "sha256": "271c1f2bda60a9e2c4c343dbd893633cafba921cbe3bddc3a592206a32d449d4"
+        }
+      ]
+    },
+    {
+      "id": "th-en",
+      "folder": "Wiktionary TH-EN",
+      "name": "THAI - ENGLISH",
+      "viName": "Thái - Anh",
+      "desc": "Thai to English (Wiktionary)",
+      "viDesc": "Từ điển Thái - Anh (Wiktionary)",
+      "langs": [
+        "th",
+        "en"
+      ],
+      "size": 7345313,
+      "files": [
+        {
+          "name": "th-en.dict.dz",
+          "asset": "th-en--th-en.dict.dz",
+          "size": 6524431,
+          "sha256": "be5e0ebc5eb47a450ef3313a22cffd9799536f7e1e4668eb7dbbbe98996675e5"
+        },
+        {
+          "name": "th-en.idx",
+          "asset": "th-en--th-en.idx",
+          "size": 562546,
+          "sha256": "a7528d2d44c7cfb9d2bed857fe34d1c89e213b0b7049552fd6939713d9ca41fd"
+        },
+        {
+          "name": "th-en.ifo",
+          "asset": "th-en--th-en.ifo",
+          "size": 308,
+          "sha256": "f74573d598a49bf4a9dbfd6c0143f2cfaf106b0674e58684530ebf248451bfd5"
+        },
+        {
+          "name": "th-en.syn",
+          "asset": "th-en--th-en.syn",
+          "size": 258028,
+          "sha256": "55832f24d6abffa67fbc0d389859c7fc48cb470953f295ba47df915bead48bab"
+        }
+      ]
+    },
+    {
+      "id": "en-id",
+      "folder": "WikDict EN-ID",
+      "name": "ENGLISH - INDONESIAN",
+      "viName": "Anh - Indonesia",
+      "desc": "English to Indonesian (WikDict)",
+      "viDesc": "Từ điển Anh - Indonesia (WikDict)",
+      "langs": [
+        "en",
+        "id"
+      ],
+      "size": 4492565,
+      "files": [
+        {
+          "name": "stardict.dict",
+          "asset": "en-id--stardict.dict",
+          "size": 4188461,
+          "sha256": "55f162773774333c67a486dde00aca83b785f59888fec666c3260e74817b5581"
+        },
+        {
+          "name": "stardict.idx",
+          "asset": "en-id--stardict.idx",
+          "size": 303222,
+          "sha256": "f2400f55c3940608e821cec5fa9c25ebccf18ac99a381a39bbef86f00a69919e"
+        },
+        {
+          "name": "stardict.ifo",
+          "asset": "en-id--stardict.ifo",
+          "size": 882,
+          "sha256": "f068c069312acef2e9cf672ef6b413c3738dcb315c0f2517017aed93a1afb670"
+        }
+      ]
+    },
+    {
+      "id": "id-en",
+      "folder": "Wiktionary ID-EN",
+      "name": "INDONESIAN - ENGLISH",
+      "viName": "Indonesia - Anh",
+      "desc": "Indonesian to English (Wiktionary)",
+      "viDesc": "Từ điển Indonesia - Anh (Wiktionary)",
+      "langs": [
+        "id",
+        "en"
+      ],
+      "size": 8045200,
+      "files": [
+        {
+          "name": "id-en.dict.dz",
+          "asset": "id-en--id-en.dict.dz",
+          "size": 6541965,
+          "sha256": "bc206de9749b5e624de01b8664c6bed9ae531acc694d70224bbaa46ad205863b"
+        },
+        {
+          "name": "id-en.idx",
+          "asset": "id-en--id-en.idx",
+          "size": 655789,
+          "sha256": "34231a2ec83f0e3af2abbd6e074aed1750fbeaf7dc14abf522d6b9fe14766b52"
+        },
+        {
+          "name": "id-en.ifo",
+          "asset": "id-en--id-en.ifo",
+          "size": 315,
+          "sha256": "072783a06e1301971cb7ba6723fb40c72aeaa9c03079d73ba4c3ac8ecf4316b2"
+        },
+        {
+          "name": "id-en.syn",
+          "asset": "id-en--id-en.syn",
+          "size": 847131,
+          "sha256": "c6ce7a2bf7fcad564e2b355bfd77fc054864e30c7fb8aa783312e42edd0f1448"
+        }
+      ]
+    },
+    {
+      "id": "hi-en",
+      "folder": "Wiktionary HI-EN",
+      "name": "HINDI - ENGLISH",
+      "viName": "Hindi - Anh",
+      "desc": "Hindi to English (Wiktionary)",
+      "viDesc": "Từ điển Hindi - Anh (Wiktionary)",
+      "langs": [
+        "hi",
+        "en"
+      ],
+      "size": 12097693,
+      "files": [
+        {
+          "name": "hi-en.dict.dz",
+          "asset": "hi-en--hi-en.dict.dz",
+          "size": 5733352,
+          "sha256": "fe7402120b7de0e71e0b8a27f1163c3ebe64fb8215bff23f616f378efa27bd19"
+        },
+        {
+          "name": "hi-en.idx",
+          "asset": "hi-en--hi-en.idx",
+          "size": 701312,
+          "sha256": "520dce4475b469bb7f4d5764f9c6bc40deb5ca2e144a78502ecf8087d72a670a"
+        },
+        {
+          "name": "hi-en.ifo",
+          "asset": "hi-en--hi-en.ifo",
+          "size": 311,
+          "sha256": "ec962118c64ffc0e38152e685d56707cc8ad77388e88e19c6aaf15590b08fb18"
+        },
+        {
+          "name": "hi-en.syn",
+          "asset": "hi-en--hi-en.syn",
+          "size": 5662718,
+          "sha256": "e5cef5cc0f5bb507a13ae3f9cbe0e43727f77ffa3ef0f0bb119e73997d65c90f"
+        }
+      ]
+    },
+    {
+      "id": "vi-en",
+      "folder": "Vietnamese-English",
+      "name": "VIETNAMESE - ENGLISH",
+      "viName": "Việt - Anh (42k từ)",
+      "desc": "Vietnamese to English (42k entries, OVDP)",
+      "viDesc": "Từ điển Việt - Anh (42k từ, Hồ Ngọc Đức)",
+      "langs": [
+        "vi",
+        "en"
+      ],
+      "size": 1806521,
+      "files": [
+        {
+          "name": "star_vietanh.dict.dz",
+          "asset": "vi-en--star_vietanh.dict.dz",
+          "size": 975554,
+          "sha256": "a5c4ea773afbbfacfa8a5a2974a3aaeb813a366706f785a1d32814fcdbe1ccd1"
+        },
+        {
+          "name": "star_vietanh.idx",
+          "asset": "vi-en--star_vietanh.idx",
+          "size": 830813,
+          "sha256": "e71a92ff717430692692cd7627c5463855a98260ccecfb9f28aafd7862966bbe"
+        },
+        {
+          "name": "star_vietanh.ifo",
+          "asset": "vi-en--star_vietanh.ifo",
+          "size": 154,
+          "sha256": "d12cf084ae4f339282fec7ae3f30bea4cd34abb26a5e6534c1b5a85ce13e648a"
+        }
+      ]
+    },
+    {
+      "id": "ja-vi",
+      "folder": "Japanese-Vietnamese",
+      "name": "JAPANESE - VIETNAMESE",
+      "viName": "Nhật - Việt (172k từ)",
+      "desc": "Japanese to Vietnamese (172k entries, OVDP)",
+      "viDesc": "Từ điển Nhật - Việt (172k từ, OVDP)",
+      "langs": [
+        "ja",
+        "vi"
+      ],
+      "size": 15391913,
+      "files": [
+        {
+          "name": "star_nhatviet.dict.dz",
+          "asset": "ja-vi--star_nhatviet.dict.dz",
+          "size": 11649868,
+          "sha256": "031c457a45d917c573bdc1cb46392efa3e7268f94f1a08e51c8878164e800007"
+        },
+        {
+          "name": "star_nhatviet.idx",
+          "asset": "ja-vi--star_nhatviet.idx",
+          "size": 3741886,
+          "sha256": "b4ec0fc563061a3ac0d7ad55758b8ef5751a96f3202fbea725627fd33cffe27c"
+        },
+        {
+          "name": "star_nhatviet.ifo",
+          "asset": "ja-vi--star_nhatviet.ifo",
+          "size": 159,
+          "sha256": "18cad44b669f04cde5a35238a0b47ea77c139693d8846854039583089e31475e"
+        }
+      ]
+    },
+    {
+      "id": "zh-vi",
+      "folder": "Chinese-Vietnamese",
+      "name": "CHINESE - VIETNAMESE",
+      "viName": "Trung - Việt (161k từ)",
+      "desc": "Chinese to Vietnamese (161k entries, OVDP)",
+      "viDesc": "Từ điển Trung - Việt (161k từ, OVDP)",
+      "langs": [
+        "zh",
+        "vi"
+      ],
+      "size": 10269944,
+      "files": [
+        {
+          "name": "star_trungviet.dict.dz",
+          "asset": "zh-vi--star_trungviet.dict.dz",
+          "size": 7141278,
+          "sha256": "2a8c027c93976ed271e8dbedd1067b666c8dc977f84750c1f9f8e444c281ca8c"
+        },
+        {
+          "name": "star_trungviet.idx",
+          "asset": "zh-vi--star_trungviet.idx",
+          "size": 3128508,
+          "sha256": "5fe92f8b533348c6a609093672710210238e7758110518ced0457372847ad7d6"
+        },
+        {
+          "name": "star_trungviet.ifo",
+          "asset": "zh-vi--star_trungviet.ifo",
+          "size": 158,
+          "sha256": "b9ef9e20aef4d8806dddb4d75f10e22109a1a3b3440b20c6087ea3981ffac4ef"
+        }
+      ]
+    },
+    {
+      "id": "ko-vi",
+      "folder": "Korean-Vietnamese",
+      "name": "KOREAN - VIETNAMESE",
+      "viName": "Hàn - Việt (49.8k từ)",
+      "desc": "Korean to Vietnamese (49.8k entries, OVDP)",
+      "viDesc": "Từ điển Hàn - Việt (49.8k từ, OVDP)",
+      "langs": [
+        "ko",
+        "vi"
+      ],
+      "size": 17065117,
+      "files": [
+        {
+          "name": "star_hanviet.dict.dz",
+          "asset": "ko-vi--star_hanviet.dict.dz",
+          "size": 16200477,
+          "sha256": "bcf5473c19068614515d8cddfe748420938d8eda70c1a39cf92cc412c3b270de"
+        },
+        {
+          "name": "star_hanviet.idx",
+          "asset": "ko-vi--star_hanviet.idx",
+          "size": 864504,
+          "sha256": "179c5398751cbba0d4124b1eab07f6b11fa0349f042560dd8bde2a258374b1c0"
+        },
+        {
+          "name": "star_hanviet.ifo",
+          "asset": "ko-vi--star_hanviet.ifo",
+          "size": 136,
+          "sha256": "cd8c9bf9673000ccfeb791e899f8591e297b733707adb55b11b085fcb6c81881"
+        }
+      ]
+    },
+    {
+      "id": "vi-ko",
+      "folder": "Vietnamese-Korean",
+      "name": "VIETNAMESE - KOREAN",
+      "viName": "Việt - Hàn (22.1k từ)",
+      "desc": "Vietnamese to Korean (22.1k entries, OVDP)",
+      "viDesc": "Từ điển Việt - Hàn (22.1k từ, OVDP)",
+      "langs": [
+        "vi",
+        "ko"
+      ],
+      "size": 1948387,
+      "files": [
+        {
+          "name": "star_viethan.dict.dz",
+          "asset": "vi-ko--star_viethan.dict.dz",
+          "size": 1530304,
+          "sha256": "ad335f2497271e9ea0f5e7611cf218bf8bacf162b146524310d11e64fe59284c"
+        },
+        {
+          "name": "star_viethan.idx",
+          "asset": "vi-ko--star_viethan.idx",
+          "size": 417928,
+          "sha256": "098f44f47a411c531d22416329cc3fb510c50b4408339efc74a1048349d3a5ef"
+        },
+        {
+          "name": "star_viethan.ifo",
+          "asset": "vi-ko--star_viethan.ifo",
+          "size": 155,
+          "sha256": "b24a395897864abcf43d8384c129abe05150183d6cfacd2a868faeed8e6ebfc6"
+        }
+      ]
+    },
+    {
+      "id": "fr-vi",
+      "folder": "French-Vietnamese",
+      "name": "FRENCH - VIETNAMESE",
+      "viName": "Pháp - Việt (47.4k từ)",
+      "desc": "French to Vietnamese (47.4k entries, OVDP)",
+      "viDesc": "Từ điển Pháp - Việt (47.4k từ, OVDP)",
+      "langs": [
+        "fr",
+        "vi"
+      ],
+      "size": 3161655,
+      "files": [
+        {
+          "name": "star_phapviet.dict.dz",
+          "asset": "fr-vi--star_phapviet.dict.dz",
+          "size": 2297525,
+          "sha256": "006aa658e43343e87a51af916d73f027c4062d39df6239ae65b99f4a59456584"
+        },
+        {
+          "name": "star_phapviet.idx",
+          "asset": "fr-vi--star_phapviet.idx",
+          "size": 863974,
+          "sha256": "ac49ab4207ccccf63e40ae7f491263169277be5d381b70529c43667588544e21"
+        },
+        {
+          "name": "star_phapviet.ifo",
+          "asset": "fr-vi--star_phapviet.ifo",
+          "size": 156,
+          "sha256": "907236dedb9e00c9af612fcbb3acf2711215578dd1013d2690aa15872fb839ba"
         }
       ]
     }
