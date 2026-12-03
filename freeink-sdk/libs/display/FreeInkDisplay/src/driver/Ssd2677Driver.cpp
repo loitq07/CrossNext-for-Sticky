@@ -232,6 +232,7 @@ void Ssd2677Driver::streamGray4(EpdBus& bus) {
 
 void Ssd2677Driver::begin(EpdBus& bus) {
   _refreshPowered = false;
+  _pendingTurnOff = false;
   _gray4Valid = false;
   if (_prevFb) {
     memset(_prevFb, 0xFF, _bufferSize);
@@ -239,14 +240,18 @@ void Ssd2677Driver::begin(EpdBus& bus) {
   initController(bus);
 }
 
+void Ssd2677Driver::controllerIdle(EpdBus& bus) {
+  if (!_refreshPowered) return;
+  const uint8_t zero = 0x00;
+  bus.cmd(0x02);
+  bus.data(zero);
+  bus.waitBusy("ssd2677_idle_pof");
+  _refreshPowered = false;
+}
+
 void Ssd2677Driver::deepSleep(EpdBus& bus) {
-  if (_refreshPowered) {
-    const uint8_t zero = 0x00;
-    bus.cmd(0x02);
-    bus.data(zero);
-    bus.waitBusy("ssd2677_sleep_pof");
-    _refreshPowered = false;
-  }
+  _pendingTurnOff = false;
+  controllerIdle(bus);
   const uint8_t code = 0xA5;
   bus.cmd(0x07);
   bus.data(code);
@@ -258,7 +263,7 @@ void Ssd2677Driver::display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev,
 }
 
 bool Ssd2677Driver::displayStart(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, RefreshMode mode, bool turnOff) {
-  (void)turnOff;
+  _pendingTurnOff = turnOff;
   _lastRefreshMode = mode;
 
   latchWaveform(bus, mode, false);
@@ -286,13 +291,14 @@ bool Ssd2677Driver::displayStart(EpdBus& bus, const uint8_t* fb, const uint8_t* 
 void Ssd2677Driver::displayFinish(EpdBus& bus, const uint8_t* fb) {
   bus.waitBusy("ssd2677_drf_done");
 
-  if (_lastRefreshMode != RefreshMode::Fast) {
+  if (_lastRefreshMode != RefreshMode::Fast || _pendingTurnOff) {
     const uint8_t zero = 0x00;
     bus.cmd(0x02);
     bus.data(zero);
     bus.waitBusy("ssd2677_pof");
     _refreshPowered = false;
   }
+  _pendingTurnOff = false;
 
   if (_prevFb && fb) {
     memcpy(_prevFb, fb, _bufferSize);

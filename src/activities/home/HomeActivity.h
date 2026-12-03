@@ -68,6 +68,7 @@ class HomeActivity final : public Activity {
   bool recentsLoaded = false;
   bool firstRenderDone = false;
   bool dashboardDirty = true;
+  uint8_t fastRefreshesSinceClean = 0;
   uint32_t lastHomePaint = 0;
   bool hasOpdsServers = false;
   bool hasPlugins = false;

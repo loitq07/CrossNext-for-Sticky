@@ -33,17 +33,17 @@ void WhatsNewActivity::onEnter() {
   const bool isVi = isViText();
 
   if (isVi) {
-    rowLabels_[0] = "1. Kho 54 từ điển (21 ngôn ngữ) & bộ lọc";
-    rowSubtitles_[0] = "Thêm Ả Rập, Hàn, Pháp, Đức, Nhật, Trung, Thái... lọc nhanh theo Ngôn ngữ";
+    rowLabels_[0] = "1. Chống mờ màn hình khi để không";
+    rowSubtitles_[0] = "Tự hạ nguồn cao áp SSD2677/SSD1677 sau 1,5s rảnh, giữ chữ & header luôn nét";
 
-    rowLabels_[1] = "2. Cài từ điển nhanh qua Wi-Fi";
-    rowSubtitles_[1] = "Tự xác thực SHA-256, vào Cài đặt > Đọc sách để chọn từ điển vừa tải";
+    rowLabels_[1] = "2. Giảm ghosting rõ rệt ở header & UI";
+    rowSubtitles_[1] = "Tự làm tươi sạch định kỳ ở Home, Quick Settings và các màn hình danh sách";
 
-    rowLabels_[2] = "3. Menu dropdown chọn danh mục App Store";
-    rowSubtitles_[2] = "Hiển thị đầy đủ tên danh mục, dễ đọc & chạm trên màn hình 3.7\"";
+    rowLabels_[2] = "3. Kho 54 từ điển (21 ngôn ngữ) (v2.0.14)";
+    rowSubtitles_[2] = "Thêm Ả Rập, Hàn, Pháp, Đức, Nhật, Trung, Thái... lọc nhanh theo Ngôn ngữ";
 
-    rowLabels_[3] = "4. Nút Tải tất cả & 50 icon riêng (v2.0.12)";
-    rowSubtitles_[3] = "Tải hàng loạt game/app/tài nguyên, hiển thị nhiệt độ & độ ẩm SHT40";
+    rowLabels_[3] = "4. App Store dropdown, Tải tất cả & SHT40";
+    rowSubtitles_[3] = "Danh mục gọn gàng, 50 icon riêng & nhiệt độ/độ ẩm ở Quick Settings";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
@@ -51,17 +51,17 @@ void WhatsNewActivity::onEnter() {
     rowLabels_[5] = "Đóng & tiếp tục sử dụng";
     rowSubtitles_[5] = "Chạm hoặc bấm Confirm để vào trang chủ";
   } else {
-    rowLabels_[0] = "1. 54 Dictionaries (21 languages) & Language filter";
-    rowSubtitles_[0] = "Added Arabic, Korean, French, German, Japanese, Chinese, Thai... with filter";
+    rowLabels_[0] = "1. Fix screen fading while idle";
+    rowSubtitles_[0] = "Power down SSD2677/SSD1677 analog rails after 1.5s idle to keep ink crisp";
 
-    rowLabels_[1] = "2. Easy Wi-Fi dictionary install";
-    rowSubtitles_[1] = "SHA-256 verified installs; enable in Settings > Reader > Define / Translate";
+    rowLabels_[1] = "2. Reduce header & menu ghosting";
+    rowSubtitles_[1] = "Periodic clean refreshes on Home, Quick Settings, and list screens";
 
-    rowLabels_[2] = "3. App Store Category dropdown";
-    rowSubtitles_[2] = "Clean dropdown menu replacing cramped tabs on the 3.7\" e-ink screen";
+    rowLabels_[2] = "3. 54 Dictionaries (21 languages) (v2.0.14)";
+    rowSubtitles_[2] = "Added Arabic, Korean, French, German, Japanese, Chinese, Thai... with filter";
 
-    rowLabels_[3] = "4. Download All & 50 unique icons (v2.0.12)";
-    rowSubtitles_[3] = "Batch download games/apps & live SHT40 climate readout in Quick Settings";
+    rowLabels_[3] = "4. App Store dropdown, Download All & SHT40";
+    rowSubtitles_[3] = "Category dropdown, 50 unique icons & live climate readout in Quick Settings";
 
     rowLabels_[4] = "5. Sync modules after OTA update";
     rowSubtitles_[4] = "Open Home/App Store and tap Download all to fetch matching modules over Wi-Fi";

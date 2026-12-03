@@ -29,6 +29,8 @@ class Ssd2677Driver : public PanelDriver {
 
   void begin(EpdBus& bus) override;
   void deepSleep(EpdBus& bus) override;
+  void controllerIdle(EpdBus& bus) override;
+  bool needsControllerIdle() const override { return _refreshPowered; }
 
   void display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, RefreshMode mode, bool turnOff) override;
   bool displayStart(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, RefreshMode mode, bool turnOff) override;
@@ -60,6 +62,7 @@ class Ssd2677Driver : public PanelDriver {
   uint32_t _gray4BufferSize;
 
   bool _refreshPowered = false;
+  bool _pendingTurnOff = false;
   uint8_t* _prevFb = nullptr;
   uint8_t* _gray4Fb = nullptr;
   bool _gray4Valid = false;

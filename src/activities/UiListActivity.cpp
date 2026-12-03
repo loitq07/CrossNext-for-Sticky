@@ -200,6 +200,9 @@ void UiListActivity::render(RenderLock&&) {
   if (rebuilds) LOG_DBG("LIST", "%s layout correction passes=%d", name.c_str(), rebuilds);
   drawFooter();
   const auto prepared = millis();
-  renderer.displayBuffer();
+  constexpr uint8_t kListCleanEveryFastRefreshes = 15;
+  const bool needClean = (++fastRefreshesSinceClean >= kListCleanEveryFastRefreshes);
+  if (needClean) fastRefreshesSinceClean = 0;
+  renderer.displayBuffer(needClean ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
   LOG_DBG("LIST", "%s prepare=%lu ms display=%lu ms", name.c_str(), prepared - started, millis() - prepared);
 }

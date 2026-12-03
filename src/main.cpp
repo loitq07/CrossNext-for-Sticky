@@ -1598,8 +1598,11 @@ void loop() {
     }
   }
 
+  static constexpr uint32_t DISPLAY_IDLE_POWER_OFF_MS = 1500;
   bool skipLoopDelay = false;
   bool preventAutoSleep = false;
+  bool displayIdlePending = false;
+  uint32_t displayIdleSince = 0;
   std::optional<uint32_t> activityDelay;
   const uint32_t now = millis();
   loopdeadline::Deadline next(now);
@@ -1618,6 +1621,18 @@ void loop() {
     skipLoopDelay = activityManager.skipLoopDelay();
     preventAutoSleep = activityManager.preventAutoSleep();
     activityDelay = activityManager.nextLoopWakeDelayMs(now);
+    if (!skipLoopDelay && (!activityDelay || *activityDelay > 0) && display.needsControllerIdle() &&
+        !display.isRefreshBusy()) {
+      const uint32_t idleNow = millis();
+      const uint32_t lastActivity = display.lastDisplayActivityMs();
+      if (static_cast<int32_t>(idleNow - lastActivity) >= static_cast<int32_t>(DISPLAY_IDLE_POWER_OFF_MS)) {
+        display.controllerIdle();
+      }
+    }
+    if (display.needsControllerIdle()) {
+      displayIdlePending = true;
+      displayIdleSince = display.lastDisplayActivityMs();
+    }
   }
 
   if (skipLoopDelay) {
@@ -1644,6 +1659,10 @@ void loop() {
   }
   if (sleepTimeoutMs > 0 && !preventAutoSleep && !devmode::inhibitsSleep()) {
     next.after(lastActivityTime, sleepTimeoutMs);
+  }
+  if (displayIdlePending) {
+    if (static_cast<int32_t>(now - displayIdleSince) < 0) displayIdleSince = now;
+    next.after(displayIdleSince, DISPLAY_IDLE_POWER_OFF_MS);
   }
   if (x4ProDoubleClickPwrLight && lastX4ProPowerClickAt != 0 &&
       (SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP ||

@@ -7,6 +7,7 @@
 #include <Epub.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
+#include <HalClock.h>
 #include <HalDisplay.h>
 #include <HalStorage.h>
 #include <I18n.h>
@@ -620,8 +621,13 @@ void HomeActivity::loop() {
   }
   const int menuCount = getMenuItemCount();
   if (dashboard.pollDate()) {
-    dashboardDirty = true;
-    requestUpdate();
+    const bool clockVisible =
+        !coverGridUi || SETTINGS.homeLayout == CrossPointSettings::HOME_LICORICE ||
+        (SETTINGS.clockShowInHeader && UITheme::getInstance().getMetrics().headerShowsClock && halClock.isAvailable());
+    if (clockVisible) {
+      dashboardDirty = true;
+      requestUpdate();
+    }
   }
 
   auto activateSelection = [this] {
@@ -955,17 +961,27 @@ void HomeActivity::render(RenderLock&&) {
         target.deviceContext().safeRect(), coverGridUi ? coverGridUi->coverArea(0) : dashboard.geometry().cover,
         SETTINGS.homeLayout == CrossPointSettings::HOME_FRAMED);
     libraryui::loadingNotice(target, noticeArea, tr(STR_LIBRARY_LOADING_COVERS));
-    renderer.displayBuffer(cleanInitialRefresh ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+    constexpr uint8_t kHomeCleanEveryFastRefreshes = 10;
+    const auto shellMode = cleanInitialRefresh ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH;
+    renderer.displayBuffer(shellMode);
+    fastRefreshesSinceClean = (shellMode == HalDisplay::FAST_REFRESH) ? fastRefreshesSinceClean + 1 : 0;
     firstRenderDone = true;
     entryPhase = EntryPhase::Preparing;
     return;
   }
+  constexpr uint8_t kHomeCleanEveryFastRefreshes = 10;
+  const auto displayHome = [this](const bool forceClean) {
+    const bool needClean = forceClean || fastRefreshesSinceClean >= kHomeCleanEveryFastRefreshes;
+    renderer.displayBuffer(needClean ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+    fastRefreshesSinceClean = needClean ? 0 : fastRefreshesSinceClean + 1;
+  };
   libraryWarmup.cancel();
   // Another activity/popup may have used the single framebuffer while Home was stacked.
   if (!coverGridUi && firstRenderDone && !dashboardDirty && lastHomePaint == paintclock::counter() &&
-      dashboard.canRepaintSelection(paintedSelection())) {
+      fastRefreshesSinceClean < kHomeCleanEveryFastRefreshes && dashboard.canRepaintSelection(paintedSelection())) {
     if (dashboard.repaintSelection(paintedSelection())) {
       renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+      fastRefreshesSinceClean++;
       lastHomePaint = paintclock::counter();
     }
     return;
@@ -999,8 +1015,7 @@ void HomeActivity::render(RenderLock&&) {
     const auto labels = mappedInput.mapLabels(hasContinueReading ? tr(STR_RESUME) : "", tr(STR_SELECT),
                                               tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT));
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
-    renderer.displayBuffer(cleanInitialRefresh && !firstRenderDone ? HalDisplay::HALF_REFRESH
-                                                                   : HalDisplay::FAST_REFRESH);
+    displayHome(cleanInitialRefresh && !firstRenderDone);
     firstRenderDone = true;
     entryPhase = EntryPhase::Ready;
     return;
@@ -1058,7 +1073,7 @@ void HomeActivity::render(RenderLock&&) {
     coverBufferStored = storeCoverBuffer();
   }
   dashboard.finishCover();
-  renderer.displayBuffer(cleanInitialRefresh && !firstRenderDone ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+  displayHome(cleanInitialRefresh && !firstRenderDone);
   firstRenderDone = true;
   dashboardDirty = false;
   lastHomePaint = paintclock::counter();

@@ -747,7 +747,9 @@ void FrontlightPanelActivity::render(RenderLock&&) {
   const auto layout = quickui::layoutForRows(device, panelModel.light, panelModel.temperature, panelModel.touch,
                                              quickui::hasBluetoothStatus(panelModel.bluetooth),
                                              std::max(1, panelModel.tileRows()));
-  const bool full = !backdropPainted || cleanRefreshPending || paintedWidth != device.width ||
+  constexpr uint8_t kPanelCleanEveryFastRefreshes = 10;
+  const bool periodicClean = !draggingSlider && fastRefreshesSinceClean >= kPanelCleanEveryFastRefreshes;
+  const bool full = !backdropPainted || cleanRefreshPending || periodicClean || paintedWidth != device.width ||
                     paintedHeight != device.height || paintedOrientation != uint8_t(renderer.getOrientation()) ||
                     paintedLightHeader != chrome::lightHeader || panelBottom != layout.bottom;
   panelBottom = layout.bottom;
@@ -766,10 +768,14 @@ void FrontlightPanelActivity::render(RenderLock&&) {
   // flip the whole frame's polarity without the FULL waveform's blackout
   // flash. Any faint residue clears with the panel's dedicated refresh tile
   // or the next scheduled clean refresh.
-  if (partial)
+  if (partial) {
     renderer.displayWindow(dirty.x, dirty.y, dirty.width, dirty.height);
-  else
-    renderer.displayBuffer(cleanRefreshPending ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+    fastRefreshesSinceClean++;
+  } else {
+    const bool useHalf = cleanRefreshPending || periodicClean;
+    renderer.displayBuffer(useHalf ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+    fastRefreshesSinceClean = useHalf ? 0 : fastRefreshesSinceClean + 1;
+  }
   cleanRefreshPending = false;
   paintedModel = panelModel;
   paintedWidth = device.width;
