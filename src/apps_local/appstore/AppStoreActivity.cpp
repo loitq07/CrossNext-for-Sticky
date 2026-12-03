@@ -5,8 +5,7 @@
 #include <I18n.h>
 #include <Logging.h>
 #include <WiFi.h>
-#include <mbedtls/sha256.h>
-
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -56,18 +55,7 @@ bool resourcePackInstalled(const ResourcePack& pack) {
 }
 
 bool fileMatchesSha256(const char* path, const uint8_t expected[32]) {
-  HalFile f;
-  if (!Storage.openFileForRead(TAG, path, f)) return false;
-  mbedtls_sha256_context ctx;
-  mbedtls_sha256_init(&ctx);
-  mbedtls_sha256_starts(&ctx, 0);
-  uint8_t buffer[2048];
-  int n;
-  while ((n = f.read(buffer, sizeof(buffer))) > 0) mbedtls_sha256_update(&ctx, buffer, static_cast<size_t>(n));
-  uint8_t digest[32];
-  mbedtls_sha256_finish(&ctx, digest);
-  mbedtls_sha256_free(&ctx);
-  return n == 0 && std::memcmp(digest, expected, sizeof(digest)) == 0;
+  return DictionaryCatalog::verifyFileSha256(path, expected);
 }
 
 // Parent directory of a card path ("/apps/pet-v2/x.bin" -> "/apps/pet-v2").
@@ -127,7 +115,13 @@ constexpr char kPromptedPath[] = "/.crosspoint/modules-prompted.txt";
 }  // namespace
 
 AppStoreActivity::AppStoreActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
-    : UiTabListActivity("AppStore", renderer, mappedInput) {}
+    : UiListActivity("AppStore", renderer, mappedInput), categoryNavs_(kCategoryCount) {}
+
+fui::ListNav& AppStoreActivity::activeNav() {
+  if (categoryNavs_.size() != kCategoryCount) categoryNavs_.assign(kCategoryCount, fui::ListNav{});
+  const int idx = std::clamp(static_cast<int>(currentCategory), 0, kCategoryCount - 1);
+  return categoryNavs_[idx];
+}
 
 std::unique_ptr<Activity> AppStoreActivity::create(GfxRenderer& renderer, MappedInputManager& mappedInput) {
   return std::make_unique<AppStoreActivity>(renderer, mappedInput);
@@ -161,14 +155,16 @@ void AppStoreActivity::onEnter() {
   toybox::ensureFonts(renderer);
   downloading = false;
   startDownloadPending = false;
+  selectedIsDict_ = false;
+  dictRefreshPending_ = false;
   pendingAction = PendingAction::None;
   batchKind = BatchKind::None;
-  footerFocused_ = false;
+  categoryNavs_.assign(kCategoryCount, fui::ListNav{});
   rebuildRows();
-  UiTabListActivity::onEnter();
+  focusZone_ = listCount() > 0 ? FocusZone::List : FocusZone::Dropdown;
+  UiListActivity::onEnter();
+  app.on(ACTION_CATEGORY, &AppStoreActivity::categoryActionTrampoline, this);
   app.on(ACTION_DOWNLOAD_ALL, &AppStoreActivity::downloadAllActionTrampoline, this);
-  // Touch device: land on the list, not on the tab band.
-  if (listCount() > 0) activeNav().selected = 1;
   if (updaterMode) {
     if (outdatedCount() == 0)
       pendingAction = PendingAction::Finish;
@@ -219,11 +215,54 @@ const char* AppStoreActivity::displayName(const StoreItem& item) const {
   return (isVi() && item.viName && *item.viName) ? item.viName : item.name;
 }
 
+const char* AppStoreActivity::dictDisplayName(const RemoteDictEntry& entry) const {
+  return (isVi() && !entry.viName.empty()) ? entry.viName.c_str() : entry.name.c_str();
+}
+
 void AppStoreActivity::rebuildRows() {
   rows_.clear();
   downloadAllCount_ = 0;
   downloadAllBytes_ = 0;
   downloadAllLabel_.clear();
+
+  if (currentCategory == StoreCategory::Dictionaries) {
+    Row actionRow;
+    actionRow.catalogIndex = -2;
+    actionRow.isDict = true;
+    rows_.push_back(actionRow);
+
+    for (size_t i = 0; i < dictCatalog_.entries.size(); ++i) {
+      Row row;
+      row.catalogIndex = static_cast<int>(i);
+      row.isDict = true;
+      row.installed = DictionaryCatalog::isInstalled(dictCatalog_.entries[i]);
+      rows_.push_back(row);
+    }
+
+    rowItems_.assign(rows_.size(), fui::ListItem{});
+    for (size_t i = 0; i < rows_.size(); ++i) {
+      rowItems_[i].actionValue = static_cast<int16_t>(i);
+      if (rows_[i].catalogIndex == -2) {
+        const bool online = WiFi.status() == WL_CONNECTED;
+        rowItems_[i].label = dictCatalog_.loaded
+                                 ? (isVi() ? "Cập nhật danh sách" : "Refresh catalog")
+                                 : (online ? (isVi() ? "Tải danh sách từ điển" : "Load dictionary catalog")
+                                           : (isVi() ? "Kết nối Wi-Fi để tải" : "Connect Wi-Fi to load"));
+        rowItems_[i].value = ">";
+        rowItems_[i].labelBold = true;
+        rowItems_[i].icon = fui::bitmapFromIcon(online || dictCatalog_.loaded ? extra_rotate_cw_32 : navicons::Wifi32);
+        continue;
+      }
+      const RemoteDictEntry& entry = dictCatalog_.entries[rows_[i].catalogIndex];
+      rowItems_[i].label = dictDisplayName(entry);
+      rowItems_[i].subtitle =
+          (isVi() && !entry.subtitleVi.empty()) ? entry.subtitleVi.c_str() : entry.subtitleEn.c_str();
+      rowItems_[i].value = rows_[i].installed ? (isVi() ? "ĐÃ CÀI" : "INSTALLED") : (isVi() ? "TẢI VỀ" : "GET");
+      rowItems_[i].icon = fui::bitmapFromIcon(extra_dictionary_32);
+    }
+    return;
+  }
+
   const int outdated = outdatedCount();
   if (outdated > 0) {
     Row all;
@@ -235,7 +274,7 @@ void AppStoreActivity::rebuildRows() {
   }
   for (size_t i = 0; i < kStoreItemCount; ++i) {
     const StoreItem& item = kStoreItems[i];
-    // "All" is the games and apps; languages and resources have their own tabs.
+    // "All" is the games and apps; languages, dictionaries and resources have their own tabs.
     if (currentCategory == StoreCategory::All
             ? item.category != StoreCategory::Games && item.category != StoreCategory::Apps
             : item.category != currentCategory)
@@ -254,8 +293,8 @@ void AppStoreActivity::rebuildRows() {
     char label[64];
     snprintf(label, sizeof(label), isVi() ? "Tải tất cả (%d)" : "Download all (%d)", downloadAllCount_);
     downloadAllLabel_ = label;
-  } else {
-    footerFocused_ = false;
+  } else if (focusZone_ == FocusZone::DownloadAll) {
+    focusZone_ = listCount() > 0 ? FocusZone::List : FocusZone::Dropdown;
   }
 
   rowItems_.assign(rows_.size(), fui::ListItem{});
@@ -282,18 +321,20 @@ void AppStoreActivity::rebuildRows() {
   }
 }
 
-// --- tabs --------------------------------------------------------------------
+// --- category dropdown -------------------------------------------------------
 
-const char* AppStoreActivity::tabLabel(const int index) const {
-  switch (index) {
-    case 0:
+const char* AppStoreActivity::categoryLabel(const StoreCategory category) const {
+  switch (category) {
+    case StoreCategory::All:
       return isVi() ? "Tất cả" : "All";
-    case 1:
+    case StoreCategory::Games:
       return isVi() ? "Trò chơi" : "Games";
-    case 2:
+    case StoreCategory::Apps:
       return isVi() ? "Ứng dụng" : "Apps";
-    case 3:
+    case StoreCategory::Languages:
       return isVi() ? "Ngôn ngữ" : "Languages";
+    case StoreCategory::Dictionaries:
+      return isVi() ? "Từ điển" : "Dictionaries";
     default:
       return isVi() ? "Tài nguyên" : "Resources";
   }
@@ -301,24 +342,40 @@ const char* AppStoreActivity::tabLabel(const int index) const {
 
 void AppStoreActivity::selectCategory(const StoreCategory category) {
   currentCategory = category;
-  footerFocused_ = false;
+  if (category == StoreCategory::Dictionaries) {
+    if (!dictCatalog_.loaded) dictCatalog_.loadFromCache();
+    if (WiFi.status() == WL_CONNECTED && !dictCatalog_.fetchedFromNetwork) dictRefreshPending_ = true;
+  }
   rebuildRows();
+  focusZone_ = listCount() > 0 ? FocusZone::List : FocusZone::Dropdown;
   auto& n = activeNav();
-  n.selected = listCount() > 0 ? 1 : 0;
+  n.selected = 0;
   n.top = 0;
   n.followOnBuild = true;
   requestUpdate();
 }
 
-void AppStoreActivity::onTabAction(const int index) {
+void AppStoreActivity::openCategoryPicker() {
   if (optionPopup.isActive()) return;
-  if (index != activeTab()) selectCategory(static_cast<StoreCategory>(index));
-  app.clearTapFlash();
+  const char* labels[kCategoryCount];
+  for (int i = 0; i < kCategoryCount; ++i) labels[i] = categoryLabel(static_cast<StoreCategory>(i));
+  optionPopup.show(isVi() ? "Danh mục" : "Category", labels, kCategoryCount, static_cast<int>(currentCategory),
+                   [this](const int choice) {
+                     if (choice >= 0 && choice < kCategoryCount) {
+                       const auto next = static_cast<StoreCategory>(choice);
+                       if (next != currentCategory) selectCategory(next);
+                     }
+                   });
+  requestUpdate();
 }
 
-void AppStoreActivity::stepTab(const int direction) {
-  const int next = (activeTab() + direction + tabCount()) % tabCount();
-  selectCategory(static_cast<StoreCategory>(next));
+void AppStoreActivity::categoryActionTrampoline(const fui::ActionEvent&, void* user) {
+  auto* self = static_cast<AppStoreActivity*>(user);
+  if (self->optionPopup.isActive()) return;
+  self->focusZone_ = FocusZone::Dropdown;
+  haptic_feedback::touchAction();
+  self->app.clearTapFlash();
+  self->openCategoryPicker();
 }
 
 // --- screen ------------------------------------------------------------------
@@ -332,9 +389,25 @@ void AppStoreActivity::buildScreen(UiScreen& screen) {
   const int hints = mappedInput.hasTouch() ? 0 : UITheme::getInstance().getMetrics().buttonHintsHeight;
   pixelui::begin(screen, hints);
 
-  fui::TabItem tabs[kTabCount];
-  for (int i = 0; i < kTabCount; ++i) tabs[i] = fui::tabItem(i, activeTab() == i, true, tabLabel(i));
-  pixelui::tabs(screen, tabs, kTabCount, ACTION_TAB, 0);
+  const auto dropBand = screen.takeTop(48, 10);
+  fui::DropdownProps drop;
+  drop.label = isVi() ? "Danh mục" : "Category";
+  drop.value = categoryLabel(currentCategory);
+  drop.action = ACTION_CATEGORY;
+  drop.inputMask = fui::InputTouch;
+  drop.labelText.font = 0;
+  drop.labelText.bold = !chrome::lightHeader;
+  drop.valueText.font = 0;
+  drop.valueText.align = fui::TextAlign::Right;
+  drop.valueText.bold = true;
+  drop.styles = chrome::lightHeader ? lightui::controlStyles() : pixelui::buttonStyles();
+  drop.styles.normal.borderWidth = 1;
+  drop.styles.selected.borderWidth = drop.styles.focused.borderWidth = drop.styles.active.borderWidth = 1;
+  drop.radius = lightui::radius();
+  drop.minTouchSize = 44;
+  drop.padding = {6, 12, 6, 12};
+  if (focusZone_ == FocusZone::Dropdown && buttonFocus) drop.state = fui::StateSelected;
+  fui::dropdown(screen.frame(), dropBand, drop);
 
   if (downloadAllCount_ > 0) {
     const auto band = screen.takeBottom(52, 10);
@@ -353,7 +426,7 @@ void AppStoreActivity::buildScreen(UiScreen& screen) {
         downloadAllBtn_.styles.active.borderWidth = 1;
     downloadAllBtn_.radius = lightui::radius();
     downloadAllBtn_.minTouchSize = 44;
-    if (footerFocused_ && buttonFocus) downloadAllBtn_.state = fui::StateSelected;
+    if (focusZone_ == FocusZone::DownloadAll && buttonFocus) downloadAllBtn_.state = fui::StateSelected;
     screen.button(downloadAllBtn_, band);
   }
 
@@ -365,8 +438,8 @@ void AppStoreActivity::buildScreen(UiScreen& screen) {
   settingsui::styleRows(props);
   props.labelText.maxLines = 1;
   props.subtitleText.maxLines = 2;
-  syncTabListViewport(screen, props);
-  if (footerFocused_ && buttonFocus) {
+  syncListViewport(screen, props);
+  if (focusZone_ != FocusZone::List) {
     props.rowStyles.selected = props.rowStyles.normal;
     props.selectionMarker = fui::SelectionMarker::None;
   }
@@ -378,10 +451,16 @@ void AppStoreActivity::buildScreen(UiScreen& screen) {
 
 void AppStoreActivity::drawDownloadPopup() {
   char msg[96];
-  const int percent = downloadTotal > 0 ? static_cast<int>(downloadProgress * 100 / downloadTotal) : 0;
-  const char* name = (selectedCatalogIndex >= 0 && selectedCatalogIndex < static_cast<int>(kStoreItemCount))
-                         ? displayName(kStoreItems[selectedCatalogIndex])
-                         : "";
+  const int percent =
+      downloadTotal > 0 ? static_cast<int>(static_cast<uint64_t>(downloadProgress) * 100 / downloadTotal) : 0;
+  const char* name = "";
+  if (selectedIsDict_) {
+    if (selectedCatalogIndex >= 0 && selectedCatalogIndex < static_cast<int>(dictCatalog_.entries.size())) {
+      name = dictDisplayName(dictCatalog_.entries[selectedCatalogIndex]);
+    }
+  } else if (selectedCatalogIndex >= 0 && selectedCatalogIndex < static_cast<int>(kStoreItemCount)) {
+    name = displayName(kStoreItems[selectedCatalogIndex]);
+  }
   if (batchKind == BatchKind::UpdateAll)
     snprintf(msg, sizeof(msg), isVi() ? "Cập nhật %s (%d/%d)... %d%%" : "Updating %s (%d/%d)... %d%%", name,
              updateOk + updateFailed + 1, updateTotal, percent);
@@ -420,6 +499,13 @@ bool AppStoreActivity::handleCustomInput() {
   return optionPopup.handleInput(mappedInput, [this] { requestUpdate(); });
 }
 
+void AppStoreActivity::onRowAction(const fui::ActionEvent& event) {
+  haptic_feedback::touchAction(event.longPress);
+  focusZone_ = FocusZone::List;
+  activeNav().selected = event.value;
+  activateIndex(event.value);
+}
+
 bool AppStoreActivity::handleButtons() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     haptic_feedback::touchAction();
@@ -427,80 +513,110 @@ bool AppStoreActivity::handleButtons() {
     return true;
   }
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-    if (footerFocused_ && downloadAllCount_ > 0) {
+    if (focusZone_ == FocusZone::Dropdown) {
+      haptic_feedback::touchAction();
+      openCategoryPicker();
+      return true;
+    }
+    if (focusZone_ == FocusZone::DownloadAll && downloadAllCount_ > 0) {
       haptic_feedback::touchAction();
       promptDownloadAll();
       return true;
     }
-    if (ringPos() == 0)
-      stepTab(1);
-    else
-      activateIndex(ringPos() - 1);
+    const int selected = activeNav().selected;
+    if (selected >= 0 && selected < listCount()) activateIndex(selected);
     return true;
   }
   return false;
 }
 
 void AppStoreActivity::navigateButtons() {
-  if (downloadAllCount_ <= 0) {
-    footerFocused_ = false;
-    UiTabListActivity::navigateButtons();
-    return;
-  }
-  if (mappedInput.wasPressed(MappedInputManager::Button::NavNext) ||
-      mappedInput.wasPressed(MappedInputManager::Button::NavPrevious)) {
-    navigationStartedOnTabs = !footerFocused_ && ringPos() == 0;
-  }
   buttonNavigator.onNextPress([this] {
-    if (footerFocused_) {
-      footerFocused_ = false;
-      moveRingTo(0);
-    } else if (ringPos() >= listCount()) {
-      footerFocused_ = true;
+    if (focusZone_ == FocusZone::Dropdown) {
+      if (listCount() > 0) {
+        focusZone_ = FocusZone::List;
+        moveSelectionTo(0);
+      } else if (downloadAllCount_ > 0) {
+        focusZone_ = FocusZone::DownloadAll;
+        buttonFocus = true;
+        app.clearTapFlash();
+        requestUpdate();
+      }
+      return;
+    }
+    if (focusZone_ == FocusZone::DownloadAll) {
+      focusZone_ = FocusZone::Dropdown;
+      buttonFocus = true;
+      app.clearTapFlash();
+      requestUpdate();
+      return;
+    }
+    if (activeNav().selected + 1 < listCount()) {
+      moveSelectionTo(activeNav().selected + 1);
+    } else if (downloadAllCount_ > 0) {
+      focusZone_ = FocusZone::DownloadAll;
       buttonFocus = true;
       app.clearTapFlash();
       requestUpdate();
     } else {
-      moveRingTo(ringPos() + 1);
+      focusZone_ = FocusZone::Dropdown;
+      buttonFocus = true;
+      app.clearTapFlash();
+      requestUpdate();
     }
   });
   buttonNavigator.onPreviousPress([this] {
-    if (footerFocused_) {
-      footerFocused_ = false;
-      moveRingTo(listCount());
-    } else if (ringPos() == 0) {
-      footerFocused_ = true;
+    if (focusZone_ == FocusZone::Dropdown) {
+      if (downloadAllCount_ > 0) {
+        focusZone_ = FocusZone::DownloadAll;
+        buttonFocus = true;
+        app.clearTapFlash();
+        requestUpdate();
+      } else if (listCount() > 0) {
+        focusZone_ = FocusZone::List;
+        moveSelectionTo(listCount() - 1);
+      }
+      return;
+    }
+    if (focusZone_ == FocusZone::DownloadAll) {
+      if (listCount() > 0) {
+        focusZone_ = FocusZone::List;
+        moveSelectionTo(listCount() - 1);
+      } else {
+        focusZone_ = FocusZone::Dropdown;
+        buttonFocus = true;
+        app.clearTapFlash();
+        requestUpdate();
+      }
+      return;
+    }
+    if (activeNav().selected > 0) {
+      moveSelectionTo(activeNav().selected - 1);
+    } else {
+      focusZone_ = FocusZone::Dropdown;
       buttonFocus = true;
       app.clearTapFlash();
       requestUpdate();
-    } else {
-      moveRingTo(ringPos() - 1);
     }
   });
   buttonNavigator.onNextContinuous([this] {
-    footerFocused_ = false;
-    if (navigationStartedOnTabs) {
-      activeNav().selected = 0;
-    } else if (ringPos() == 0 && listCount() > 0) {
-      activeNav().selected = 1;
-    }
-    stepTab(1);
+    if (listCount() <= 0) return;
+    focusZone_ = FocusZone::List;
+    const auto& n = activeNav();
+    moveSelectionTo(ButtonNavigator::nextPageIndex(n.selected, listCount(), n.inputPageRows()));
   });
   buttonNavigator.onPreviousContinuous([this] {
-    footerFocused_ = false;
-    if (navigationStartedOnTabs) {
-      activeNav().selected = 0;
-    } else if (ringPos() == 0 && listCount() > 0) {
-      activeNav().selected = 1;
-    }
-    stepTab(-1);
+    if (listCount() <= 0) return;
+    focusZone_ = FocusZone::List;
+    const auto& n = activeNav();
+    moveSelectionTo(ButtonNavigator::previousPageIndex(n.selected, listCount(), n.inputPageRows()));
   });
 }
 
 void AppStoreActivity::downloadAllActionTrampoline(const fui::ActionEvent&, void* user) {
   auto* self = static_cast<AppStoreActivity*>(user);
   if (self->optionPopup.isActive() || self->downloadAllCount_ <= 0) return;
-  self->footerFocused_ = false;
+  self->focusZone_ = FocusZone::DownloadAll;
   haptic_feedback::touchAction();
   self->app.clearTapFlash();
   self->promptDownloadAll();
@@ -530,9 +646,24 @@ void AppStoreActivity::promptDownloadAll() {
 
 void AppStoreActivity::activateIndex(const int index) {
   if (optionPopup.isActive() || index < 0 || index >= listCount()) return;
-  footerFocused_ = false;
+  focusZone_ = FocusZone::List;
   app.clearTapFlash();
   const Row& row = rows_[index];
+  if (row.isDict) {
+    if (row.catalogIndex == -2) {
+      if (WiFi.status() == WL_CONNECTED)
+        refreshDictCatalog();
+      else
+        checkWifiAndDownloadDict(-2);
+      return;
+    }
+    if (row.installed)
+      showDictActions(row.catalogIndex);
+    else
+      checkWifiAndDownloadDict(row.catalogIndex);
+    return;
+  }
+  selectedIsDict_ = false;
   if (row.catalogIndex < 0) {
     startUpdateAll();
     return;
@@ -543,8 +674,23 @@ void AppStoreActivity::activateIndex(const int index) {
     checkWifiAndDownload(row.catalogIndex);
 }
 
+void AppStoreActivity::showDictActions(const int dictIndex) {
+  if (dictIndex < 0 || dictIndex >= static_cast<int>(dictCatalog_.entries.size())) return;
+  selectedCatalogIndex = dictIndex;
+  selectedIsDict_ = true;
+  static const char* const kVi[] = {"Tải lại", "Xoá", "Huỷ"};
+  static const char* const kEn[] = {"Download again", "Delete", "Cancel"};
+  optionPopup.show(dictDisplayName(dictCatalog_.entries[dictIndex]), isVi() ? kVi : kEn, 3, 2,
+                   [this](const int choice) {
+                     if (choice == 0) pendingAction = PendingAction::Reinstall;
+                     if (choice == 1) pendingAction = PendingAction::ConfirmDelete;
+                   });
+  requestUpdate();
+}
+
 void AppStoreActivity::showItemActions(const int catalogIndex) {
   selectedCatalogIndex = catalogIndex;
+  selectedIsDict_ = false;
   if (kStoreItems[catalogIndex].resources || kStoreItems[catalogIndex].languagePack) {
     // Nothing to open: resource packs serve shelf apps and language packs are selected in Settings.
     static const char* const kResVi[] = {"Tải lại", "Xoá", "Huỷ"};
@@ -588,6 +734,40 @@ void AppStoreActivity::runPendingAction() {
   }
   if (action == PendingAction::Finish) {
     leave();
+    return;
+  }
+  if (action == PendingAction::WifiSetup) {
+    launchWifiSetup();
+    return;
+  }
+  if (selectedIsDict_) {
+    if (selectedCatalogIndex < 0 || selectedCatalogIndex >= static_cast<int>(dictCatalog_.entries.size())) return;
+    const RemoteDictEntry& entry = dictCatalog_.entries[selectedCatalogIndex];
+    switch (action) {
+      case PendingAction::ConfirmDelete: {
+        static const char* const kVi[] = {"Xoá", "Huỷ"};
+        static const char* const kEn[] = {"Delete", "Cancel"};
+        char msg[128];
+        snprintf(msg, sizeof(msg), isVi() ? "Xoá từ điển %s khỏi thẻ nhớ?" : "Remove %s from the SD card?",
+                 dictDisplayName(entry));
+        optionPopup.showMessage(isVi() ? "Xoá từ điển" : "Delete dictionary", msg, isVi() ? kVi : kEn, 2, 1,
+                                [this](const int choice) {
+                                  if (choice == 0) pendingAction = PendingAction::Delete;
+                                });
+        requestUpdate();
+        break;
+      }
+      case PendingAction::Reinstall:
+        checkWifiAndDownloadDict(selectedCatalogIndex);
+        break;
+      case PendingAction::Delete:
+        DictionaryCatalog::removeInstalled(entry);
+        rebuildRows();
+        requestUpdate();
+        break;
+      default:
+        break;
+    }
     return;
   }
   if (selectedCatalogIndex < 0 || selectedCatalogIndex >= static_cast<int>(kStoreItemCount)) return;
@@ -638,6 +818,11 @@ void AppStoreActivity::runPendingAction() {
 }
 
 void AppStoreActivity::loop() {
+  if (dictRefreshPending_) {
+    dictRefreshPending_ = false;
+    refreshDictCatalog(true);
+    return;
+  }
   if (startDownloadPending) {
     startDownloadPending = false;
     executeDownload();
@@ -648,12 +833,13 @@ void AppStoreActivity::loop() {
     runPendingAction();
     return;
   }
-  UiTabListActivity::loop();
+  UiListActivity::loop();
 }
 
 // --- download ----------------------------------------------------------------
 
 void AppStoreActivity::beginDownload(const int catalogIndex) {
+  selectedIsDict_ = false;
   selectedCatalogIndex = catalogIndex;
   downloading = true;
   downloadProgress = 0;
@@ -663,7 +849,20 @@ void AppStoreActivity::beginDownload(const int catalogIndex) {
   requestUpdate(true);
 }
 
+void AppStoreActivity::beginDictDownload(const int dictIndex) {
+  if (dictIndex < 0 || dictIndex >= static_cast<int>(dictCatalog_.entries.size())) return;
+  selectedIsDict_ = true;
+  selectedCatalogIndex = dictIndex;
+  downloading = true;
+  downloadProgress = 0;
+  downloadTotal = dictCatalog_.entries[dictIndex].sizeBytes;
+  cancelDownload = false;
+  startDownloadPending = true;
+  requestUpdate(true);
+}
+
 void AppStoreActivity::checkWifiAndDownload(const int catalogIndex) {
+  selectedIsDict_ = false;
   selectedCatalogIndex = catalogIndex;
   if (WiFi.status() == WL_CONNECTED) {
     beginDownload(catalogIndex);
@@ -674,6 +873,27 @@ void AppStoreActivity::checkWifiAndDownload(const int catalogIndex) {
   optionPopup.showMessage(isVi() ? "Chưa kết nối Wi-Fi" : "Wi-Fi not connected",
                           isVi() ? "Cần Wi-Fi để tải ứng dụng. Chọn mạng ngay?"
                                  : "Wi-Fi is required to download apps. Connect now?",
+                          isVi() ? kVi : kEn, 2, 0, [this](const int choice) {
+                            if (choice == 0) pendingAction = PendingAction::WifiSetup;
+                          });
+  requestUpdate();
+}
+
+void AppStoreActivity::checkWifiAndDownloadDict(const int dictIndex) {
+  selectedIsDict_ = true;
+  selectedCatalogIndex = dictIndex;
+  if (WiFi.status() == WL_CONNECTED) {
+    if (dictIndex == -2)
+      refreshDictCatalog();
+    else
+      beginDictDownload(dictIndex);
+    return;
+  }
+  static const char* const kVi[] = {"Kết nối", "Huỷ"};
+  static const char* const kEn[] = {"Connect", "Cancel"};
+  optionPopup.showMessage(isVi() ? "Chưa kết nối Wi-Fi" : "Wi-Fi not connected",
+                          isVi() ? "Cần Wi-Fi để tải từ điển. Chọn mạng ngay?"
+                                 : "Wi-Fi is required to download dictionaries. Connect now?",
                           isVi() ? kVi : kEn, 2, 0, [this](const int choice) {
                             if (choice == 0) pendingAction = PendingAction::WifiSetup;
                           });
@@ -696,12 +916,37 @@ void AppStoreActivity::launchWifiSetup() {
         updateQueue.clear();
         finishUpdates();
       }
+    } else if (online && selectedIsDict_) {
+      if (selectedCatalogIndex == -2) {
+        refreshDictCatalog();
+      } else if (selectedCatalogIndex >= 0) {
+        beginDictDownload(selectedCatalogIndex);
+      } else {
+        requestUpdate();
+      }
     } else if (online && selectedCatalogIndex >= 0) {
       beginDownload(selectedCatalogIndex);
     } else {
       requestUpdate();
     }
   });
+}
+
+void AppStoreActivity::refreshDictCatalog(const bool silentIfCached) {
+  std::string err;
+  if (dictCatalog_.fetchAndSave(isVi(), &err)) {
+    rebuildRows();
+    auto& n = activeNav();
+    if (n.selected < 0 && listCount() > 0) n.selected = 0;
+    requestUpdate();
+    return;
+  }
+  if (silentIfCached && dictCatalog_.loaded) {
+    requestUpdate();
+    return;
+  }
+  rebuildRows();
+  showNotice(isVi() ? "Tải về thất bại" : "Load failed", err.c_str());
 }
 
 // --- batch download / update all ---------------------------------------------
@@ -812,6 +1057,10 @@ bool AppStoreActivity::languagePackInstalled(const StoreItem& item) {
 }
 
 void AppStoreActivity::executeDownload() {
+  if (selectedIsDict_) {
+    executeDictDownload();
+    return;
+  }
   if (selectedCatalogIndex < 0 || selectedCatalogIndex >= static_cast<int>(kStoreItemCount)) {
     downloading = false;
     requestUpdate();
@@ -870,7 +1119,8 @@ void AppStoreActivity::executeDownload() {
     int tx = 0, ty = 0;
     if (mappedInput.wasScreenTapped(tx, ty)) cancelDownload = true;
 
-    const int percent = (downloadTotal > 0) ? static_cast<int>(downloadProgress * 100 / downloadTotal) : 0;
+    const int percent =
+        (downloadTotal > 0) ? static_cast<int>(static_cast<uint64_t>(downloadProgress) * 100 / downloadTotal) : 0;
     const unsigned long now = millis();
     if (percent >= 100 || lastRenderedPercent < 0 || percent >= lastRenderedPercent + 10 ||
         now - lastProgressUpdateMs >= 1500) {
@@ -922,14 +1172,10 @@ void AppStoreActivity::executeDownload() {
   }
 }
 
-// A resource pack: every file of an app's content folder, fetched from the
-// pinned resources release. Files already on the card at the right size are
-// kept, so a pack interrupted by a dropped connection resumes where it stopped.
-// Each download lands in "<path>.part", is checked against the SHA-256 the
-// firmware carries, and only then replaces the real file: a half-written or
-// tampered file never takes the place of a working one.
-void AppStoreActivity::executeResourceDownload(const StoreItem& item) {
-  const ResourcePack& pack = *item.resources;
+// Shared multi-file pack downloader: skips files already on card at matching
+// size, streams to "<destPath>.part", verifies SHA-256, and atomically replaces
+// the target. Used by both ResourcePack and remote StarDict dictionaries.
+bool AppStoreActivity::downloadPackFiles(const std::vector<PackFileSpec>& files, const uint64_t totalBytes) {
   auto fail = [this](const char* viMsg, const char* enMsg) {
     downloading = false;
     if (isBatchActive()) {
@@ -942,16 +1188,16 @@ void AppStoreActivity::executeResourceDownload(const StoreItem& item) {
 
   if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP ||
       ESP.getMaxAllocHeap() < HttpDownloader::MIN_TLS_MAX_ALLOC) {
-    LOG_ERR(TAG, "Low heap before resource download: %u free, %u max block", ESP.getFreeHeap(),
+    LOG_ERR(TAG, "Low heap before pack download: %u free, %u max block", ESP.getFreeHeap(),
             ESP.getMaxAllocHeap());
     fail("Thiết bị thiếu RAM để mở kết nối bảo mật. Vui lòng thử lại sau.",
          "Device RAM is low for a secure transfer. Please retry.");
-    return;
+    return false;
   }
 
   uint64_t needed = 0;
-  for (size_t i = 0; i < pack.count; ++i)
-    if (!resourceFilePresent(pack.files[i])) needed += pack.files[i].size;
+  for (const auto& f : files)
+    if (!f.present) needed += f.size;
   uint64_t freeBytes = 0;
   if (needed && Storage.freeBytes(freeBytes) && freeBytes < needed + needed / 20 + 512 * 1024) {
     char msg[160];
@@ -963,30 +1209,28 @@ void AppStoreActivity::executeResourceDownload(const StoreItem& item) {
       updateFailed += 1 + static_cast<int>(updateQueue.size());
       updateQueue.clear();
       startNextUpdate();
-      return;
+      return false;
     }
     showNotice(isVi() ? "Thẻ nhớ đầy" : "Card full", msg);
-    return;
+    return false;
   }
 
-  downloadTotal = pack.totalBytes;
+  downloadTotal = totalBytes;
   downloadProgress = 0;
   cancelDownload = false;
   lastRenderedPercent = -1;
   lastProgressUpdateMs = millis();
-  size_t done = 0;
+  uint64_t done = 0;
 
-  for (size_t i = 0; i < pack.count; ++i) {
-    const ResourceFile& file = pack.files[i];
-    if (resourceFilePresent(file)) {
+  for (const auto& file : files) {
+    if (file.present) {
       done += file.size;
       downloadProgress = done;
       continue;
     }
-    Storage.ensureDirectoryExists(parentOf(file.path).c_str());
-    const std::string part = std::string(file.path) + ".part";
-    const std::string url = std::string(kResourceReleaseUrl) + file.asset;
-    LOG_INF(TAG, "Resource %s -> %s", url.c_str(), file.path);
+    Storage.ensureDirectoryExists(parentOf(file.destPath.c_str()).c_str());
+    const std::string part = file.destPath + ".part";
+    LOG_INF(TAG, "Pack file %s -> %s", file.url.c_str(), file.destPath.c_str());
 
     auto progressCb = [this, done](size_t downloaded, size_t) {
       downloadProgress = done + downloaded;
@@ -994,7 +1238,8 @@ void AppStoreActivity::executeResourceDownload(const StoreItem& item) {
       if (mappedInput.wasReleased(MappedInputManager::Button::Back)) cancelDownload = true;
       int tx = 0, ty = 0;
       if (mappedInput.wasScreenTapped(tx, ty)) cancelDownload = true;
-      const int percent = downloadTotal ? static_cast<int>(downloadProgress * 100 / downloadTotal) : 0;
+      const int percent =
+          downloadTotal ? static_cast<int>(static_cast<uint64_t>(downloadProgress) * 100 / downloadTotal) : 0;
       const unsigned long now = millis();
       if (percent >= 100 || lastRenderedPercent < 0 || percent >= lastRenderedPercent + 5 ||
           now - lastProgressUpdateMs >= 1500) {
@@ -1003,7 +1248,7 @@ void AppStoreActivity::executeResourceDownload(const StoreItem& item) {
         requestUpdate(true);
       }
     };
-    const HttpDownloader::DownloadError err = HttpDownloader::downloadToFile(url, part, progressCb, &cancelDownload);
+    const HttpDownloader::DownloadError err = HttpDownloader::downloadToFile(file.url, part, progressCb, &cancelDownload);
     if (err == HttpDownloader::ABORTED) {
       Storage.remove(part.c_str());
       downloading = false;
@@ -1011,40 +1256,53 @@ void AppStoreActivity::executeResourceDownload(const StoreItem& item) {
         updateFailed += 1 + static_cast<int>(updateQueue.size());
         updateQueue.clear();
         startNextUpdate();
-        return;
+        return false;
       }
       rebuildRows();
       requestUpdate(true);
-      return;
+      return false;
     }
     if (err != HttpDownloader::OK) {
       Storage.remove(part.c_str());
       rebuildRows();
       fail("Không tải được tài nguyên. Kiểm tra Wi-Fi rồi thử lại; phần đã tải được giữ lại.",
-           "Could not download the resources. Check Wi-Fi and retry; finished files are kept.");
-      return;
+           "Could not download the files. Check Wi-Fi and retry; finished files are kept.");
+      return false;
     }
-    if (!fileMatchesSha256(part.c_str(), file.sha256)) {
-      LOG_ERR(TAG, "Checksum mismatch: %s", file.path);
+    if (file.sha256 && !fileMatchesSha256(part.c_str(), file.sha256)) {
+      LOG_ERR(TAG, "Checksum mismatch: %s", file.destPath.c_str());
       Storage.remove(part.c_str());
       rebuildRows();
       fail("Tệp tải về bị lỗi (sai mã kiểm tra). Vui lòng thử lại.",
            "A downloaded file was damaged (checksum mismatch). Please retry.");
-      return;
+      return false;
     }
-    Storage.remove(file.path);
-    if (!Storage.rename(part.c_str(), file.path)) {
+    Storage.remove(file.destPath.c_str());
+    if (!Storage.rename(part.c_str(), file.destPath.c_str())) {
       Storage.remove(part.c_str());
       rebuildRows();
       fail("Không ghi được tệp lên thẻ nhớ. Kiểm tra thẻ rồi thử lại.",
            "Could not write to the card. Check it and retry.");
-      return;
+      return false;
     }
     done += file.size;
     downloadProgress = done;
   }
 
   downloading = false;
+  return true;
+}
+
+void AppStoreActivity::executeResourceDownload(const StoreItem& item) {
+  const ResourcePack& pack = *item.resources;
+  std::vector<PackFileSpec> specs;
+  specs.reserve(pack.count);
+  for (size_t i = 0; i < pack.count; ++i) {
+    const ResourceFile& f = pack.files[i];
+    specs.push_back({f.path, std::string(kResourceReleaseUrl) + f.asset, f.size, f.sha256, resourceFilePresent(f)});
+  }
+  if (!downloadPackFiles(specs, pack.totalBytes)) return;
+
   if (isBatchActive()) {
     ++updateOk;
     startNextUpdate();
@@ -1055,5 +1313,31 @@ void AppStoreActivity::executeResourceDownload(const StoreItem& item) {
   char msg[160];
   snprintf(msg, sizeof(msg),
            isVi() ? "Đã cài %s vào %s." : "%s installed in %s.", displayName(item), pack.folder);
+  showNotice(isVi() ? "Đã cài đặt" : "Installed", msg);
+}
+
+void AppStoreActivity::executeDictDownload() {
+  if (selectedCatalogIndex < 0 || selectedCatalogIndex >= static_cast<int>(dictCatalog_.entries.size())) {
+    downloading = false;
+    requestUpdate();
+    return;
+  }
+  const RemoteDictEntry& entry = dictCatalog_.entries[selectedCatalogIndex];
+  const std::string dir = DictionaryCatalog::installDir(entry);
+  std::vector<PackFileSpec> specs;
+  specs.reserve(entry.files.size());
+  for (const auto& f : entry.files) {
+    specs.push_back(
+        {dir + "/" + f.name, dictCatalog_.baseUrl + f.asset, f.size, f.sha256, DictionaryCatalog::filePresent(entry, f)});
+  }
+  if (!downloadPackFiles(specs, entry.sizeBytes)) return;
+
+  haptic_feedback::touchAction();
+  rebuildRows();
+  char msg[192];
+  snprintf(msg, sizeof(msg),
+           isVi() ? "Đã cài %s. Chọn trong Cài đặt > Đọc sách > Định nghĩa từ / Dịch từ."
+                  : "Installed %s. Select it in Settings > Reader > Define words / Translate words.",
+           dictDisplayName(entry));
   showNotice(isVi() ? "Đã cài đặt" : "Installed", msg);
 }

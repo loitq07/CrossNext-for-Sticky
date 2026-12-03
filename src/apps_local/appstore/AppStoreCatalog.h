@@ -9,8 +9,9 @@ enum class StoreCategory : uint8_t {
   All = 0,
   Games = 1,
   Apps = 2,
-  Languages = 3,  // interface language packs
-  Resources = 4,  // microSD content packs (StoreItem::resources)
+  Languages = 3,     // interface language packs
+  Dictionaries = 4,  // remote StarDict dictionary catalog (dictionaries.json)
+  Resources = 5,     // microSD content packs (StoreItem::resources)
   Count
 };
 
