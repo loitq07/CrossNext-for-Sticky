@@ -160,10 +160,12 @@ void AppStoreActivity::onEnter() {
   pendingAction = PendingAction::None;
   batchKind = BatchKind::None;
   categoryNavs_.assign(kCategoryCount, fui::ListNav{});
+  selectedDictLang_.clear();
   rebuildRows();
   focusZone_ = listCount() > 0 ? FocusZone::List : FocusZone::Dropdown;
   UiListActivity::onEnter();
   app.on(ACTION_CATEGORY, &AppStoreActivity::categoryActionTrampoline, this);
+  app.on(ACTION_DICT_LANG, &AppStoreActivity::dictLangActionTrampoline, this);
   app.on(ACTION_DOWNLOAD_ALL, &AppStoreActivity::downloadAllActionTrampoline, this);
   if (updaterMode) {
     if (outdatedCount() == 0)
@@ -226,12 +228,25 @@ void AppStoreActivity::rebuildRows() {
   downloadAllLabel_.clear();
 
   if (currentCategory == StoreCategory::Dictionaries) {
+    if (!selectedDictLang_.empty()) {
+      bool known = false;
+      for (const auto& l : dictCatalog_.languages) {
+        if (l.code == selectedDictLang_) {
+          known = true;
+          break;
+        }
+      }
+      if (!known) selectedDictLang_.clear();
+    }
+    updateDictLangLabel();
+
     Row actionRow;
     actionRow.catalogIndex = -2;
     actionRow.isDict = true;
     rows_.push_back(actionRow);
 
     for (size_t i = 0; i < dictCatalog_.entries.size(); ++i) {
+      if (!DictionaryCatalog::matchesLang(dictCatalog_.entries[i], selectedDictLang_)) continue;
       Row row;
       row.catalogIndex = static_cast<int>(i);
       row.isDict = true;
@@ -378,6 +393,76 @@ void AppStoreActivity::categoryActionTrampoline(const fui::ActionEvent&, void* u
   self->openCategoryPicker();
 }
 
+bool AppStoreActivity::hasDictLangFilter() const {
+  return currentCategory == StoreCategory::Dictionaries && !dictCatalog_.languages.empty();
+}
+
+void AppStoreActivity::updateDictLangLabel() {
+  size_t count = 0;
+  for (const auto& e : dictCatalog_.entries) {
+    if (DictionaryCatalog::matchesLang(e, selectedDictLang_)) ++count;
+  }
+  const char* baseName = isVi() ? "Tất cả" : "All";
+  if (!selectedDictLang_.empty()) {
+    for (const auto& l : dictCatalog_.languages) {
+      if (l.code == selectedDictLang_) {
+        baseName = (isVi() && !l.viName.empty()) ? l.viName.c_str() : l.name.c_str();
+        break;
+      }
+    }
+  }
+  char buf[64];
+  snprintf(buf, sizeof(buf), "%s (%zu)", baseName, count);
+  dictLangLabelBuf_ = buf;
+}
+
+void AppStoreActivity::openDictLangPicker() {
+  if (optionPopup.isActive() || !hasDictLangFilter()) return;
+  std::vector<std::string> options;
+  options.reserve(1 + dictCatalog_.languages.size());
+  char buf[64];
+  snprintf(buf, sizeof(buf), "%s (%zu)", isVi() ? "Tất cả" : "All", dictCatalog_.entries.size());
+  options.emplace_back(buf);
+
+  int currentIdx = 0;
+  for (size_t i = 0; i < dictCatalog_.languages.size(); ++i) {
+    const auto& l = dictCatalog_.languages[i];
+    size_t count = 0;
+    for (const auto& e : dictCatalog_.entries) {
+      if (DictionaryCatalog::matchesLang(e, l.code)) ++count;
+    }
+    const char* name = (isVi() && !l.viName.empty()) ? l.viName.c_str() : l.name.c_str();
+    snprintf(buf, sizeof(buf), "%s (%zu)", name, count);
+    options.emplace_back(buf);
+    if (l.code == selectedDictLang_) currentIdx = static_cast<int>(i + 1);
+  }
+
+  optionPopup.show(isVi() ? "Chọn ngôn ngữ" : "Filter language", "", options, currentIdx,
+                   [this](const int choice) {
+                     if (choice < 0 || choice > static_cast<int>(dictCatalog_.languages.size())) return;
+                     const std::string next = choice == 0 ? std::string() : dictCatalog_.languages[choice - 1].code;
+                     if (next == selectedDictLang_) return;
+                     selectedDictLang_ = next;
+                     rebuildRows();
+                     focusZone_ = listCount() > 0 ? FocusZone::List : FocusZone::LangFilter;
+                     auto& n = activeNav();
+                     n.selected = 0;
+                     n.top = 0;
+                     n.followOnBuild = true;
+                     requestUpdate();
+                   });
+  requestUpdate();
+}
+
+void AppStoreActivity::dictLangActionTrampoline(const fui::ActionEvent&, void* user) {
+  auto* self = static_cast<AppStoreActivity*>(user);
+  if (self->optionPopup.isActive() || !self->hasDictLangFilter()) return;
+  self->focusZone_ = FocusZone::LangFilter;
+  haptic_feedback::touchAction();
+  self->app.clearTapFlash();
+  self->openDictLangPicker();
+}
+
 // --- screen ------------------------------------------------------------------
 
 void AppStoreActivity::drawChrome() { pixelui::drawHeader(renderer, isVi() ? "Cửa hàng ứng dụng" : "App Store", true); }
@@ -389,25 +474,39 @@ void AppStoreActivity::buildScreen(UiScreen& screen) {
   const int hints = mappedInput.hasTouch() ? 0 : UITheme::getInstance().getMetrics().buttonHintsHeight;
   pixelui::begin(screen, hints);
 
-  const auto dropBand = screen.takeTop(48, 10);
-  fui::DropdownProps drop;
-  drop.label = isVi() ? "Danh mục" : "Category";
-  drop.value = categoryLabel(currentCategory);
-  drop.action = ACTION_CATEGORY;
-  drop.inputMask = fui::InputTouch;
-  drop.labelText.font = 0;
-  drop.labelText.bold = !chrome::lightHeader;
-  drop.valueText.font = 0;
-  drop.valueText.align = fui::TextAlign::Right;
-  drop.valueText.bold = true;
-  drop.styles = chrome::lightHeader ? lightui::controlStyles() : pixelui::buttonStyles();
-  drop.styles.normal.borderWidth = 1;
-  drop.styles.selected.borderWidth = drop.styles.focused.borderWidth = drop.styles.active.borderWidth = 1;
-  drop.radius = lightui::radius();
-  drop.minTouchSize = 44;
-  drop.padding = {6, 12, 6, 12};
-  if (focusZone_ == FocusZone::Dropdown && buttonFocus) drop.state = fui::StateSelected;
-  fui::dropdown(screen.frame(), dropBand, drop);
+  const auto makeDropProps = [](const char* label, const char* value, fui::ActionId action, bool focused) {
+    fui::DropdownProps drop;
+    drop.label = label;
+    drop.value = value;
+    drop.action = action;
+    drop.inputMask = fui::InputTouch;
+    drop.labelText.font = 0;
+    drop.labelText.bold = !chrome::lightHeader;
+    drop.valueText.font = 0;
+    drop.valueText.align = fui::TextAlign::Right;
+    drop.valueText.bold = true;
+    drop.styles = chrome::lightHeader ? lightui::controlStyles() : pixelui::buttonStyles();
+    drop.styles.normal.borderWidth = 1;
+    drop.styles.selected.borderWidth = drop.styles.focused.borderWidth = drop.styles.active.borderWidth = 1;
+    drop.radius = lightui::radius();
+    drop.minTouchSize = 44;
+    drop.padding = {6, 12, 6, 12};
+    if (focused) drop.state = fui::StateSelected;
+    return drop;
+  };
+
+  const bool showLangFilter = hasDictLangFilter();
+  const auto dropBand = screen.takeTop(46, showLangFilter ? 6 : 10);
+  fui::dropdown(screen.frame(), dropBand,
+                makeDropProps(isVi() ? "Danh mục" : "Category", categoryLabel(currentCategory), ACTION_CATEGORY,
+                              focusZone_ == FocusZone::Dropdown && buttonFocus));
+
+  if (showLangFilter) {
+    const auto langBand = screen.takeTop(44, 10);
+    fui::dropdown(screen.frame(), langBand,
+                  makeDropProps(isVi() ? "Ngôn ngữ" : "Language", dictLangLabelBuf_.c_str(), ACTION_DICT_LANG,
+                                focusZone_ == FocusZone::LangFilter && buttonFocus));
+  }
 
   if (downloadAllCount_ > 0) {
     const auto band = screen.takeBottom(52, 10);
@@ -518,6 +617,11 @@ bool AppStoreActivity::handleButtons() {
       openCategoryPicker();
       return true;
     }
+    if (focusZone_ == FocusZone::LangFilter && hasDictLangFilter()) {
+      haptic_feedback::touchAction();
+      openDictLangPicker();
+      return true;
+    }
     if (focusZone_ == FocusZone::DownloadAll && downloadAllCount_ > 0) {
       haptic_feedback::touchAction();
       promptDownloadAll();
@@ -533,11 +637,33 @@ bool AppStoreActivity::handleButtons() {
 void AppStoreActivity::navigateButtons() {
   buttonNavigator.onNextPress([this] {
     if (focusZone_ == FocusZone::Dropdown) {
+      if (hasDictLangFilter()) {
+        focusZone_ = FocusZone::LangFilter;
+        buttonFocus = true;
+        app.clearTapFlash();
+        requestUpdate();
+      } else if (listCount() > 0) {
+        focusZone_ = FocusZone::List;
+        moveSelectionTo(0);
+      } else if (downloadAllCount_ > 0) {
+        focusZone_ = FocusZone::DownloadAll;
+        buttonFocus = true;
+        app.clearTapFlash();
+        requestUpdate();
+      }
+      return;
+    }
+    if (focusZone_ == FocusZone::LangFilter) {
       if (listCount() > 0) {
         focusZone_ = FocusZone::List;
         moveSelectionTo(0);
       } else if (downloadAllCount_ > 0) {
         focusZone_ = FocusZone::DownloadAll;
+        buttonFocus = true;
+        app.clearTapFlash();
+        requestUpdate();
+      } else {
+        focusZone_ = FocusZone::Dropdown;
         buttonFocus = true;
         app.clearTapFlash();
         requestUpdate();
@@ -575,13 +701,30 @@ void AppStoreActivity::navigateButtons() {
       } else if (listCount() > 0) {
         focusZone_ = FocusZone::List;
         moveSelectionTo(listCount() - 1);
+      } else if (hasDictLangFilter()) {
+        focusZone_ = FocusZone::LangFilter;
+        buttonFocus = true;
+        app.clearTapFlash();
+        requestUpdate();
       }
+      return;
+    }
+    if (focusZone_ == FocusZone::LangFilter) {
+      focusZone_ = FocusZone::Dropdown;
+      buttonFocus = true;
+      app.clearTapFlash();
+      requestUpdate();
       return;
     }
     if (focusZone_ == FocusZone::DownloadAll) {
       if (listCount() > 0) {
         focusZone_ = FocusZone::List;
         moveSelectionTo(listCount() - 1);
+      } else if (hasDictLangFilter()) {
+        focusZone_ = FocusZone::LangFilter;
+        buttonFocus = true;
+        app.clearTapFlash();
+        requestUpdate();
       } else {
         focusZone_ = FocusZone::Dropdown;
         buttonFocus = true;
@@ -593,7 +736,7 @@ void AppStoreActivity::navigateButtons() {
     if (activeNav().selected > 0) {
       moveSelectionTo(activeNav().selected - 1);
     } else {
-      focusZone_ = FocusZone::Dropdown;
+      focusZone_ = hasDictLangFilter() ? FocusZone::LangFilter : FocusZone::Dropdown;
       buttonFocus = true;
       app.clearTapFlash();
       requestUpdate();

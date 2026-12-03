@@ -11,6 +11,12 @@ struct RemoteDictFile {
   uint8_t sha256[32]{};
 };
 
+struct RemoteDictLang {
+  std::string code;
+  std::string name;
+  std::string viName;
+};
+
 struct RemoteDictEntry {
   std::string id;
   std::string folder;
@@ -22,6 +28,7 @@ struct RemoteDictEntry {
   std::string subtitleEn;
   std::string subtitleVi;
   uint64_t sizeBytes = 0;
+  std::vector<std::string> langs;
   std::vector<RemoteDictFile> files;
 };
 
@@ -36,6 +43,7 @@ class DictionaryCatalog {
   static constexpr int kManifestVersion = 1;
 
   std::string baseUrl;
+  std::vector<RemoteDictLang> languages;
   std::vector<RemoteDictEntry> entries;
   bool loaded = false;
   bool fetchedFromNetwork = false;
@@ -44,6 +52,7 @@ class DictionaryCatalog {
   bool loadFromCache();
   bool fetchAndSave(bool isVi, std::string* errorMsg = nullptr);
 
+  static bool matchesLang(const RemoteDictEntry& entry, const std::string& langCode);
   static bool filePresent(const RemoteDictEntry& entry, const RemoteDictFile& file);
   static bool isInstalled(const RemoteDictEntry& entry);
   static std::string installDir(const RemoteDictEntry& entry);

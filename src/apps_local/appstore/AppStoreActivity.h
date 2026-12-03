@@ -52,9 +52,10 @@ class AppStoreActivity final : public UiListActivity {
     Reinstall
   };
   enum class BatchKind : uint8_t { None, UpdateAll, DownloadAll };
-  enum class FocusZone : uint8_t { Dropdown, List, DownloadAll };
+  enum class FocusZone : uint8_t { Dropdown, LangFilter, List, DownloadAll };
   static constexpr freeink::ui::ActionId ACTION_CATEGORY = ACTION_USER;
   static constexpr freeink::ui::ActionId ACTION_DOWNLOAD_ALL = ACTION_USER + 1;
+  static constexpr freeink::ui::ActionId ACTION_DICT_LANG = ACTION_USER + 2;
   static constexpr int kCategoryCount = static_cast<int>(StoreCategory::Count);
 
   // --- UiListActivity contract ---
@@ -69,9 +70,13 @@ class AppStoreActivity final : public UiListActivity {
   bool handleCustomInput() override;
 
   static void categoryActionTrampoline(const freeink::ui::ActionEvent& event, void* user);
+  static void dictLangActionTrampoline(const freeink::ui::ActionEvent& event, void* user);
   static void downloadAllActionTrampoline(const freeink::ui::ActionEvent& event, void* user);
   const char* categoryLabel(StoreCategory category) const;
+  bool hasDictLangFilter() const;
+  void updateDictLangLabel();
   void openCategoryPicker();
+  void openDictLangPicker();
   void promptDownloadAll();
   void startDownloadAll();
   bool isBatchActive() const { return batchKind != BatchKind::None; }
@@ -135,6 +140,8 @@ class AppStoreActivity final : public UiListActivity {
   int selectedCatalogIndex = -1;
   bool selectedIsDict_ = false;
   bool dictRefreshPending_ = false;
+  std::string selectedDictLang_;
+  std::string dictLangLabelBuf_;
   PendingAction pendingAction = PendingAction::None;
   OptionPopup optionPopup;
   DictionaryCatalog dictCatalog_;

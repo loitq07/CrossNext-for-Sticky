@@ -50,7 +50,8 @@ std::string buildSubtitle(const std::string& desc, const std::string& sizeStr) {
   return sizeStr + " - " + desc;
 }
 
-bool parseManifestFile(const char* path, std::string& baseUrlOut, std::vector<RemoteDictEntry>& entriesOut) {
+bool parseManifestFile(const char* path, std::string& baseUrlOut, std::vector<RemoteDictLang>& langsOut,
+                       std::vector<RemoteDictEntry>& entriesOut) {
   HalFile file;
   if (!Storage.openFileForRead(TAG, path, file)) return false;
 
@@ -70,6 +71,22 @@ bool parseManifestFile(const char* path, std::string& baseUrlOut, std::vector<Re
 
   const char* base = doc["baseUrl"] | "";
   if (base[0] == '\0') return false;
+
+  std::vector<RemoteDictLang> parsedLangs;
+  JsonArray langsArr = doc["languages"].as<JsonArray>();
+  if (!langsArr.isNull()) {
+    parsedLangs.reserve(langsArr.size());
+    for (JsonObject lObj : langsArr) {
+      const char* code = lObj["code"] | "";
+      const char* name = lObj["name"] | "";
+      if (code[0] == '\0' || name[0] == '\0') continue;
+      RemoteDictLang lang;
+      lang.code = code;
+      lang.name = name;
+      lang.viName = lObj["viName"] | name;
+      parsedLangs.push_back(std::move(lang));
+    }
+  }
 
   JsonArray arr = doc["dictionaries"].as<JsonArray>();
   if (arr.isNull()) return false;
@@ -92,6 +109,15 @@ bool parseManifestFile(const char* path, std::string& baseUrlOut, std::vector<Re
     entry.desc = obj["desc"] | "";
     entry.viDesc = obj["viDesc"] | entry.desc.c_str();
     entry.sizeBytes = obj["size"] | static_cast<uint64_t>(0);
+
+    JsonArray entryLangs = obj["langs"].as<JsonArray>();
+    if (!entryLangs.isNull()) {
+      entry.langs.reserve(entryLangs.size());
+      for (JsonVariant lv : entryLangs) {
+        const char* lc = lv.as<const char*>();
+        if (lc && lc[0] != '\0') entry.langs.emplace_back(lc);
+      }
+    }
 
     bool validFiles = true;
     uint64_t computedTotal = 0;
@@ -124,6 +150,7 @@ bool parseManifestFile(const char* path, std::string& baseUrlOut, std::vector<Re
   }
 
   baseUrlOut = base;
+  langsOut = std::move(parsedLangs);
   entriesOut = std::move(parsed);
   return true;
 }
@@ -140,6 +167,7 @@ std::string resolveExistingDir(const RemoteDictEntry& entry) {
 
 void DictionaryCatalog::clear() {
   baseUrl.clear();
+  languages.clear();
   entries.clear();
   loaded = false;
   fetchedFromNetwork = false;
@@ -148,9 +176,11 @@ void DictionaryCatalog::clear() {
 bool DictionaryCatalog::loadFromCache() {
   if (!Storage.exists(kCachePath)) return false;
   std::string parsedBase;
+  std::vector<RemoteDictLang> parsedLangs;
   std::vector<RemoteDictEntry> parsedEntries;
-  if (!parseManifestFile(kCachePath, parsedBase, parsedEntries)) return false;
+  if (!parseManifestFile(kCachePath, parsedBase, parsedLangs, parsedEntries)) return false;
   baseUrl = std::move(parsedBase);
+  languages = std::move(parsedLangs);
   entries = std::move(parsedEntries);
   loaded = true;
   return true;
@@ -183,8 +213,9 @@ bool DictionaryCatalog::fetchAndSave(const bool isVi, std::string* errorMsg) {
   }
 
   std::string parsedBase;
+  std::vector<RemoteDictLang> parsedLangs;
   std::vector<RemoteDictEntry> parsedEntries;
-  if (!parseManifestFile(kTmpPath, parsedBase, parsedEntries)) {
+  if (!parseManifestFile(kTmpPath, parsedBase, parsedLangs, parsedEntries)) {
     Storage.remove(kTmpPath);
     if (errorMsg) {
       *errorMsg = isVi ? "Danh sách từ điển không hợp lệ." : "Invalid dictionary catalog format.";
@@ -194,10 +225,19 @@ bool DictionaryCatalog::fetchAndSave(const bool isVi, std::string* errorMsg) {
 
   Storage.replaceFile(kTmpPath, kCachePath);
   baseUrl = std::move(parsedBase);
+  languages = std::move(parsedLangs);
   entries = std::move(parsedEntries);
   loaded = true;
   fetchedFromNetwork = true;
   return true;
+}
+
+bool DictionaryCatalog::matchesLang(const RemoteDictEntry& entry, const std::string& langCode) {
+  if (langCode.empty()) return true;
+  for (const auto& lc : entry.langs) {
+    if (lc == langCode) return true;
+  }
+  return false;
 }
 
 std::string DictionaryCatalog::installDir(const RemoteDictEntry& entry) { return "/dictionaries/" + entry.folder; }
