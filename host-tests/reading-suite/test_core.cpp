@@ -224,6 +224,22 @@ int main() {
   homemenu::Store migratedReload;
   migratedReload.load();
   CHECK(homemenu::findShortcut(migratedReload.get(), 0, "2048") != homemenu::Id::Count);
+  // Corrupt save files must not lock the store read-only; pruning drops deleted apps.
+  testStorage = {};
+  testStorage.files["/.crosspoint/home-menu-a.bin"] = {'H', 'M', 'C', '5', 0, 0};
+  homemenu::Store corruptStore;
+  corruptStore.load();
+  homemenu::Config prunedCfg = corruptStore.get();
+  CHECK(homemenu::setVisible(prunedCfg, homemenu::Id::Games, false));
+  CHECK(homemenu::addShortcut(prunedCfg, 1, "MICRONOTES") != homemenu::Id::Count);
+  CHECK(corruptStore.save(prunedCfg));
+  auto onlyHabits = [](uint8_t folder, const char* title) {
+    return folder == 1 && std::strcmp(title, "HABITS") == 0;
+  };
+  CHECK(homemenu::visibleCount(corruptStore.get(), true, onlyHabits) == 7);
+  CHECK(corruptStore.prune(onlyHabits));
+  CHECK(homemenu::findShortcut(corruptStore.get(), 1, "MICRONOTES") == homemenu::Id::Count);
+  CHECK(homemenu::visibleCount(corruptStore.get()) == 7);
   game2048::State state;
   state.cells[0] = state.cells[1] = state.cells[2] = state.cells[3] = 1;
   CHECK(game2048::slide(state, game2048::Direction::Left));

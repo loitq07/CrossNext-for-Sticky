@@ -1,6 +1,7 @@
 #include "QuickSettingsConfigActivity.h"
 
 #include <CrossPointSettings.h>
+#include <HalStorage.h>
 #include <OpdsServerStore.h>
 
 #include <cstdio>
@@ -19,6 +20,7 @@ bool isViLang() {
 void QuickSettingsConfigActivity::onEnter() {
   UiListActivity::onEnter();
   app.on(ACTION_USER, &QuickSettingsConfigActivity::moveAction, this);
+  if (Storage.ready()) quickmenu::Store::instance().prune(shelf::hasItem);
   draft = quickmenu::config();
   eligibleMask = quickui::supportedShortcutMask();
   plugins = SETTINGS.pluginsEnabled || !OPDS_STORE.hasServers();

@@ -36,6 +36,7 @@ class HalPowerManager {
 
   void begin();
   void requestPowerOff() { powerOffRequested = true; }
+  bool isPowerOffRequested() const { return powerOffRequested; }
 
   // Control CPU frequency for power saving
   void setPowerSaving(bool enabled);

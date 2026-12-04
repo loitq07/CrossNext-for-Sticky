@@ -526,7 +526,7 @@ void CoverGridHomeUi::drawLicorice(UiScreen& screen) {
   const int top = band + 58;
   const int rowHeight = std::min(wide ? 42 : 66, (safe.bottom() - 46 - top) / std::max(1, count));
   for (int n = 0; n < count; ++n) {
-    const auto id = homemenu::at(homemenu::config(), n, hasOpds);
+    const auto id = homemenu::visibleAt(n, hasOpds);
     const auto row = fui::makeRect(left + 10, top + n * rowHeight, panel.width - 20, rowHeight);
     const bool focus = selected == int(books->size()) + n;
     if (focus && !screen.device().hasTouch) target.fill(fui::makeRect(row.x, row.y + 10, 2, row.height - 20), ink);
@@ -674,7 +674,7 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
     auto& tab = tabItems[i];
     tab.value = books->size() + i;
     tab.selected = selected == tab.value;
-    tab.label = homemenu::label(homemenu::at(homemenu::config(), i, hasOpds), hasPlugins);
+    tab.label = homemenu::label(homemenu::visibleAt(i, hasOpds), hasPlugins);
   }
   tabs.tabs = tabItems.data();
   tabs.count = count;
@@ -686,11 +686,11 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
   tabs.iconPainter = [](fui::DrawTarget& target, fui::Rect iconRect, const fui::TabItem& tab, uint8_t, void* user) {
     const auto& self = *static_cast<CoverGridHomeUi*>(user);
     const int index = tab.value - static_cast<int>(self.books->size());
-    if (const auto* item = homemenu::shortcutItem(homemenu::at(homemenu::config(), index, self.hasOpds))) {
+    const auto id = homemenu::visibleAt(index, self.hasOpds);
+    if (const auto* item = homemenu::shortcutItem(id)) {
       target.bitmap(iconRect, fui::bitmapFromIcon(*item->icon), fui::BitmapMode::Contain);
       return true;
     }
-    const auto id = homemenu::at(homemenu::config(), index, self.hasOpds);
     if (id == homemenu::Id::Count) return false;
     homeui::drawIcon(target, iconRect, homemenu::icon(id));
     return true;

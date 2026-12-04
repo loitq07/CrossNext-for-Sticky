@@ -397,6 +397,7 @@ void HomeActivity::onEnter() {
   configureLibraryWarmup();
   setEdgeBackEnabled(SETTINGS.homeLayout == CrossPointSettings::HOME_FRAMED);
   homemenu::Store::instance().load();
+  homemenu::pruneUnavailableShortcuts();
 
   hasOpdsServers = OPDS_STORE.hasServers();
   hasPlugins = anyPluginInstalled();  // FORK: Plugin Hub (v1.4.11)
@@ -636,7 +637,7 @@ void HomeActivity::loop() {
       return;
     }
     const int menuIndex = selectorIndex - displayBookCount();
-    const auto id = homemenu::at(homemenu::config(), menuIndex, hasLibrarySlot());
+    const auto id = homemenu::visibleAt(menuIndex, hasLibrarySlot());
     if (SETTINGS.homeLayout != CrossPointSettings::HOME_BOOX && homemenu::isShortcut(id)) {
       homemenu::launchShortcut(id, renderer, mappedInput);
       return;
@@ -978,6 +979,7 @@ void HomeActivity::render(RenderLock&&) {
   libraryWarmup.cancel();
   // Another activity/popup may have used the single framebuffer while Home was stacked.
   if (!coverGridUi && firstRenderDone && !dashboardDirty && lastHomePaint == paintclock::counter() &&
+      lastHomeMenuRevision == homemenu::Store::instance().revision() &&
       fastRefreshesSinceClean < kHomeCleanEveryFastRefreshes && dashboard.canRepaintSelection(paintedSelection())) {
     if (dashboard.repaintSelection(paintedSelection())) {
       renderer.displayBuffer(HalDisplay::FAST_REFRESH);
@@ -1077,6 +1079,7 @@ void HomeActivity::render(RenderLock&&) {
   firstRenderDone = true;
   dashboardDirty = false;
   lastHomePaint = paintclock::counter();
+  lastHomeMenuRevision = homemenu::Store::instance().revision();
   entryPhase = EntryPhase::Ready;
 }
 

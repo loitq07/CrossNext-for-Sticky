@@ -94,7 +94,7 @@ bool HomeDashboardUi::draw(const RecentBook* book, bool librarySlot, bool plugin
   model.selected = selected;
   model.count = 0;
   for (int n = 0; n < homemenu::count(librarySlot); ++n) {
-    const auto id = homemenu::at(homemenu::config(), n, librarySlot);
+    const auto id = homemenu::visibleAt(n, librarySlot);
     addRow(homemenu::label(id, plugins), homemenu::icon(id));
     auto& row = model.rows[model.count - 1];
     row.shortcutIcon = {};

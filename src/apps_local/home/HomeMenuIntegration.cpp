@@ -1,5 +1,6 @@
 #include "HomeMenuIntegration.h"
 
+#include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
 
@@ -138,7 +139,20 @@ Id idFor(HomeMenuItem value) {
   }
   return Id::Count;
 }
-int count(bool services) { return visibleCount(config(), services); }
+namespace {
+bool itemExists(uint8_t folder, const char* title) { return shelf::hasItem(folder, title); }
+}  // namespace
+int count(bool services) { return visibleCount(config(), services, Storage.ready() ? itemExists : nullptr); }
+Id visibleAt(int index, bool services) {
+  return at(config(), index, services, Storage.ready() ? itemExists : nullptr);
+}
+int visibleIndexOf(Id id, bool services) {
+  return indexOf(config(), id, services, Storage.ready() ? itemExists : nullptr);
+}
+bool pruneUnavailableShortcuts() {
+  if (!Storage.ready()) return false;
+  return Store::instance().prune(itemExists);
+}
 bool launchShortcut(Id id, GfxRenderer& renderer, MappedInputManager& input) {
   const auto* entry = shortcut(config(), id);
   if (!entry || !*entry->title || entry->folder >= shelf::folderCount()) return false;

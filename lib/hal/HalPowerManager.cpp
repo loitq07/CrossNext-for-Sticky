@@ -87,6 +87,15 @@ void HalPowerManager::setPowerSaving(bool enabled) {
   logSerial.end();
 #endif
 
+  // Wait for physical button release + short switch debounce BEFORE dropping
+  // power latches or rail enables: on Sticky (74AHC1G79 latch + GPIO4 power
+  // key), dropping latches while the button is still bouncing can either keep
+  // the rail up transiently or leave GPIO4 low as esp_deep_sleep_start() runs,
+  // triggering an aborted-sleep esp_restart() fallback.
+  freeink::PowerManager::waitForPowerButtonRelease();
+  delay(40);
+  freeink::PowerManager::waitForPowerButtonRelease();
+
 #if !SOC_PM_SUPPORT_EXT1_WAKEUP
   if (gpio.isXteinkDevice()) {
     // GPIO13 gates the battery MOSFET on both Xteink C3 boards; driving it low

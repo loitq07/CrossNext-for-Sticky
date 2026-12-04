@@ -81,6 +81,7 @@ void FrontlightPanelActivity::onEnter() {
   bluetoothState = bluetoothui::current(SETTINGS.ble);
   wifiConnected = WiFi.status() == WL_CONNECTED;
   wifiActive = wifiConnected || WiFi.getMode() != WIFI_MODE_NULL;
+  if (Storage.ready()) quickmenu::Store::instance().prune(shelf::hasItem);
   // Before the first frame, so the corner is filled on open.
   readClimate(true);
 
@@ -693,7 +694,9 @@ void FrontlightPanelActivity::preparePanelModel() {
   }
   const auto& qm = quickmenu::config();
   quickui::Shortcut visible[quickui::kMaxItems]{};
-  int count = quickmenu::collectVisible(qm, quickui::supportedShortcutMask(), visible, quickui::kMaxItems);
+  const uint32_t panelMask = quickmenu::filterAppShortcutsMask(qm, quickui::supportedShortcutMask(),
+                                                               Storage.ready() ? shelf::hasItem : nullptr);
+  int count = quickmenu::collectVisible(qm, panelMask, visible, quickui::kMaxItems);
   if (count <= 0) {
     visible[0] = quickui::Shortcut::Dark;
     count = 1;

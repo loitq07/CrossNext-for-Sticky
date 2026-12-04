@@ -107,6 +107,31 @@ void removeAppShortcut(Config& config, quickui::Shortcut id) {
   config.shortcuts[static_cast<int>(id) - kBaseCount] = {};
 }
 
+int pruneShortcuts(Config& config, ShortcutExistsFn exists) {
+  if (!exists) return 0;
+  int removed = 0;
+  for (int n = 0; n < kShortcutCount; ++n) {
+    const auto& entry = config.shortcuts[n];
+    if (!entry.title[0]) continue;
+    if (!exists(entry.folder, entry.title)) {
+      removeAppShortcut(config, static_cast<quickui::Shortcut>(kBaseCount + n));
+      ++removed;
+    }
+  }
+  return removed;
+}
+
+uint32_t filterAppShortcutsMask(const Config& config, uint32_t eligibleMask, ShortcutExistsFn exists) {
+  if (!exists) return eligibleMask;
+  for (int n = 0; n < kShortcutCount; ++n) {
+    const auto& entry = config.shortcuts[n];
+    if (entry.title[0] && !exists(entry.folder, entry.title)) {
+      eligibleMask &= ~(1u << (kBaseCount + n));
+    }
+  }
+  return eligibleMask;
+}
+
 quickui::Shortcut addAppShortcut(Config& config, const int folder, const char* title, const uint32_t eligibleMask) {
   if (folder < 0 || folder > 1 || !title || !*title || std::strlen(title) >= kItemBytes || !utf8(title))
     return quickui::Shortcut::Count;

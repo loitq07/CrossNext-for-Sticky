@@ -37,9 +37,7 @@ void Store::load() {
   if (loaded) return;
   loaded = true;
   current = defaultConfig(Frontlight.present(), SETTINGS.quickActions, quickui::supportedShortcutMask());
-  bool existed = false;
   for (int n = 0; n < 2; ++n) {
-    existed |= Storage.exists(kPaths[n]);
     if (!read(n)) continue;
     if (!std::memcmp(buffer, "QMC", 3) && buffer[3] > kSaveVersion) {
       readOnly = true;
@@ -53,7 +51,6 @@ void Store::load() {
       slot = n;
     }
   }
-  if (existed && slot < 0) readOnly = true;
 }
 
 bool Store::save(const Config& next) {
@@ -82,6 +79,13 @@ bool Store::save(const Config& next) {
   generation = found;
   slot = target;
   return true;
+}
+
+bool Store::prune(ShortcutExistsFn exists) {
+  load();
+  Config next = current;
+  if (pruneShortcuts(next, exists) == 0) return false;
+  return save(next);
 }
 
 }  // namespace quickmenu

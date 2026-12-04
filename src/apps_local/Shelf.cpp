@@ -767,6 +767,15 @@ const Folder* folders() {
 
 int folderCount() { return kFolderCount; }
 
+bool hasItem(const uint8_t folder, const char* title) {
+  if (folder >= kFolderCount || !title || !*title) return false;
+  const Folder& parent = folders()[folder];
+  for (int n = 0; n < parent.count; ++n) {
+    if (!std::strcmp(parent.items[n].title, title)) return true;
+  }
+  return false;
+}
+
 void refreshApps() {
   // The live lists change, so the saved order is re-read against them.
   orderLoaded = false;

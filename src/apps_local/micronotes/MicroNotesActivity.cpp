@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include "../../HapticFeedback.h"
 #include "../../MappedInputManager.h"
@@ -49,10 +50,54 @@ struct MicroNotesActivity::Impl {
   std::string text;
   bool dirty = false;
   bool showOsk = true;
+  bool showBlePicker = false;
   bool shift = true;
   bool bleReady = false;
+  bool wasBleScanning = false;
+  bool wasBleConnected = false;
   bool fullRefresh = true;
   uint32_t lastBleRenderMs = 0;
+
+  struct BleEntry {
+    std::string label;
+    std::string addr;
+    bool paired = false;
+  };
+
+  std::vector<BleEntry> collectBleEntries() const {
+    auto& ble = freeink::BleKeyboardHost::getInstance();
+    std::vector<BleEntry> out;
+    auto pushUnique = [&out](const char* addr, const char* name, bool paired, const char* tag) {
+      if (!addr || !addr[0] || out.size() >= 5) return;
+      for (const auto& existing : out) {
+        if (existing.addr == addr) return;
+      }
+      BleEntry e;
+      e.addr = addr;
+      e.paired = paired;
+      e.label = (name && name[0]) ? name : addr;
+      if (tag && tag[0]) {
+        e.label += " [";
+        e.label += tag;
+        e.label += "]";
+      }
+      out.push_back(std::move(e));
+    };
+
+    for (uint8_t i = 0; i < ble.deviceCount(); ++i) {
+      const auto& d = ble.device(i);
+      if (d.hid) pushUnique(d.addr, d.name, false, "HID");
+    }
+    for (uint8_t i = 0; i < ble.pairedCount(); ++i) {
+      const auto& p = ble.paired(i);
+      pushUnique(p.addr, p.name, true, "PAIRED");
+    }
+    for (uint8_t i = 0; i < ble.deviceCount(); ++i) {
+      const auto& d = ble.device(i);
+      if (d.connectable && d.hasName) pushUnique(d.addr, d.name, false, "");
+    }
+    return out;
+  }
 
   void loadSlot(int s) {
     save();
@@ -148,6 +193,17 @@ void MicroNotesActivity::loop() {
   auto& ble = freeink::BleKeyboardHost::getInstance();
   if (impl_->bleReady) {
     ble.poll();
+    const bool scanningNow = ble.isScanning();
+    const bool connectedNow = ble.isConnected();
+    if (scanningNow != impl_->wasBleScanning || connectedNow != impl_->wasBleConnected) {
+      impl_->wasBleScanning = scanningNow;
+      impl_->wasBleConnected = connectedNow;
+      if (connectedNow && impl_->showBlePicker) {
+        impl_->showBlePicker = false;
+        impl_->fullRefresh = true;
+      }
+      requestUpdate();
+    }
     freeink::KeyEvent ev{};
     bool changed = false;
     while (ble.popKey(ev)) {
@@ -191,11 +247,46 @@ void MicroNotesActivity::loop() {
     return;
   }
   if (inRect(tx, ty, 190, 66, 98, 46)) {
-    if (impl_->bleReady && !ble.isConnected()) {
+    impl_->showBlePicker = !impl_->showBlePicker;
+    impl_->fullRefresh = true;
+    if (impl_->showBlePicker && impl_->bleReady && !ble.isConnected() && !ble.isScanning()) {
       ble.startScan(5000);
     }
     haptic_feedback::touchAction();
     requestUpdate();
+    return;
+  }
+  if (impl_->showBlePicker) {
+    const auto entries = impl_->collectBleEntries();
+    for (size_t i = 0; i < entries.size(); ++i) {
+      if (inRect(tx, ty, 28, 178 + static_cast<int>(i) * 52, kW - 56, 46)) {
+        if (impl_->bleReady) ble.connect(entries[i].addr.c_str());
+        impl_->showBlePicker = false;
+        impl_->fullRefresh = true;
+        haptic_feedback::touchAction();
+        requestUpdate();
+        return;
+      }
+    }
+    if (inRect(tx, ty, 28, 452, 130, 44)) {
+      if (impl_->bleReady && !ble.isScanning()) ble.startScan(5000);
+      haptic_feedback::touchAction();
+      requestUpdate();
+      return;
+    }
+    if (inRect(tx, ty, 174, 452, 146, 44) && impl_->bleReady && (ble.isConnected() || ble.isConnecting())) {
+      ble.disconnect();
+      haptic_feedback::touchAction();
+      requestUpdate();
+      return;
+    }
+    if (inRect(tx, ty, 336, 452, 116, 44)) {
+      impl_->showBlePicker = false;
+      impl_->fullRefresh = true;
+      haptic_feedback::touchAction();
+      requestUpdate();
+      return;
+    }
     return;
   }
   if (inRect(tx, ty, 296, 66, 86, 46)) {
@@ -271,7 +362,8 @@ void MicroNotesActivity::render(RenderLock&&) {
   renderer.drawRoundedRect(134, 66, 48, 46, 1, 6, true);
   toybox::drawCapsCentered(renderer, toybox::kUiFontId, 150, 66, 46, ">", true);
 
-  const char* blbl = ble.isConnected() ? "BLE OK" : (ble.isScanning() ? "SCAN..." : "BLE KB");
+  const char* blbl =
+      ble.isConnected() ? "BLE OK" : (ble.isConnecting() ? "CONN..." : (ble.isScanning() ? "SCAN..." : "BLE KB"));
   renderer.drawRoundedRect(190, 66, 98, 46, ble.isConnected() ? 2 : 1, 6, true);
   toybox::drawCapsCentered(renderer, toybox::kTileFontId,
                            190 + (98 - renderer.getTextWidth(toybox::kTileFontId, blbl)) / 2, 66, 46, blbl, true);
@@ -287,41 +379,73 @@ void MicroNotesActivity::render(RenderLock&&) {
   renderer.drawRoundedRect(390, 66, 78, 46, 1, 6, true);
   toybox::drawCapsCentered(renderer, toybox::kTileFontId, 412, 66, 46, impl_->showOsk ? "HIDE" : "KEYS", true);
 
-  // Writerdeck text sheet
-  const int editorBottom = impl_->showOsk ? 512 : 760;
-  renderer.drawRoundedRect(14, 122, kW - 28, editorBottom - 122, 1, 8, true);
+  // Writerdeck text sheet or inline BLE keyboard picker
+  if (impl_->showBlePicker) {
+    renderer.drawRoundedRect(14, 122, kW - 28, 386, 2, 8, true);
+    std::string header = "BLE KEYBOARDS";
+    if (ble.isConnected() && ble.connectedName() && ble.connectedName()[0]) {
+      header = std::string("CONNECTED: ") + ble.connectedName();
+    } else if (ble.isScanning()) {
+      header = "SCANNING BLE KEYBOARDS...";
+    }
+    renderer.drawText(toybox::kUiFontId, 28, 136, header.c_str(), true);
 
-  int y = 136;
-  const int lh = renderer.getLineHeight(toybox::kUiFontId) + 4;
-  std::string cur;
-  for (size_t i = 0; i <= impl_->text.size() && y + lh < editorBottom - 26; ++i) {
-    const char ch = (i < impl_->text.size()) ? impl_->text[i] : '\n';
-    if (ch == '\n') {
-      renderer.drawText(toybox::kUiFontId, 26, y, cur.c_str(), true);
-      if (i == impl_->text.size()) {
-        const int cw = renderer.getTextWidth(toybox::kUiFontId, cur.c_str());
-        renderer.fillRect(28 + cw, y + 4, 2, lh - 8, true);
-      }
-      cur.clear();
-      y += lh;
+    const auto entries = impl_->collectBleEntries();
+    if (entries.empty()) {
+      renderer.drawText(toybox::kUiFontId, 28, 230,
+                        ble.isScanning() ? "Put keyboard in pairing mode..." : "No BLE devices found. Tap SCAN.", true);
     } else {
-      cur.push_back(ch);
-      if (renderer.getTextWidth(toybox::kUiFontId, cur.c_str()) > kW - 56) {
-        const char back = cur.back();
-        cur.pop_back();
-        renderer.drawText(toybox::kUiFontId, 26, y, cur.c_str(), true);
-        cur.clear();
-        cur.push_back(back);
-        y += lh;
+      for (size_t i = 0; i < entries.size(); ++i) {
+        const int ry = 178 + static_cast<int>(i) * 52;
+        renderer.drawRoundedRect(28, ry, kW - 56, 46, 1, 6, true);
+        renderer.drawText(toybox::kUiFontId, 40, ry + 11, entries[i].label.c_str(), true);
       }
     }
-  }
 
-  // Footer status
-  char stats[48];
-  std::snprintf(stats, sizeof(stats), "%d words   %u chars", countWords(impl_->text),
-                static_cast<unsigned>(impl_->text.size()));
-  renderer.drawText(toybox::kTileFontId, 24, editorBottom - 24, stats, true);
+    renderer.drawRoundedRect(28, 452, 130, 44, 2, 6, true);
+    toybox::drawCapsCentered(renderer, toybox::kTileFontId, 66, 452, 44, "SCAN", true);
+    if (ble.isConnected() || ble.isConnecting()) {
+      renderer.drawRoundedRect(174, 452, 146, 44, 1, 6, true);
+      toybox::drawCapsCentered(renderer, toybox::kTileFontId, 198, 452, 44, "DISCONNECT", true);
+    }
+    renderer.fillRoundedRect(336, 452, 116, 44, 6, Black);
+    toybox::drawCapsCentered(renderer, toybox::kTileFontId, 366, 452, 44, "CLOSE", false);
+  } else {
+    const int editorBottom = impl_->showOsk ? 512 : 760;
+    renderer.drawRoundedRect(14, 122, kW - 28, editorBottom - 122, 1, 8, true);
+
+    int y = 136;
+    const int lh = renderer.getLineHeight(toybox::kUiFontId) + 4;
+    std::string cur;
+    for (size_t i = 0; i <= impl_->text.size() && y + lh < editorBottom - 26; ++i) {
+      const char ch = (i < impl_->text.size()) ? impl_->text[i] : '\n';
+      if (ch == '\n') {
+        renderer.drawText(toybox::kUiFontId, 26, y, cur.c_str(), true);
+        if (i == impl_->text.size()) {
+          const int cw = renderer.getTextWidth(toybox::kUiFontId, cur.c_str());
+          renderer.fillRect(28 + cw, y + 4, 2, lh - 8, true);
+        }
+        cur.clear();
+        y += lh;
+      } else {
+        cur.push_back(ch);
+        if (renderer.getTextWidth(toybox::kUiFontId, cur.c_str()) > kW - 56) {
+          const char back = cur.back();
+          cur.pop_back();
+          renderer.drawText(toybox::kUiFontId, 26, y, cur.c_str(), true);
+          cur.clear();
+          cur.push_back(back);
+          y += lh;
+        }
+      }
+    }
+
+    // Footer status
+    char stats[48];
+    std::snprintf(stats, sizeof(stats), "%d words   %u chars", countWords(impl_->text),
+                  static_cast<unsigned>(impl_->text.size()));
+    renderer.drawText(toybox::kTileFontId, 24, editorBottom - 24, stats, true);
+  }
 
   if (impl_->showOsk) {
     static constexpr const char* kRows[3] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};

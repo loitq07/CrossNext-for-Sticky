@@ -10,6 +10,8 @@
 #include <cstring>
 
 #include "../Shelf.h"
+#include "../home/HomeMenuIntegration.h"
+#include "../tools/QuickMenuStore.h"
 #include "../../HapticFeedback.h"
 #include "../../activities/DynamicAppActivity.h"
 #include "../../activities/network/WifiSelectionActivity.h"
@@ -947,8 +949,11 @@ void AppStoreActivity::runPendingAction() {
       Storage.remove(getInstalledPath(item).c_str());
       if (item.languagePack)
         Storage.remove(languagePackStampPath(item).c_str());
-      else
+      else {
         shelf::refreshApps();
+        homemenu::pruneUnavailableShortcuts();
+        if (Storage.ready()) quickmenu::Store::instance().prune(shelf::hasItem);
+      }
       rebuildRows();
       requestUpdate();
       break;

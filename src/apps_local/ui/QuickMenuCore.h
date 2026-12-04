@@ -37,12 +37,15 @@ struct Config {
   };
 };
 
+using ShortcutExistsFn = bool (*)(uint8_t folder, const char* title);
 Config defaultConfig(bool hasLight, const uint8_t legacySlots[quickui::kSlots], uint32_t eligibleMask);
 bool isAppShortcut(quickui::Shortcut id);
 const AppShortcutEntry* appShortcut(const Config& config, quickui::Shortcut id);
 quickui::Shortcut findAppShortcut(const Config& config, int folder, const char* title);
 quickui::Shortcut addAppShortcut(Config& config, int folder, const char* title, uint32_t eligibleMask);
 void removeAppShortcut(Config& config, quickui::Shortcut id);
+int pruneShortcuts(Config& config, ShortcutExistsFn exists);
+uint32_t filterAppShortcutsMask(const Config& config, uint32_t eligibleMask, ShortcutExistsFn exists);
 int visibleCount(const Config& config, uint32_t eligibleMask);
 int collectVisible(const Config& config, uint32_t eligibleMask, quickui::Shortcut* out, int maxOut);
 quickui::Shortcut at(const Config& config, int index, uint32_t eligibleMask);

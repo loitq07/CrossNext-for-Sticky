@@ -16,7 +16,14 @@ bool legacyDefaults(const Config& config) {
   return true;
 }
 bool valid(Id id) { return static_cast<int>(id) < kCount; }
-bool eligible(Id id, bool services) { return id != Id::Services || services; }
+bool eligible(const Config& config, Id id, bool services, ShortcutExistsFn exists) {
+  if (id == Id::Services && !services) return false;
+  if (exists && isShortcut(id)) {
+    const auto* entry = shortcut(config, id);
+    if (!entry || !*entry->title || !exists(entry->folder, entry->title)) return false;
+  }
+  return true;
+}
 uint32_t read32(const uint8_t* p) {
   return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
 }
@@ -57,6 +64,19 @@ void removeShortcut(Config& config, Id id) {
   config.shortcuts[static_cast<int>(id) - kBaseCount] = {};
   config.labels[static_cast<int>(id)][0] = 0;
 }
+int pruneShortcuts(Config& config, ShortcutExistsFn exists) {
+  if (!exists) return 0;
+  int removed = 0;
+  for (int n = 0; n < kShortcutCount; ++n) {
+    const auto& entry = config.shortcuts[n];
+    if (!entry.title[0]) continue;
+    if (!exists(entry.folder, entry.title)) {
+      removeShortcut(config, static_cast<Id>(kBaseCount + n));
+      ++removed;
+    }
+  }
+  return removed;
+}
 Id addShortcut(Config& config, int folder, const char* title) {
   if (folder < 0 || folder > 1 || !title || !*title || std::strlen(title) >= kItemBytes || !utf8(title))
     return Id::Count;
@@ -76,22 +96,25 @@ Id addShortcut(Config& config, int folder, const char* title) {
   setVisible(config, id, true);
   return id;
 }
-int visibleCount(const Config& config, bool services) {
+int visibleCount(const Config& config, bool services, ShortcutExistsFn exists) {
   int count = 0;
-  for (int n = 0; n < kCount; ++n)
-    if ((config.visible & (1u << n)) && eligible(static_cast<Id>(n), services)) ++count;
+  for (int n = 0; n < kCount; ++n) {
+    const auto id = static_cast<Id>(n);
+    if ((config.visible & (1u << n)) && eligible(config, id, services, exists)) ++count;
+  }
   return count;
 }
-Id at(const Config& config, int index, bool services) {
+Id at(const Config& config, int index, bool services, ShortcutExistsFn exists) {
   for (const auto id : config.order) {
-    if (valid(id) && (config.visible & (1u << static_cast<int>(id))) && eligible(id, services) && index-- == 0)
+    if (valid(id) && (config.visible & (1u << static_cast<int>(id))) && eligible(config, id, services, exists) &&
+        index-- == 0)
       return id;
   }
   return Id::Count;
 }
-int indexOf(const Config& config, Id id, bool services) {
-  for (int n = 0; n < visibleCount(config, services); ++n)
-    if (at(config, n, services) == id) return n;
+int indexOf(const Config& config, Id id, bool services, ShortcutExistsFn exists) {
+  for (int n = 0; n < visibleCount(config, services, exists); ++n)
+    if (at(config, n, services, exists) == id) return n;
   return -1;
 }
 bool move(Config& config, Id id, int direction, bool services) {

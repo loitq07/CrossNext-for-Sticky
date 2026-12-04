@@ -70,6 +70,7 @@ class HomeActivity final : public Activity {
   bool dashboardDirty = true;
   uint8_t fastRefreshesSinceClean = 0;
   uint32_t lastHomePaint = 0;
+  uint32_t lastHomeMenuRevision = 0;
   bool hasOpdsServers = false;
   bool hasPlugins = false;
   // The optional services row opens installed Plugins, otherwise configured OPDS.
@@ -94,7 +95,7 @@ class HomeActivity final : public Activity {
         if (indexToMenuItem(n, hasOpdsUrl) == item) return n;
       return 0;
     }
-    const int index = homemenu::indexOf(homemenu::config(), homemenu::idFor(item), hasOpdsUrl);
+    const int index = homemenu::visibleIndexOf(homemenu::idFor(item), hasOpdsUrl);
     return index < 0 ? 0 : index;
   }
 
@@ -106,7 +107,7 @@ class HomeActivity final : public Activity {
           HomeMenuItem::APPS,         HomeMenuItem::GAMES,   HomeMenuItem::READ_LATER, HomeMenuItem::SETTINGS_MENU};
       return idx >= 0 && idx < homeui::kPiccoActions ? actions[idx] : HomeMenuItem::NONE;
     }
-    return homemenu::item(homemenu::at(homemenu::config(), idx, hasOpdsUrl));
+    return homemenu::item(homemenu::visibleAt(idx, hasOpdsUrl));
   }
   void onSelectBook(const std::string& path);
   void showBookOptions(const RecentBook& book);

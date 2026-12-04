@@ -16,5 +16,8 @@ homeui::Icon icon(Id id);
 HomeMenuItem item(Id id);
 Id idFor(HomeMenuItem item);
 int count(bool services);
+Id visibleAt(int index, bool services);
+int visibleIndexOf(Id id, bool services);
+bool pruneUnavailableShortcuts();
 bool launchShortcut(Id id, GfxRenderer& renderer, MappedInputManager& input);
 }  // namespace homemenu

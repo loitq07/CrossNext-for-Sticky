@@ -43,14 +43,16 @@ struct Config {
                       Id::Apps,      Id::Services,  Id::Shortcut0, Id::Shortcut1, Id::Shortcut2,
                       Id::Shortcut3, Id::Shortcut4, Id::Settings};
 };
+using ShortcutExistsFn = bool (*)(uint8_t folder, const char* title);
 bool isShortcut(Id id);
 const Shortcut* shortcut(const Config& config, Id id);
 Id findShortcut(const Config& config, int folder, const char* title);
 Id addShortcut(Config& config, int folder, const char* title);
 void removeShortcut(Config& config, Id id);
-int visibleCount(const Config& config, bool services = true);
-Id at(const Config& config, int index, bool services = true);
-int indexOf(const Config& config, Id id, bool services = true);
+int pruneShortcuts(Config& config, ShortcutExistsFn exists);
+int visibleCount(const Config& config, bool services = true, ShortcutExistsFn exists = nullptr);
+Id at(const Config& config, int index, bool services = true, ShortcutExistsFn exists = nullptr);
+int indexOf(const Config& config, Id id, bool services = true, ShortcutExistsFn exists = nullptr);
 bool move(Config& config, Id id, int direction, bool services = true);
 bool setVisible(Config& config, Id id, bool shown);
 bool setLabel(Config& config, Id id, const char* label);

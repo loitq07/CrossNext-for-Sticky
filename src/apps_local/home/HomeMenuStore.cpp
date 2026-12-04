@@ -29,9 +29,7 @@ bool Store::read(int index) {
 void Store::load() {
   if (loaded) return;
   loaded = true;
-  bool existed = false;
   for (int n = 0; n < 2; ++n) {
-    existed |= Storage.exists(kPaths[n]);
     if (!read(n)) continue;
     if (!std::memcmp(buffer, "HMC", 3) && buffer[3] > kSaveVersion) {
       readOnly = true;
@@ -45,7 +43,7 @@ void Store::load() {
       slot = n;
     }
   }
-  if (existed && slot < 0) readOnly = true;
+  ++changeRevision;
 }
 bool Store::save(const Config& next) {
   load();
@@ -73,6 +71,13 @@ bool Store::save(const Config& next) {
   current = scratch;
   generation = found;
   slot = target;
+  ++changeRevision;
   return true;
+}
+bool Store::prune(ShortcutExistsFn exists) {
+  load();
+  Config next = current;
+  if (pruneShortcuts(next, exists) == 0) return false;
+  return save(next);
 }
 }  // namespace homemenu

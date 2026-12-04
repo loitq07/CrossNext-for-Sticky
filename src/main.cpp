@@ -656,20 +656,25 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false) {
   // power press somebody else's answer -- they would wake onto Home instead of
   // the game or the book they left. Everything from here to the teardown is
   // the attended sleep's business.
+  const bool powerOff = powerManager.isPowerOffRequested();
   const bool isQuickResumeSleep =
-      !unattended && (SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
-                      (fromTimeout && SETTINGS.quickResumeSleepScreen ==
-                                          CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT));
+      !powerOff && !unattended &&
+      (SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
+       (fromTimeout &&
+        SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT));
   if (!unattended) {
-    APP_STATE.lastSleepFromReader = activityManager.isReaderActivity();
+    APP_STATE.lastSleepFromReader = powerOff ? false : activityManager.isReaderActivity();
     // Every sleep mode leaves a complete retained frame on the e-ink panel. Keep
     // it visible until the first useful reader or home paint replaces it.
-    APP_STATE.showBootScreen = false;
+    // Power-off clears sleep-wake state so the next boot shows the boot screen.
+    APP_STATE.showBootScreen = powerOff;
     APP_STATE.saveToFile();
 
     // Before goToSleep() replaces the activity: after it, the thing on screen is
     // the sleep screen and the shelf can no longer tell what the user was doing.
-    shelf::rememberForWake(activityManager.currentActivityName());
+    if (!powerOff) {
+      shelf::rememberForWake(activityManager.currentActivityName());
+    }
   }
 
   // Commit to sleeping before goToSleep() runs the outgoing activity's onExit():
@@ -681,7 +686,7 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false) {
     sdFontSystem.ensureHighlightLoaded(renderer);
     highlightsleep::render(renderer);
   } else {
-    activityManager.goToSleep(fromTimeout);
+    activityManager.goToSleep(fromTimeout, powerOff);
   }
 
   if (isQuickResumeSleep) {
@@ -705,7 +710,7 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false) {
   Storage.prepareForDeepSleep();
   LOG_DBG("MAIN", "Entering deep sleep");
 
-  startDeepSleepArmed(resleepTimerMicros());
+  startDeepSleepArmed(powerOff ? 0 : resleepTimerMicros());
 }
 
 void setupDisplayAndFonts(bool seamless = false) {

@@ -10,6 +10,7 @@ class Store {
   void load();
   const Config& get() const { return current; }
   bool save(const Config& next);
+  bool prune(ShortcutExistsFn exists);
 
  private:
   Config current;

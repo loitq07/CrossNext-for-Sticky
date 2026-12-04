@@ -269,6 +269,23 @@ void testQuickMenuCoreAndEncode() {
   bytes[20] ^= 0x5Au;
   CHECK(!quickmenu::decode(bytes, decoded, gen));
 
+  // Filtering and pruning drop unavailable app shortcuts without breaking remaining tiles.
+  quickmenu::Config pruned = decoded;
+  CHECK(quickmenu::setVisible(pruned, quickui::Shortcut::Dark, false, mask));
+  CHECK(quickmenu::setVisible(pruned, quickui::Shortcut::Rotate, false, mask));
+  const quickui::Shortcut keptApp = quickmenu::addAppShortcut(pruned, 1, "NOTES", mask);
+  const quickui::Shortcut deadApp = quickmenu::addAppShortcut(pruned, 1, "MICRONOTES", mask);
+  CHECK(keptApp != quickui::Shortcut::Count && deadApp != quickui::Shortcut::Count);
+  auto onlyNotesAndChess = [](uint8_t folder, const char* title) {
+    return folder == 1 && (std::strcmp(title, "NOTES") == 0 || std::strcmp(title, "CHESS") == 0);
+  };
+  const uint32_t filteredMask = quickmenu::filterAppShortcutsMask(pruned, mask, onlyNotesAndChess);
+  CHECK((filteredMask & (1u << int(deadApp))) == 0);
+  CHECK((filteredMask & (1u << int(keptApp))) != 0);
+  CHECK(quickmenu::pruneShortcuts(pruned, onlyNotesAndChess) == 1);
+  CHECK(quickmenu::findAppShortcut(pruned, 1, "MICRONOTES") == quickui::Shortcut::Count);
+  CHECK(quickmenu::findAppShortcut(pruned, 1, "NOTES") == keptApp);
+
   // Removing app shortcut drops count to 11; never allow 0 visible items.
   quickmenu::removeAppShortcut(decoded, app0);
   CHECK(quickmenu::visibleCount(decoded, mask) == 11);

@@ -239,10 +239,30 @@ void RxNudgeActivity::loop() {
     return;
   }
 
-  // Profile switch pill [top right under header]
-  if (inRect(tx, ty, 300, 74, 160, 44) && impl_->db.profiles.size() > 1) {
+  // Profile switch pill + create user button [top right under header]
+  if (inRect(tx, ty, 276, 74, 136, 44) && impl_->db.profiles.size() > 1) {
     impl_->profIdx = (impl_->profIdx + 1) % static_cast<int>(impl_->db.profiles.size());
     impl_->selectedRow = 0;
+    impl_->scroll = 0;
+    haptic_feedback::touchAction();
+    requestUpdate();
+    return;
+  }
+  if (inRect(tx, ty, 420, 74, 44, 44)) {
+    const uint8_t nextId = core::nextProfileId(impl_->db);
+    if (nextId != 0) {
+      core::Profile np;
+      np.id = nextId;
+      np.name = "User " + std::to_string(nextId);
+      np.initials = "U" + std::to_string(nextId);
+      impl_->db.profiles.push_back(std::move(np));
+      impl_->profIdx = static_cast<int>(impl_->db.profiles.size()) - 1;
+      impl_->selectedRow = 0;
+      impl_->scroll = 0;
+      impl_->dirtyDb = true;
+      impl_->saveDb();
+      impl_->model->process();
+    }
     haptic_feedback::touchAction();
     requestUpdate();
     return;
@@ -357,10 +377,14 @@ void RxNudgeActivity::render(RenderLock&&) {
       break;
     }
   }
-  renderer.drawRoundedRect(300, 74, 160, 40, 1, 8, true);
+  renderer.drawRoundedRect(276, 74, 136, 40, 1, 8, true);
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
-                           300 + (160 - renderer.getTextWidth(toybox::kButtonFontId, profName.c_str())) / 2, 74, 40,
+                           276 + (136 - renderer.getTextWidth(toybox::kButtonFontId, profName.c_str())) / 2, 74, 40,
                            profName.c_str(), true);
+  const bool canAddUser = core::nextProfileId(impl_->db) != 0;
+  renderer.drawRoundedRect(420, 74, 44, 40, canAddUser ? 2 : 1, 8, true);
+  toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                           420 + (44 - renderer.getTextWidth(toybox::kButtonFontId, "+")) / 2, 74, 40, "+", true);
 
   if (impl_->view == View::Today) {
     const auto vm = impl_->model->today(pid);

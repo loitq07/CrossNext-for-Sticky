@@ -13,8 +13,9 @@
 void HomeMenuSettingsActivity::onEnter() {
   UiListActivity::onEnter();
   app.on(ACTION_USER, &HomeMenuSettingsActivity::moveAction, this);
+  homemenu::pruneUnavailableShortcuts();
   draft = homemenu::config();
-  plugins = SETTINGS.pluginsEnabled;
+  plugins = anyPluginInstalled();
   services = plugins || OPDS_STORE.hasServers();
 }
 int HomeMenuSettingsActivity::menuRows() const {
@@ -289,7 +290,9 @@ void HomeMenuSettingsActivity::buildScreen(UiScreen& screen) {
     for (unsigned char c : label) unicode |= c >= 0x80;
   pixelui::FontScope fonts(uiTarget, renderer, unicode);
   useCompactSettingsRows();
-  pixelui::begin(screen, notice == StrId::STR_NONE_OPT ? 0 : 52);
+  const bool booxNotice = (view == View::Root && notice == StrId::STR_NONE_OPT &&
+                           SETTINGS.homeLayout == CrossPointSettings::HOME_BOOX);
+  pixelui::begin(screen, (notice == StrId::STR_NONE_OPT && !booxNotice) ? 0 : 52);
   if (view == View::Names) {
     if (chrome::lightHeader) {
       freeink::ui::TextStyle help;
@@ -336,10 +339,15 @@ void HomeMenuSettingsActivity::buildScreen(UiScreen& screen) {
   }
   rowText.bind(props, screen.target(), screen.body());
   pixelui::list(screen, props);
-  if (notice != StrId::STR_NONE_OPT) {
+  if (notice != StrId::STR_NONE_OPT || booxNotice) {
     auto safe = screen.device().safeRect();
+    const char* msg =
+        notice != StrId::STR_NONE_OPT
+            ? I18N.get(notice)
+            : (I18N.getLanguage() == Language::VI ? "Bố cục Boox dùng thanh biểu tượng cố định"
+                                                  : "Boox layout uses fixed Home icons");
     pixelui::text(screen.target(), freeink::ui::makeRect(safe.x + 12, safe.bottom() - 48, safe.width - 24, 44),
-                  I18N.get(notice), pixelui::kSmall);
+                  msg, pixelui::kSmall);
   }
 }
 void HomeMenuSettingsActivity::drawFooter() {}
