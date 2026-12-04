@@ -201,8 +201,8 @@ static fui::Rect paintHeader(fui::DrawTarget& target, const fui::DeviceContext& 
     const int width = std::clamp(int(target.measureText(style.font, model.secondaryLabel, style).width) + 24, 44, 160);
     const auto button = fui::makeRect(right - width, top + 14, width, 44);
     if (secondary) *secondary = button;
-    target.stroke(button, white, 1, chrome::lightHeader ? lightui::kControlRadius : 0);
-    text(target, button.inset({2, 8, 2, 8}), model.secondaryLabel, kSmall, fui::Color::White, fui::TextAlign::Center);
+    target.stroke(button, fgPaint, 1, chrome::lightHeader ? lightui::kControlRadius : 0);
+    text(target, button.inset({2, 8, 2, 8}), model.secondaryLabel, kSmall, fgColor, fui::TextAlign::Center);
     right = button.x - 12;
   } else if (model.secondaryMark) {
     const auto icon = fui::makeRect(right - 32, top + 20, 32, 32);

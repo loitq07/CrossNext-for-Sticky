@@ -56,15 +56,12 @@ inline void suppress(Preferences& p, const char* game) {
 // like a mistake. The caller's bar carries the app's name; the heading sits
 // under it, bold, at the left (kit "SysHelp").
 inline void footer(ToolsCanvas& c, const TRect& ok, const TRect& sw, const char* label,
-                   const char* way_back) {
+                   const char* way_back, bool light = false, bool vi = false) {
   const int W = c.width();
   const int sy = sw.y + (sw.h - 34) / 2;
   const int sx = sw.x + sw.w - 20 - 68;
-  // d75: the words stop short of the switch. On the landscape card in a wider
-  // face "More > How to play brings this back" reached under it; the place to
-  // look is the part worth keeping.
   const int room = sx - 12 - (sw.x + 20);
-  c.textClipped(sw.x + 20, sw.y + 12, room, "Don't show this again", TS_MED, true);
+  c.textClipped(sw.x + 20, sw.y + 12, room, vi ? "Không hiện lại lần sau" : "Don't show this again", TS_MED, true);
   char back[64];
   snprintf(back, sizeof(back), "%s", way_back);
   if (c.textWidth(back, TS_SMALL) > room) {
@@ -72,41 +69,51 @@ inline void footer(ToolsCanvas& c, const TRect& ok, const TRect& sw, const char*
     if (cut) *cut = 0;
   }
   c.textClipped(sw.x + 20, sw.y + 12 + c.textHeight(TS_MED) + 2, room, back, TS_SMALL, true);
-  if (g_never) c.fillRect(sx, sy, 68, 34, true);
-  else c.drawRect(sx, sy, 68, 34, 2, true);
-  c.fillRect(g_never ? sx + 68 - 32 : sx + 4, sy + 4, 28, 26, !g_never);
-  c.fillRect(sw.x + 20, sw.y + sw.h - 1, (sw.w < W ? sw.w : W) - 40, 1, true);
-  c.button(ok.x, ok.y, ok.w, ok.h, label, true, TS_LARGE);
+  const int swR = light ? 6 : 0;
+  if (g_never)
+    c.fillRoundRect(sx, sy, 68, 34, swR, true);
+  else
+    c.drawRoundRect(sx, sy, 68, 34, swR, light ? 1 : 2, true);
+  c.fillRoundRect(g_never ? sx + 68 - 32 : sx + 4, sy + 4, 28, 26, light ? 4 : 0, !g_never);
+  if (light)
+    c.ditherLine(sw.x + 20, sw.y + sw.h - 1, (sw.w < W ? sw.w : W) - 40);
+  else
+    c.fillRect(sw.x + 20, sw.y + sw.h - 1, (sw.w < W ? sw.w : W) - 40, 1, true);
+  c.cdsButton(ok.x, ok.y, ok.w, ok.h, label, true, light, TS_LARGE);
 }
-inline const char* okLabel(const char* heading) {
-  return strcmp(heading, "HOW TO PLAY") == 0 ? "Play" : "Got it";
+inline const char* okLabel(const char* heading, bool vi = false) {
+  if (strcmp(heading, "HOW TO PLAY") == 0) return vi ? "Chơi" : "Play";
+  return vi ? "Đã hiểu" : "Got it";
 }
 
 inline void render(ToolsCanvas& c, const Text& t, const char* heading = "HOW TO PLAY",
-                   const char* way_back = "the ? above brings this back") {
-  // A switch left on in another app's card (closed with Back) is not this one's.
+                   const char* way_back = "the ? above brings this back", int headerH = TOPBAR_H,
+                   bool light = false, bool vi = false) {
   if (g_card != &t) {
     g_never = false;
     g_card = &t;
   }
-  // "HOW TO PLAY" in caps belongs to a bar; here it reads as a sentence.
-  char head[32];
-  size_t n = 0;
-  for (const char* p = heading; *p && n < sizeof(head) - 1; p++, n++)
-    head[n] = (n == 0 || *p < 'A' || *p > 'Z') ? *p : (char)(*p + 32);
-  head[n] = 0;
-  constexpr int TOP = TOPBAR_H + 20, ICON = 76;
+  char head[48];
+  if (vi && strcmp(heading, "HOW TO PLAY") == 0) {
+    snprintf(head, sizeof(head), "Cách chơi");
+  } else if (vi && strcmp(heading, "HOW TO USE") == 0) {
+    snprintf(head, sizeof(head), "Cách dùng");
+  } else {
+    size_t n = 0;
+    for (const char* p = heading; *p && n < sizeof(head) - 1; p++, n++)
+      head[n] = (n == 0 || *p < 'A' || *p > 'Z') ? *p : (char)(*p + 32);
+    head[n] = 0;
+  }
+  const int TOP = headerH + 16;
+  constexpr int ICON = 76;
   c.text(20, TOP, head, TS_LARGE, true, true);
   int lines = 0;
   for (int i = 0; i < MAX_LINES && t.lines[i]; i++) lines++;
-  // The card fills the panel between the heading and the switch: the line
-  // step grows up to 46 px, and what is left is shared above and below
-  // (owner, 27 Nov: the cards left the lower half empty).
-  const int top = TOP + c.textHeight(TS_LARGE) + 16, bottom = NEVER_BTN.y - 16;
-  const int iconH = t.icon >= 0 ? ICON + 24 : 0;
-  int LINE = lines > 0 ? (bottom - top - iconH) / lines : 34;
-  if (LINE > 46) LINE = 46;
-  if (LINE < 34) LINE = 34;
+  const int top = TOP + c.textHeight(TS_LARGE) + 12, bottom = NEVER_BTN.y - 12;
+  const int iconH = t.icon >= 0 ? ICON + 20 : 0;
+  int LINE = lines > 0 ? (bottom - top - iconH) / lines : 32;
+  if (LINE > 44) LINE = 44;
+  if (LINE < 30) LINE = 30;
   int y = top + (bottom - top - iconH - lines * LINE) / 2;
   if (y < top) y = top;
   if (t.icon >= 0) {
@@ -114,18 +121,16 @@ inline void render(ToolsCanvas& c, const Text& t, const char* heading = "HOW TO 
       gicons::draw(c, t.icon, 20 + ICON / 2, y + ICON / 2, ICON);
     else
       ticons::draw(c, t.icon, 20 + ICON / 2, y + ICON / 2, ICON);
-    y += ICON + 24;
+    y += ICON + 20;
   }
-  // A wider face (Prompt, 28 Nov) can run a line past the edge at 32 px; the
-  // card then steps down to 24 px rather than clip.
   TSize ts = TS_LARGE;
   for (int i = 0; i < lines; i++)
     if (c.textWidth(t.lines[i], TS_LARGE) > c.width() - 40) ts = TS_MED;
   for (int i = 0; i < lines; i++) {
     if (t.lines[i][0]) c.text(20, y, t.lines[i], ts, true);
-    y += LINE;  // blank entries are deliberate paragraph breaks
+    y += LINE;
   }
-  footer(c, OK_BTN, NEVER_BTN, okLabel(heading), way_back);
+  footer(c, OK_BTN, NEVER_BTN, okLabel(heading, vi), way_back, light, vi);
 }
 
 inline Tap hit(int x, int y) {
@@ -146,28 +151,33 @@ inline Tap hit(int x, int y) {
 // the foot. A card of up to nine lines fits under the heading.
 inline constexpr TRect OK_WIDE{420, 384, 360, 60};
 inline constexpr TRect NEVER_WIDE{0, 372, 410, 84};
-inline void renderWide(ToolsCanvas& c, const Text& t, const char* heading, const char* way_back) {
-  // A switch left on in another app's card (closed with Back) is not this one's.
+inline void renderWide(ToolsCanvas& c, const Text& t, const char* heading, const char* way_back,
+                       int headerH = TOPBAR_H, bool light = false, bool vi = false) {
   if (g_card != &t) {
     g_never = false;
     g_card = &t;
   }
-  char head[32];
-  size_t n = 0;
-  for (const char* p = heading; *p && n < sizeof(head) - 1; p++, n++)
-    head[n] = (n == 0 || *p < 'A' || *p > 'Z') ? *p : (char)(*p + 32);
-  head[n] = 0;
-  constexpr int TOP = TOPBAR_H + 12, ICON = 120;
+  char head[48];
+  if (vi && strcmp(heading, "HOW TO PLAY") == 0) {
+    snprintf(head, sizeof(head), "Cách chơi");
+  } else if (vi && strcmp(heading, "HOW TO USE") == 0) {
+    snprintf(head, sizeof(head), "Cách dùng");
+  } else {
+    size_t n = 0;
+    for (const char* p = heading; *p && n < sizeof(head) - 1; p++, n++)
+      head[n] = (n == 0 || *p < 'A' || *p > 'Z') ? *p : (char)(*p + 32);
+    head[n] = 0;
+  }
+  const int TOP = headerH + 12;
+  constexpr int ICON = 120;
   c.text(20, TOP, head, TS_LARGE, true, true);
   int lines = 0;
   for (int i = 0; i < MAX_LINES && t.lines[i]; i++) lines++;
-  // Rules at the large size, spread over the room down to the switch row and
-  // centred in it, the emblem centred beside them.
-  const int top = TOP + c.textHeight(TS_LARGE) + 10, bottom = NEVER_WIDE.y - 8;
-  int LINE = lines > 0 ? (bottom - top) / lines : 34;
-  if (LINE > 40) LINE = 40;
-  if (LINE < 30) LINE = 30;
-  const TSize ts = LINE >= 34 ? TS_LARGE : TS_MED;
+  const int top = TOP + c.textHeight(TS_LARGE) + 8, bottom = NEVER_WIDE.y - 8;
+  int LINE = lines > 0 ? (bottom - top) / lines : 32;
+  if (LINE > 38) LINE = 38;
+  if (LINE < 28) LINE = 28;
+  const TSize ts = LINE >= 32 ? TS_LARGE : TS_MED;
   int y = top + (bottom - top - lines * LINE) / 2;
   if (y < top) y = top;
   if (t.icon >= 0) {
@@ -181,7 +191,7 @@ inline void renderWide(ToolsCanvas& c, const Text& t, const char* heading, const
     if (t.lines[i][0]) c.text(t.icon >= 0 ? 190 : 20, y, t.lines[i], ts, true);
     y += LINE;
   }
-  footer(c, OK_WIDE, NEVER_WIDE, okLabel(heading), way_back);
+  footer(c, OK_WIDE, NEVER_WIDE, okLabel(heading, vi), way_back, light, vi);
 }
 inline Tap hitWide(int x, int y) {
   if (NEVER_WIDE.hit(x, y)) {

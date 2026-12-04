@@ -25,14 +25,21 @@ class KitGame : public ToolApp {
   }
 
   void render(ToolsCanvas& c) override {
+    const int hh = host().cdsHeaderHeight();
+    const bool light = host().cdsLightHeader();
+    const bool vi = host().cdsIsVi();
     if (_view == View::Rules) {
-      gk::bar(host(), c, title());
+      host().cdsTopBar(title(), nullptr, false);
       if (wide())
         help::renderWide(c, rulesText(), isGame() ? "HOW TO PLAY" : "HOW TO USE",
-                         isGame() ? "More > How to play brings this back"
-                                  : "More > How to use brings this back");
+                         isGame() ? (vi ? "Vào Menu > Cách chơi để xem lại" : "More > How to play brings this back")
+                                  : (vi ? "Vào Menu > Cách dùng để xem lại" : "More > How to use brings this back"),
+                         hh, light, vi);
       else
-        gk::rules(c, rulesText(), isGame());
+        help::render(c, rulesText(), isGame() ? "HOW TO PLAY" : "HOW TO USE",
+                     isGame() ? (vi ? "Vào Menu > Cách chơi để xem lại" : "More > How to play brings this back")
+                              : (vi ? "Vào Menu > Cách dùng để xem lại" : "More > How to use brings this back"),
+                     hh, light, vi);
       return;
     }
     if (_view == View::Menu) {
@@ -46,7 +53,7 @@ class KitGame : public ToolApp {
   }
 
   void onTap(int x, int y) override {
-    if (host().isBackTap(x, y)) {
+    if (host().isCdsBackTap(x, y)) {
       host().beep(1);
       if (_view == View::Menu || (_view == View::Rules && _rulesFromMore)) {
         _view = View::Play;
@@ -108,7 +115,10 @@ class KitGame : public ToolApp {
   virtual bool wide() const { return false; }
   // Level and Climate are apps: their card and More row say "How to use".
   virtual bool isGame() const { return true; }
-  const char* howLabel() const { return isGame() ? "How to play" : "How to use"; }
+  const char* howLabel() const {
+    if (host().cdsIsVi()) return isGame() ? "Cách chơi" : "Cách dùng";
+    return isGame() ? "How to play" : "How to use";
+  }
   // More's rows after How to play: settings and actions, then Clear record
   // only when there is a record to clear (hasRecord).
   virtual int extraRows(gk::Row* rows) = 0;
@@ -121,23 +131,22 @@ class KitGame : public ToolApp {
   // a game had to change the panel's rotation on the way.
   virtual void backToPlay() { host().refreshUi(); }
 
-  bool isMore(int x, int y) {
-    if (!wide()) return gk::isMore(host(), x, y);
-    return x >= canvas().width() - HELP_W && y < BAR_TOUCH_H;
-  }
+  bool isMore(int x, int y) { return gk::isMore(host(), x, y); }
 
   int menuRows(gk::Row* rows) {
     int n = 0;
     rows[n++] = {howLabel(), nullptr, false};
     n += extraRows(rows + n);
-    if (hasRecord() && n < gk::MENU_MAX) rows[n++] = {"Clear record", nullptr, _armedClear};
+    if (hasRecord() && n < gk::MENU_MAX) {
+      rows[n++] = {host().cdsIsVi() ? "Xoá kỷ lục" : "Clear record", nullptr, _armedClear};
+    }
     return n;
   }
 
   void tapMenu(int x, int y) {
     gk::Row rows[gk::MENU_MAX];
     const int n = menuRows(rows);
-    const int i = gk::menuHit(x, y, n, canvas().width());
+    const int i = gk::menuHit(x, y, n, canvas().width(), host().cdsHeaderHeight() + 14);
     const bool wasArmed = _armedClear;
     _armedClear = false;
     if (i < 0) {
@@ -145,10 +154,11 @@ class KitGame : public ToolApp {
       return;
     }
     const char* what = rows[i].label;
+    const char* clearLbl = host().cdsIsVi() ? "Xoá kỷ lục" : "Clear record";
     if (!strcmp(what, howLabel())) {
       _view = View::Rules;
       _rulesFromMore = true;
-    } else if (!strcmp(what, "Clear record")) {
+    } else if (!strcmp(what, clearLbl)) {
       if (!wasArmed) {
         _armedClear = true;
         host().beep(2);

@@ -18,12 +18,12 @@
 
 namespace bjui {
 inline constexpr int CARD_W = 100, CARD_H = 140;
-inline constexpr int DEALER_LABEL_Y = 54, DEALER_Y = 86;
-inline constexpr int YOU_LABEL_Y = 244, YOU_Y = 276;
-inline constexpr int MSG_Y = 424;
-inline constexpr int STAT_Y = 486;
+inline constexpr int DEALER_LABEL_Y = 88, DEALER_Y = 120;
+inline constexpr int YOU_LABEL_Y = 278, YOU_Y = 310;
+inline constexpr int MSG_Y = 460;
+inline constexpr int STAT_Y = 522;
 inline TRect statRect(int i) { return TRect{20 + i * 150, STAT_Y, 140, gk::STAT_H}; }
-inline constexpr int BTN_Y = 584, BTN_H = 84;
+inline constexpr int BTN_Y = 614, BTN_H = 84;
 inline constexpr TRect HIT{20, BTN_Y, 140, BTN_H};
 inline constexpr TRect STAND{170, BTN_Y, 140, BTN_H};
 inline constexpr TRect DOUBLE{320, BTN_Y, 140, BTN_H};
@@ -101,23 +101,24 @@ class BlackjackTool : public KitGame {
   }
 
   const char* corner() override {
-    snprintf(_corner, sizeof(_corner), "bet %d", between() ? bet() : (int)_t.bet);
+    snprintf(_corner, sizeof(_corner), host().cdsIsVi() ? "cược %d" : "bet %d", between() ? bet() : (int)_t.bet);
     return _corner;
   }
 
   int extraRows(gk::Row* rows) override {
-    snprintf(_betLabel, sizeof(_betLabel), "%d chips", bet());
-    rows[0] = {"Bet", _betLabel, false};
-    rows[1] = {"Start again with 100", nullptr, false};
+    const bool vi = host().cdsIsVi();
+    snprintf(_betLabel, sizeof(_betLabel), vi ? "%d chip" : "%d chips", bet());
+    rows[0] = {vi ? "Mức cược" : "Bet", _betLabel, false};
+    rows[1] = {vi ? "Chơi lại từ 100 chip" : "Start again with 100", nullptr, false};
     return 2;
   }
   bool pick(const char* what) override {
-    if (!strcmp(what, "Bet")) {
+    if (!strcmp(what, "Bet") || !strcmp(what, "Mức cược")) {
       _betIdx = (_betIdx + 1) % 3;
       prefs().putInt("bj_bet", _betIdx);
       return false;
     }
-    if (!strncmp(what, "Start again", 11)) {
+    if (!strncmp(what, "Start again", 11) || !strncmp(what, "Chơi lại", 10)) {
       bj::reset(_t, rnd);
       save();
       return true;
@@ -133,10 +134,12 @@ class BlackjackTool : public KitGame {
 
   void renderPlay(ToolsCanvas& c) override {
     using namespace bjui;
+    const bool light = host().cdsLightHeader();
+    const bool vi = host().cdsIsVi();
     const bool hide = _t.phase == bj::PLAYING;  // the dealer's second card is face down
     char buf[48];
     // The dealer.
-    c.textTracked(20, DEALER_LABEL_Y, "DEALER", TS_SMALL, true, false, 2);
+    c.textTracked(20, DEALER_LABEL_Y, vi ? "NHÀ CÁI" : "DEALER", TS_SMALL, true, false, 2);
     if (_t.dealer.n) {
       if (hide) {
         const int up = bj::cardPoints(_t.dealer.c[0]);
@@ -149,58 +152,60 @@ class BlackjackTool : public KitGame {
     for (int i = 0; i < _t.dealer.n; i++) {
       const int x = cardX(i, _t.dealer.n);
       if (hide && i == 1)
-        cards::back(c, x, DEALER_Y, CARD_W, CARD_H);
+        cards::back(c, x, DEALER_Y, CARD_W, CARD_H, light);
       else
-        cards::face(c, x, DEALER_Y, CARD_W, CARD_H, _t.dealer.c[i]);
+        cards::face(c, x, DEALER_Y, CARD_W, CARD_H, _t.dealer.c[i], TS_LARGE, light);
     }
-    if (!_t.dealer.n) emptySpot(c, DEALER_Y);
+    if (!_t.dealer.n) emptySpot(c, DEALER_Y, light);
     // You.
-    c.textTracked(20, YOU_LABEL_Y, "YOU", TS_SMALL, true, false, 2);
+    c.textTracked(20, YOU_LABEL_Y, vi ? "BẠN" : "YOU", TS_SMALL, true, false, 2);
     if (_t.you.n) {
       bool soft = false;
       const int v = bj::value(_t.you, &soft);
-      snprintf(buf, sizeof(buf), soft && v < 21 ? "soft %d" : "%d", v);
+      snprintf(buf, sizeof(buf), soft && v < 21 ? (vi ? "mềm %d" : "soft %d") : "%d", v);
       c.text(460 - c.textWidth(buf, TS_MED, true), YOU_LABEL_Y - 4, buf, TS_MED, true, true);
     }
     for (int i = 0; i < _t.you.n; i++)
-      cards::face(c, cardX(i, _t.you.n), YOU_Y, CARD_W, CARD_H, _t.you.c[i]);
-    if (!_t.you.n) emptySpot(c, YOU_Y);
+      cards::face(c, cardX(i, _t.you.n), YOU_Y, CARD_W, CARD_H, _t.you.c[i], TS_LARGE, light);
+    if (!_t.you.n) emptySpot(c, YOU_Y, light);
 
     // How the hand ended: a black banner nobody can miss.
     if (_t.phase == bj::DONE) {
       message(buf, sizeof(buf));
-      gk::slab(c, c.width() / 2, MSG_Y, buf, TS_LARGE);
+      gk::slab(c, c.width() / 2, MSG_Y, buf, TS_LARGE, light);
     } else if (_t.phase == bj::DEALER) {
-      c.textCentered(c.width() / 2, MSG_Y + 8, "Dealer plays...", TS_LARGE, true, true);
+      c.textCentered(c.width() / 2, MSG_Y + 8, vi ? "Nhà cái đang rút..." : "Dealer plays...", TS_LARGE, true, true);
     }
 
     snprintf(buf, sizeof(buf), "%ld", (long)_t.chips);
-    gk::stat(c, statRect(0), "CHIPS", buf);
-    gk::statInt(c, statRect(1), "BET", between() ? bet() : _t.bet);
-    gk::statInt(c, statRect(2), "HANDS WON", geti("bj_w"));
+    gk::stat(c, statRect(0), "CHIP", buf, light);
+    gk::statInt(c, statRect(1), vi ? "CƯỢC" : "BET", between() ? bet() : _t.bet, light);
+    gk::statInt(c, statRect(2), vi ? "SỐ VÁN THẮNG" : "HANDS WON", geti("bj_w"), light);
 
     if (_t.phase == bj::PLAYING) {
-      c.button(HIT.x, HIT.y, HIT.w, HIT.h, "Hit", true, TS_LARGE);
-      c.button(STAND.x, STAND.y, STAND.w, STAND.h, "Stand", false, TS_LARGE);
+      c.cdsButton(HIT.x, HIT.y, HIT.w, HIT.h, vi ? "Rút" : "Hit", true, light, TS_LARGE);
+      c.cdsButton(STAND.x, STAND.y, STAND.w, STAND.h, vi ? "Dừng" : "Stand", false, light, TS_LARGE);
       if (bj::canDouble(_t))
-        c.button(DOUBLE.x, DOUBLE.y, DOUBLE.w, DOUBLE.h, "Double", false, TS_LARGE);
-      gk::foot(c, "");
+        c.cdsButton(DOUBLE.x, DOUBLE.y, DOUBLE.w, DOUBLE.h, vi ? "Gấp đôi" : "Double", false, light, TS_LARGE);
+      gk::foot(c, "", light);
       return;
     }
     if (_t.phase == bj::DEALER) {
-      gk::foot(c, "wait for the dealer");
+      gk::foot(c, vi ? "chờ nhà cái rút bài" : "wait for the dealer", light);
       return;
     }
     if (broke()) {
-      c.button(RESTART.x, RESTART.y, RESTART.w, RESTART.h, "Start again with 100", true, TS_LARGE);
-      gk::foot(c, "out of chips");
+      c.cdsButton(RESTART.x, RESTART.y, RESTART.w, RESTART.h,
+                  vi ? "Chơi lại với 100 chip" : "Start again with 100", true, light, TS_LARGE);
+      gk::foot(c, vi ? "hết chip" : "out of chips", light);
       return;
     }
-    snprintf(buf, sizeof(buf), "Bet %d", bet());
-    gk::choice(c, BET, buf, true, TS_LARGE);
+    snprintf(buf, sizeof(buf), vi ? "Cược %d" : "Bet %d", bet());
+    gk::choice(c, BET, buf, true, TS_LARGE, light);
     const bool over = _t.phase == bj::DONE;
-    c.button(DEAL.x, DEAL.y, DEAL.w, DEAL.h, over ? "Deal again" : "Deal", true, TS_LARGE);
-    gk::foot(c, "");
+    c.cdsButton(DEAL.x, DEAL.y, DEAL.w, DEAL.h,
+                vi ? (over ? "Chia lại" : "Chia bài") : (over ? "Deal again" : "Deal"), true, light, TS_LARGE);
+    gk::foot(c, "", light);
   }
 
   void tapPlay(int x, int y) override {
@@ -239,8 +244,8 @@ class BlackjackTool : public KitGame {
   bool broke() const { return between() && _t.chips < bj::BETS[0]; }
   void save() { prefs().putBytes("bj_tab", &_t, sizeof(_t)); }
 
-  void emptySpot(ToolsCanvas& c, int y) {
-    tdraw::roundRect(c, 20, y, bjui::CARD_W, bjui::CARD_H, 10, 1, true);
+  void emptySpot(ToolsCanvas& c, int y, bool light) {
+    c.drawRoundRect(20, y, bjui::CARD_W, bjui::CARD_H, light ? 8 : 0, 1, true);
   }
 
   void stepBet(int by) {
@@ -259,16 +264,21 @@ class BlackjackTool : public KitGame {
 
   void message(char* out, size_t n) {
     const int net = _t.paid - _t.bet;
+    const bool vi = host().cdsIsVi();
     switch (_t.outcome) {
       case bj::BLACKJACK: snprintf(out, n, "BLACKJACK  +%d", net); break;
       case bj::WIN:
-        snprintf(out, n, bj::bust(_t.dealer) ? "DEALER BUSTS  +%d" : "YOU WIN  +%d", net);
+        snprintf(out, n,
+                 bj::bust(_t.dealer) ? (vi ? "NHÀ CÁI QUẮC  +%d" : "DEALER BUSTS  +%d")
+                                     : (vi ? "BẠN THẮNG  +%d" : "YOU WIN  +%d"),
+                 net);
         break;
-      case bj::PUSH: snprintf(out, n, "PUSH - BET BACK"); break;
+      case bj::PUSH: snprintf(out, n, vi ? "HOÀ - HOÀN CƯỢC" : "PUSH - BET BACK"); break;
       default:
-        snprintf(out, n, bj::bust(_t.you)          ? "BUST  -%d"
-                         : bj::natural(_t.dealer) ? "DEALER BLACKJACK  -%d"
-                                                  : "DEALER WINS  -%d",
+        snprintf(out, n,
+                 bj::bust(_t.you)        ? (vi ? "QUẮC  -%d" : "BUST  -%d")
+                 : bj::natural(_t.dealer) ? (vi ? "NHÀ CÁI BLACKJACK  -%d" : "DEALER BLACKJACK  -%d")
+                                          : (vi ? "NHÀ CÁI THẮNG  -%d" : "DEALER WINS  -%d"),
                  _t.bet);
         break;
     }

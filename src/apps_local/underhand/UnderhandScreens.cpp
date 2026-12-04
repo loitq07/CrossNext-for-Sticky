@@ -278,7 +278,7 @@ void chrome(toybox::Screen& screen, const char* rightLabel, const char* title = 
   toybox::headerBand(screen, header);
   if (rightLabel && *rightLabel) {
     const fui::Rect box = toybox::headerInkRect(screen).inset(fui::Insets{0, kMargin, 0, 0});
-    small(screen, box, rightLabel, fui::TextAlign::Right, fui::Color::White);
+    small(screen, box, rightLabel, fui::TextAlign::Right, cds::headerForeground());
   }
 }
 
@@ -739,14 +739,16 @@ void buildCard(toybox::Screen& screen, const CardModel& model) {
       report("the deck and held counts run into the title");
     }
     if (kTokenIcon + pad * 2 > line + 2) report("the held count is taller than its line");
+    const auto bandFg = cds::headerForeground();
+    const auto bandBg = chrome::lightHeader ? fui::Color::White : fui::Color::Black;
     small(screen, rect(right(ink) - deckWidth - 2, ink.y, deckWidth + 2, line), deck, fui::TextAlign::Right,
-          fui::Color::White);
+          bandFg);
     const int midY = ink.y + line + line / 2;
-    const fui::Color color = greed ? fui::Color::Black : fui::Color::White;
+    const fui::Color color = greed ? bandBg : bandFg;
     if (greed) {
       screen.target().fill(
           rect(heldX - pad, midY - kTokenIcon / 2 - pad, right(ink) - heldX + pad, kTokenIcon + pad * 2),
-          fui::Paint::solid(fui::Color::White));
+          fui::Paint::solid(bandFg));
     }
     icon(screen, rect(heldX, midY - kTokenIcon / 2, kTokenIcon, kTokenIcon), icon_uh_hand_24, color);
     small(screen, rect(heldX + kTokenIcon + 3, ink.y + line, heldWidth + 2, line), held, fui::TextAlign::Left, color);

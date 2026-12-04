@@ -836,23 +836,27 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
   // again.
   const bool medalWin = game.currentPhase() != tb::Phase::Playing && game.endedBy() == tb::Ending::MedalsObjective;
 
+  const auto bandFg = cds::headerForeground();
+  const auto bandBg = chrome::lightHeader ? fui::Color::White : fui::Color::Black;
+
   fui::TextStyle band;
   band.font = toybox::kUiFont;
   band.align = fui::TextAlign::Right;
-  band.color = fui::Color::White;
+  band.color = bandFg;
   // Centred on the band, not on a guessed y: the counter sits beside the title
   // and has to share its middle.
   const int16_t bandLine = screen.target().lineHeight(toybox::kUiFont);
-  const fui::Rect medalBox = fui::makeRect(0, toybox::bandCenterY(screen, bandLine),
-                                           static_cast<int16_t>(device.width - toybox::kMargin), bandLine);
+  const fui::Rect medalBox = fui::makeRect(
+      0, toybox::bandCenterY(screen, bandLine),
+      static_cast<int16_t>(std::max<int>(0, toybox::headerInkRect(screen).right() - toybox::kMargin)), bandLine);
   if (medalWin) {
-    // Knocked out of the black band: a white plate with the tally in ink.
+    // Knocked out of the header band: an inverted plate with the tally.
     const int16_t w = screen.target().measureText(toybox::kUiFont, medals, band).width;
     screen.target().fill(
         fui::makeRect(static_cast<int16_t>(medalBox.right() - w - 10), static_cast<int16_t>(medalBox.y - 5),
                       static_cast<int16_t>(w + 20), static_cast<int16_t>(bandLine + 10)),
-        fui::Paint::solid(fui::Color::White), 6);
-    band.color = fui::Color::Black;
+        fui::Paint::solid(bandFg), 6);
+    band.color = bandBg;
   }
   screen.target().text(medalBox, medals, band);
 

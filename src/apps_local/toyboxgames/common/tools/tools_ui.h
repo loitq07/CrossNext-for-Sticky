@@ -56,6 +56,27 @@ class ToolsCanvas {
   virtual void clear() = 0;
   virtual void fillRect(int x, int y, int w, int h, bool black) = 0;
   virtual void drawRect(int x, int y, int w, int h, int thickness, bool black) = 0;
+  virtual void fillRoundRect(int x, int y, int w, int h, int radius, bool black) {
+    (void)radius;
+    fillRect(x, y, w, h, black);
+  }
+  virtual void drawRoundRect(int x, int y, int w, int h, int radius, int thickness, bool black) {
+    (void)radius;
+    drawRect(x, y, w, h, thickness, black);
+  }
+  virtual void ditherRect(int x, int y, int w, int h, bool lightGray = true) {
+    const int step = lightGray ? 2 : 1;
+    for (int yy = 0; yy < h; yy++) {
+      for (int xx = 0; xx < w; xx++) {
+        if (lightGray ? ((xx + yy) % 4 == 0) : (((xx + yy) & step) == 0)) fillRect(x + xx, y + yy, 1, 1, true);
+      }
+    }
+  }
+  virtual void ditherLine(int x, int y, int w) {
+    for (int xx = 0; xx < w; xx++) {
+      if (((x + xx + y) & 1) == 0) fillRect(x + xx, y, 1, 1, true);
+    }
+  }
   virtual void drawLine(int x0, int y0, int x1, int y1, int thickness, bool black) = 0;
   virtual void fillCircle(int cx, int cy, int r, bool black) = 0;
   virtual void drawCircle(int cx, int cy, int r, int thickness, bool black) = 0;
@@ -138,6 +159,26 @@ class ToolsCanvas {
     } else {
       fillRect(x, y, w, h, false);
       drawRect(x, y, w, h, 1, true);
+      textInBox(x, y, w, h, label, sz, true, false);
+    }
+  }
+  void cdsButton(int x, int y, int w, int h, const char* label, bool filled, bool lightTheme,
+                 TSize sz = TS_MED, bool enabled = true) {
+    const int r = lightTheme ? 6 : 0;
+    const int border = lightTheme ? 1 : 2;
+    if (!enabled) {
+      fillRoundRect(x, y, w, h, r, false);
+      ditherRect(x + 1, y + 1, w - 2, h - 2, true);
+      drawRoundRect(x, y, w, h, r, 1, true);
+      textInBox(x, y, w, h, label, sz, true, false);
+      return;
+    }
+    if (filled) {
+      fillRoundRect(x, y, w, h, r, true);
+      textInBox(x, y, w, h, label, sz, false, !lightTheme);
+    } else {
+      fillRoundRect(x, y, w, h, r, false);
+      drawRoundRect(x, y, w, h, r, border, true);
       textInBox(x, y, w, h, label, sz, true, false);
     }
   }
@@ -361,6 +402,16 @@ class ToolsHost {
   // mark, because that corner is where people have learned to look for it.
   virtual void topBar(const char* title, bool withHelp = false, const char* backLabel = "HUB",
                       const char* corner = nullptr) = 0;
+  // CrossNext CDS header hooks (used by ported games; toyboxtools keeps its own topBar).
+  virtual void cdsTopBar(const char* title, const char* rightLabel = nullptr, bool moreButton = false) {
+    topBar(title, false, "HUB", rightLabel);
+    (void)moreButton;
+  }
+  virtual bool cdsLightHeader() const { return false; }
+  virtual int cdsHeaderHeight() const { return 52; }
+  virtual bool isCdsBackTap(int x, int y) const { return isBackTap(x, y); }
+  virtual bool isCdsMoreTap(int x, int y) const { return isHelpTap(x, y); }
+  virtual bool cdsIsVi() const { return false; }
   // A tool with no rules card leaves this false and no "?" is drawn.
   virtual bool isHelpTap(int x, int y) const { return false; }
   virtual bool isBackTap(int x, int y) const = 0;
@@ -876,6 +927,7 @@ class ToolApp {
  protected:
   ToolsHost* _host = nullptr;
   ToolsHost& host() { return *_host; }
+  const ToolsHost& host() const { return *_host; }
   ToolsCanvas& canvas() { return _host->canvas(); }
   Preferences& prefs() { return _host->prefs(); }
 };

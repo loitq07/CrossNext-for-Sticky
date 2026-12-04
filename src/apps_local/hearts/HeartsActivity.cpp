@@ -664,14 +664,19 @@ void HeartsActivity::render(RenderLock&&) {
   interactionsReady = false;
   toybox::Frame frame(target, target.deviceContext(), noInput, interactions, nullptr, toybox::headerStatus(renderer));
 
-  // Built once, not per frame: a named local costs 2712 bytes of ThemeTokens on
-  // the render task's stack every repaint, which overflowed it in v1.12.45.
-  static const fui::ThemeTokens tokens = [] {
-    fui::ThemeTokens t = toybox::themeTokens();
+  // Built once per polarity, not per frame: a named local costs 2712 bytes of
+  // ThemeTokens on the render task's stack every repaint.
+  static const fui::ThemeTokens darkTokens = [] {
+    fui::ThemeTokens t = toybox::themeTokens(false);
     t.headerHeight = ui::kHeaderBand;
     return t;
   }();
-  toybox::Screen screen(frame, tokens);
+  static const fui::ThemeTokens lightTokens = [] {
+    fui::ThemeTokens t = toybox::themeTokens(true);
+    t.headerHeight = ui::kHeaderBand;
+    return t;
+  }();
+  toybox::Screen screen(frame, chrome::lightHeader ? lightTokens : darkTokens);
 
   // `view` says which DOOR we came through -- menu, rules, or the game -- and
   // the game's own phase says which of its screens is showing. It used to say

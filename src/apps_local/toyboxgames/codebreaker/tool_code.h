@@ -13,16 +13,16 @@
 #include "record.h"
 
 namespace cbui {
-inline constexpr int ROW_Y = 56, ROW_H = 44;  // ten rows: 56..496
-inline constexpr int SLOT = 44, SLOT_X = 56;
-inline constexpr int SYM = 28;                // a symbol in a slot
+inline constexpr int ROW_Y = 86, ROW_H = 40;  // ten rows: 86..486
+inline constexpr int SLOT = 42, SLOT_X = 56;
+inline constexpr int SYM = 26;                // a symbol in a slot
 inline constexpr int PEG_X = 316, PEG_STEP = 26, PEG_R = 9;
-inline constexpr int SECRET_Y = ROW_Y + cb::TRIES * ROW_H + 10;  // 502
-inline constexpr int PAL_Y = 568, PAL_W = 70, PAL_H = 72;
+inline constexpr int SECRET_Y = ROW_Y + cb::TRIES * ROW_H + 10;  // 496
+inline constexpr int PAL_Y = 560, PAL_W = 70, PAL_H = 72;
 inline TRect palRect(int k) { return TRect{20 + k * (PAL_W + 4), PAL_Y, PAL_W, PAL_H}; }
-inline constexpr TRect DEL{20, 654, 214, 72};
-inline constexpr TRect CHECK{246, 654, 214, 72};
-inline constexpr TRect NEW_GAME{20, 654, 440, 72};
+inline constexpr TRect DEL{20, 648, 214, 72};
+inline constexpr TRect CHECK{246, 648, 214, 72};
+inline constexpr TRect NEW_GAME{20, 648, 440, 72};
 inline TRect slotRect(int row, int i) { return TRect{SLOT_X + i * SLOT, ROW_Y + row * ROW_H, SLOT, ROW_H}; }
 }  // namespace cbui
 
@@ -65,17 +65,18 @@ class CodeTool : public KitGame {
   const char* corner() override { return cb::levelName(_g.level); }
 
   int extraRows(gk::Row* rows) override {
-    rows[0] = {"New game", nullptr, false};
-    rows[1] = {"Level", cb::levelName(nextLevel()), false};
+    const bool vi = host().cdsIsVi();
+    rows[0] = {vi ? "Ván mới" : "New game", nullptr, false};
+    rows[1] = {vi ? "Mức độ" : "Level", cb::levelName(nextLevel()), false};
     return 2;
   }
   bool pick(const char* what) override {
-    if (!strcmp(what, "New game")) {
+    if (!strcmp(what, "New game") || !strcmp(what, "Ván mới")) {
       abandon();
       newGame();
       return true;
     }
-    if (!strcmp(what, "Level")) {
+    if (!strcmp(what, "Level") || !strcmp(what, "Mức độ")) {
       prefs().putInt("cb_lvl", (nextLevel() + 1) % cb::LEVELS);
       // An untouched board takes the new level straight away.
       if (_g.row == 0 && !_g.done && rowEmpty()) newGame();
@@ -92,6 +93,9 @@ class CodeTool : public KitGame {
 
   void renderPlay(ToolsCanvas& c) override {
     using namespace cbui;
+    const bool light = host().cdsLightHeader();
+    const bool vi = host().cdsIsVi();
+    const int rRadius = light ? 6 : 0;
     for (int r = 0; r < cb::TRIES; r++) {
       const int y = ROW_Y + r * ROW_H;
       char n[4];
@@ -104,7 +108,8 @@ class CodeTool : public KitGame {
         const int cx = s.x + SLOT / 2, cy = s.y + ROW_H / 2;
         const uint8_t sym = _g.guess[r][i];
         if (r < _g.row || live) {
-          c.drawRect(s.x + 3, s.y + 3, SLOT - 6, ROW_H - 6, live && i == _cur ? 3 : 1, true);
+          c.drawRoundRect(s.x + 3, s.y + 3, SLOT - 6, ROW_H - 6, rRadius, live && i == _cur ? 3 : 1,
+                          true);
           if (sym < cb::SYMS) gsym::draw(c, sym, cx, cy, SYM);
         } else {
           c.fillCircle(cx, cy, 2, true);  // a try still to come
@@ -114,42 +119,51 @@ class CodeTool : public KitGame {
     }
     // The code: hatched until it is found or the tries run out.
     c.textTracked(PEG_X - 4, SECRET_Y + (ROW_H - c.textHeight(TS_SMALL)) / 2,
-                  _g.done ? "THE CODE" : "HIDDEN CODE", TS_SMALL, true, false, 2);
+                  _g.done ? (vi ? "MÃ MẬT" : "THE CODE") : (vi ? "MÃ ĐANG ẨN" : "HIDDEN CODE"),
+                  TS_SMALL, true, false, 2);
     for (int i = 0; i < _g.slots; i++) {
       const TRect s{SLOT_X + i * SLOT, SECRET_Y, SLOT, ROW_H};
       if (_g.done) {
-        c.drawRect(s.x + 3, s.y + 3, SLOT - 6, ROW_H - 6, 2, true);
+        c.drawRoundRect(s.x + 3, s.y + 3, SLOT - 6, ROW_H - 6, rRadius, 2, true);
         gsym::draw(c, _g.secret[i], s.x + SLOT / 2, s.y + ROW_H / 2, SYM);
       } else {
         gk::stripes(c, s.x + 3, s.y + 3, SLOT - 6, ROW_H - 6);
       }
     }
-    chrome2::dottedRule(c, 20, SECRET_Y + ROW_H + 8, 440);
+    if (light)
+      c.ditherLine(20, SECRET_Y + ROW_H + 8, 440);
+    else
+      c.fillRect(20, SECRET_Y + ROW_H + 8, 440, 1, true);
 
     if (_g.done) {
-      char line[40];
+      char line[48];
       if (_g.done == 1)
-        snprintf(line, sizeof(line), "Broken in %d %s", _g.row, _g.row == 1 ? "try" : "tries");
+        snprintf(line, sizeof(line), vi ? "Giải xong trong %d lượt" : "Broken in %d %s", _g.row,
+                 _g.row == 1 ? "try" : "tries");
       else
-        snprintf(line, sizeof(line), "Out of tries");
+        snprintf(line, sizeof(line), "%s", vi ? "Hết lượt" : "Out of tries");
       c.textCentered(c.width() / 2, PAL_Y + 16, line, TS_LARGE, true, true);
-      c.button(NEW_GAME.x, NEW_GAME.y, NEW_GAME.w, NEW_GAME.h, "New game", true, TS_LARGE);
-      gk::foot(c, recordLine());
+      c.cdsButton(NEW_GAME.x, NEW_GAME.y, NEW_GAME.w, NEW_GAME.h, vi ? "Ván mới" : "New game",
+                  true, light, TS_LARGE);
+      gk::foot(c, recordLine(), light);
       return;
     }
     for (int k = 0; k < cb::SYMS; k++) {
       const TRect p = palRect(k);
       const bool ok = cb::allowed(_g, _cur, k);
-      c.fillRect(p.x, p.y, p.w, p.h, false);
-      c.drawRect(p.x, p.y, p.w, p.h, ok ? 2 : 1, true);
+      c.fillRoundRect(p.x, p.y, p.w, p.h, rRadius, false);
+      c.drawRoundRect(p.x, p.y, p.w, p.h, rRadius, ok ? 2 : 1, true);
       if (ok)
         gsym::draw(c, k, p.x + p.w / 2, p.y + p.h / 2, 36);
+      else if (light)
+        c.ditherLine(p.x + 12, p.y + p.h / 2, p.w - 24);  // already used (Easy)
       else
-        chrome2::dottedRule(c, p.x + 12, p.y + p.h / 2, p.w - 24);  // already used (Easy)
+        c.fillRect(p.x + 12, p.y + p.h / 2, p.w - 24, 1, true);
     }
-    c.button(DEL.x, DEL.y, DEL.w, DEL.h, "Delete", false, TS_LARGE);
-    c.button(CHECK.x, CHECK.y, CHECK.w, CHECK.h, "Check", cb::rowFull(_g), TS_LARGE);
-    gk::foot(c, recordLine());
+    c.cdsButton(DEL.x, DEL.y, DEL.w, DEL.h, vi ? "Xóa" : "Delete", false, light, TS_LARGE);
+    c.cdsButton(CHECK.x, CHECK.y, CHECK.w, CHECK.h, vi ? "Kiểm tra" : "Check", cb::rowFull(_g),
+                light, TS_LARGE, cb::rowFull(_g));
+    gk::foot(c, recordLine(), light);
   }
 
   void tapPlay(int x, int y) override {
@@ -233,7 +247,9 @@ class CodeTool : public KitGame {
     int k = 0;
     for (int i = 0; i < _g.exact[r]; i++, k++) c.fillCircle(PEG_X + k * PEG_STEP, cy, PEG_R, true);
     for (int i = 0; i < _g.near[r]; i++, k++) c.drawCircle(PEG_X + k * PEG_STEP, cy, PEG_R, 3, true);
-    if (k == 0) c.textTracked(PEG_X - 4, cy - c.textHeight(TS_SMALL) / 2, "none", TS_SMALL, true, false, 1);
+    if (k == 0)
+      c.textTracked(PEG_X - 4, cy - c.textHeight(TS_SMALL) / 2,
+                    host().cdsIsVi() ? "trống" : "none", TS_SMALL, true, false, 1);
   }
 
   const char* recordLine() {
@@ -244,12 +260,15 @@ class CodeTool : public KitGame {
     const int g = geti(k);
     key(k, sizeof(k), "cb_b", _g.level);
     const int b = geti(k);
+    const bool vi = host().cdsIsVi();
     if (!g)
       _foot[0] = 0;  // d18: the how-to is on the "?" card
     else if (b)
-      snprintf(_foot, sizeof(_foot), "won %d of %d - best %d %s", w, g, b, b == 1 ? "try" : "tries");
+      snprintf(_foot, sizeof(_foot),
+               vi ? "thắng %d/%d - kỷ lục %d lượt" : "won %d of %d - best %d %s", w, g, b,
+               b == 1 ? "try" : "tries");
     else
-      snprintf(_foot, sizeof(_foot), "won %d of %d", w, g);
+      snprintf(_foot, sizeof(_foot), vi ? "thắng %d/%d" : "won %d of %d", w, g);
     return _foot;
   }
 

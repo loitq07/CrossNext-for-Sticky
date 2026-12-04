@@ -16,6 +16,7 @@ class ToyboxAppActivity : public Activity {
                     const char* prefsNamespace, std::unique_ptr<ToolApp> app);
   ~ToyboxAppActivity() override;
 
+  bool allowsEdgeBack() const override { return true; }
   void onEnter() override;
   void onExit() override;
   void prepareForSleep() override;
@@ -28,6 +29,7 @@ class ToyboxAppActivity : public Activity {
   std::string prefsNs_;
   std::unique_ptr<ToolApp> app_;
   GfxRenderer::Orientation savedOrientation_ = GfxRenderer::Portrait;
+  uint8_t fastRefreshCount_ = 0;
 };
 
 }  // namespace toyboxport

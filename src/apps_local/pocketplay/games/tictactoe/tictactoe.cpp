@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 
+#include "../../../../lib/GfxRenderer/ChromeRegion.h"
 #include "core/graphics.h"
 #include "core/storage.h"
 #include "core/text.h"
@@ -136,13 +137,14 @@ class TicTacToe final : public Game {
   void draw(uint8_t* frame) override {
     ui::drawBand(frame, name(), nullptr, true);
 
-    // Outlined while the game runs, and solid once it's over: a fill that appears
-    // once, with the full refresh, is the payoff rather than a cost.
+    // Outlined while the game runs, and solid once it's over: matches CDS pill radius/stroke.
     const bool over = ttt::over(game_);
+    const int statusRadius = chrome::lightHeader ? ui::PILL_RADIUS : 0;
+    const int statusBorder = chrome::lightHeader ? ui::HAIRLINE : STATUS_BORDER;
     if (over) {
-      fillRect(frame, MARGIN, STATUS_TOP, INNER_WIDTH, STATUS_HEIGHT, true);
+      fillRoundRect(frame, MARGIN, STATUS_TOP, INNER_WIDTH, STATUS_HEIGHT, statusRadius, true);
     } else {
-      drawRectOutline(frame, MARGIN, STATUS_TOP, INNER_WIDTH, STATUS_HEIGHT, STATUS_BORDER);
+      drawRoundRectOutline(frame, MARGIN, STATUS_TOP, INNER_WIDTH, STATUS_HEIGHT, statusRadius, statusBorder);
     }
     drawTextInBox(frame, Font::Size30, MARGIN, STATUS_TOP, INNER_WIDTH, STATUS_HEIGHT, statusText(game_), !over);
 

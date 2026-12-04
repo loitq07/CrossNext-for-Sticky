@@ -23,8 +23,8 @@ class CastleDuelActivity final : public Activity {
  private:
   static constexpr int kW = 800;
   static constexpr int kH = 480;
-  static constexpr int kHeaderH = 54;
-  static constexpr int kFieldY = kHeaderH + 4;
+  static constexpr int kHeaderH = 74;
+  static constexpr int kFieldY = kHeaderH + 2;
   static constexpr int kHudY = 408;
   static constexpr int kFieldH = kHudY - kFieldY;
   static constexpr int kCastleW = 46;
@@ -44,6 +44,7 @@ class CastleDuelActivity final : public Activity {
   bool aiPending_ = false;
   uint32_t aiAtMs_ = 0;
   bool fullRefresh_ = true;
+  uint8_t partialRefreshes_ = 0;
 
   int16_t trailX_[kMaxTrail]{};
   int16_t trailY_[kMaxTrail]{};

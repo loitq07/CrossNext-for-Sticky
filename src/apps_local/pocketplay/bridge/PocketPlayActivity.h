@@ -11,7 +11,7 @@ class PocketPlayActivity final : public Activity {
   PocketPlayActivity(Game& game, GfxRenderer& renderer, MappedInputManager& mappedInput);
   ~PocketPlayActivity() override;
 
-  bool allowsEdgeBack() const override { return true; }
+  bool allowsEdgeBack() const override;
   void onEnter() override;
   void onExit() override;
   void prepareForSleep() override;
@@ -23,7 +23,9 @@ class PocketPlayActivity final : public Activity {
   bool dirty_ = true;
   bool fullRefresh_ = true;
   bool wasLandscape_ = false;
+  uint8_t fastRefreshCount_ = 0;
 
+  void updateHeaderBackTarget();
   void applyResult(Game::TapResult res);
 };
 

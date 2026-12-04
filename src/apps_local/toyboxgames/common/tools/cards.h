@@ -21,11 +21,12 @@ inline void suit(ToolsCanvas& c, int card, int cx, int cy, int size) {
   }
 }
 
-// Face up: a rounded 2 px frame, the rank and a small suit in the top-left
-// corner, the same upside down in the bottom-right, a big suit in the middle.
-inline void face(ToolsCanvas& c, int x, int y, int w, int h, int card, TSize rankSz = TS_LARGE) {
-  tdraw::fillRound(c, x, y, w, h, 10, false);
-  tdraw::roundRect(c, x, y, w, h, 10, 2, true);
+// Face up: a CDS-styled card frame, rank & suit in corner and middle.
+inline void face(ToolsCanvas& c, int x, int y, int w, int h, int card, TSize rankSz = TS_LARGE, bool light = false) {
+  const int radius = light ? 8 : 0;
+  const int border = light ? 1 : 2;
+  c.fillRoundRect(x, y, w, h, radius, false);
+  c.drawRoundRect(x, y, w, h, radius, border, true);
   const char* r = tdraw::rankName(rankOf(card));
   const int rh = c.textHeight(rankSz);
   const int small = rh * 2 / 3;
@@ -40,9 +41,11 @@ inline void face(ToolsCanvas& c, int x, int y, int w, int h, int card, TSize ran
 }
 
 // Face down: the frame and the kit's hatch inside it.
-inline void back(ToolsCanvas& c, int x, int y, int w, int h) {
-  tdraw::fillRound(c, x, y, w, h, 10, false);
-  tdraw::roundRect(c, x, y, w, h, 10, 2, true);
+inline void back(ToolsCanvas& c, int x, int y, int w, int h, bool light = false) {
+  const int radius = light ? 8 : 0;
+  const int border = light ? 1 : 2;
+  c.fillRoundRect(x, y, w, h, radius, false);
+  c.drawRoundRect(x, y, w, h, radius, border, true);
   gk::stripes(c, x + 8, y + 8, w - 16, h - 16);
 }
 

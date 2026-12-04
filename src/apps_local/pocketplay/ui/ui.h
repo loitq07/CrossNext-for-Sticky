@@ -41,10 +41,23 @@ constexpr int PILL_HEIGHT = 48;
 constexpr int PILL_RADIUS = 6;
 constexpr int ICON_SIZE = 32;  // a game's home-page icon: 4 bytes a row
 
-// The solid black header, then a white gap and a rule. It ends above WARNING_TOP,
-// so the warning line and CONTENT_TOP are where they always are. The title is the
-// largest cut that fits, never shortened. rightLabel, such as "2/3", can be null.
-// With hasBack, BACK sits where isOnBack() looks.
+// The small battery, percentage, charging, Wi-Fi, Bluetooth, and clock state
+// passed by PocketPlayActivity before drawing a frame.
+struct HeaderStatus {
+  int percent = -1;
+  bool charging = false;
+  bool showPercent = true;
+  bool wifi = false;
+  bool bluetooth = false;
+  bool showClock = true;
+  bool use12HourClock = false;
+};
+void setHeaderStatus(const HeaderStatus& status);
+
+// The solid black (or light-theme white) header, then a gap and a rule. It ends
+// above WARNING_TOP, so the warning line and CONTENT_TOP are where they always are.
+// The title is the largest cut that fits, never shortened. rightLabel, such as "2/3",
+// can be null. With hasBack, back chevron sits where isOnBack() looks.
 constexpr int BAND_HEIGHT = 72;
 constexpr int BAND_RULE_GAP = 2;
 void drawBand(uint8_t* frame, const char* title, const char* rightLabel, bool hasBack, Font labelFont = Font::Size30);

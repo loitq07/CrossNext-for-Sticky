@@ -756,6 +756,18 @@ void WavelengthActivity::render(RenderLock&&) {
   // the buffer and never shown, the previous activity's frame stays up, and it
   // looks exactly as though this one never started. The tell is the absence of
   // the "[GFX] Time = N ms from clearScreen to displayBuffer" log line.
-  renderer.displayBuffer(flashOnNextPaint ? HalDisplay::FULL_REFRESH : HalDisplay::FAST_REFRESH);
+  constexpr uint8_t kPeriodicHalfRefreshInterval = 12;
+  if (flashOnNextPaint) {
+    partialRefreshes = 0;
+    renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+  } else {
+    ++partialRefreshes;
+    if (partialRefreshes >= kPeriodicHalfRefreshInterval) {
+      partialRefreshes = 0;
+      renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+    } else {
+      renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    }
+  }
   flashOnNextPaint = false;
 }

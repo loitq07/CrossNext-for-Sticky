@@ -16,18 +16,19 @@
 
 namespace hnui {
 inline constexpr int W = 800, H = 480;
-inline constexpr int STAT_Y = 52;
-inline TRect statRect(int i) { return TRect{20 + i * 150, STAT_Y, 140, gk::STAT_H}; }
-inline constexpr TRect UNDO{500, STAT_Y, 136, gk::STAT_H};
-inline constexpr TRect RESTART{646, STAT_Y, 134, gk::STAT_H};
+inline constexpr int STAT_Y = 84;
+inline constexpr int STAT_H = 58;
+inline TRect statRect(int i) { return TRect{20 + i * 150, STAT_Y, 140, STAT_H}; }
+inline constexpr TRect UNDO{500, STAT_Y, 136, STAT_H};
+inline constexpr TRect RESTART{646, STAT_Y, 134, STAT_H};
 inline constexpr int PEG_W = 260;                // each peg's third of the screen
-inline constexpr int LIFT_Y = 128;               // where a lifted disc hovers
-inline constexpr int BASE_Y = 396;               // the floor
-inline constexpr int DISC_H = 30;
-inline constexpr int POLE_TOP = BASE_Y - hn::MAX_DISCS * DISC_H - 20;  // 166
+inline constexpr int LIFT_Y = 154;               // where a lifted disc hovers
+inline constexpr int BASE_Y = 398;               // the floor
+inline constexpr int DISC_H = 26;
+inline constexpr int POLE_TOP = BASE_Y - hn::MAX_DISCS * DISC_H - 20;  // 196
 inline int pegX(int p) { return 10 + p * PEG_W + PEG_W / 2; }  // centre line
 inline int pegAt(int x, int y) {
-  if (y < LIFT_Y - 8 || y >= H - 46) return -1;
+  if (y < LIFT_Y - 8 || y >= H - 44) return -1;
   const int p = (x - 10) / PEG_W;
   return x >= 10 && p >= 0 && p < hn::PEGS ? p : -1;
 }
@@ -98,23 +99,24 @@ class HanoiTool : public KitGame {
     save();
   }
   const char* corner() override {
-    snprintf(_corner, sizeof(_corner), "%d discs", _g.discs);
+    snprintf(_corner, sizeof(_corner), host().cdsIsVi() ? "%d đĩa" : "%d discs", _g.discs);
     return _corner;
   }
 
   int extraRows(gk::Row* rows) override {
+    const bool vi = host().cdsIsVi();
     snprintf(_discLabel, sizeof(_discLabel), "%d", discs());
-    rows[0] = {"Start again", nullptr, false};
-    rows[1] = {"Discs", _discLabel, false};
+    rows[0] = {vi ? "Chơi lại" : "Start again", nullptr, false};
+    rows[1] = {vi ? "Số đĩa" : "Discs", _discLabel, false};
     return 2;
   }
   bool pick(const char* what) override {
-    if (!strcmp(what, "Start again")) {
+    if (!strcmp(what, "Start again") || !strcmp(what, "Chơi lại")) {
       hn::reset(_g, discs());
       save();
       return true;
     }
-    if (!strcmp(what, "Discs")) {
+    if (!strcmp(what, "Discs") || !strcmp(what, "Số đĩa")) {
       int d = discs() + 1;
       if (d > hn::MAX_DISCS) d = hn::MIN_DISCS;
       prefs().putInt("hn_n", d);
@@ -135,22 +137,24 @@ class HanoiTool : public KitGame {
 
   void renderPlay(ToolsCanvas& c) override {
     using namespace hnui;
+    const bool light = host().cdsLightHeader();
+    const bool vi = host().cdsIsVi();
     char k[8];
     key(k, sizeof(k), "hn_b", _g.discs);
     const int best = geti(k);
-    gk::statInt(c, statRect(0), "MOVES", _g.moves);
-    gk::statInt(c, statRect(1), "FEWEST", hn::minMoves(_g.discs));
+    gk::statInt(c, statRect(0), vi ? "LƯỢT ĐI" : "MOVES", _g.moves, light);
+    gk::statInt(c, statRect(1), vi ? "TỐI THIỂU" : "FEWEST", hn::minMoves(_g.discs), light);
     if (best)
-      gk::statInt(c, statRect(2), "YOUR BEST", best);
+      gk::statInt(c, statRect(2), vi ? "KỶ LỤC" : "YOUR BEST", best, light);
     else
-      gk::stat(c, statRect(2), "YOUR BEST", "-");
+      gk::stat(c, statRect(2), vi ? "KỶ LỤC" : "YOUR BEST", "-", light);
     const bool done = hn::solved(_g);
     if (!done) {
       const bool can = _g.nh > 0;
-      c.fillRect(UNDO.x, UNDO.y, UNDO.w, UNDO.h, false);
-      c.drawRect(UNDO.x, UNDO.y, UNDO.w, UNDO.h, can ? 2 : 1, true);
-      c.textInBox(UNDO.x, UNDO.y, UNDO.w, UNDO.h, "Undo", TS_LARGE, true, can);
-      c.button(RESTART.x, RESTART.y, RESTART.w, RESTART.h, "Restart", false, TS_LARGE);
+      c.cdsButton(UNDO.x, UNDO.y, UNDO.w, UNDO.h, vi ? "Hoàn tác" : "Undo", false, light, TS_LARGE,
+                  can);
+      c.cdsButton(RESTART.x, RESTART.y, RESTART.w, RESTART.h, vi ? "Chơi lại" : "Restart", false,
+                  light, TS_LARGE);
     }
 
     // The floor, the poles, the discs.
@@ -162,7 +166,9 @@ class HanoiTool : public KitGame {
         if (p == _g.held && i == _g.n[p] - 1) continue;  // it is in the air
         disc(c, cx, BASE_Y - (i + 1) * DISC_H, _g.peg[p][i]);
       }
-      if (p == 2) c.textTracked(cx + PEG_W / 2 - 60, BASE_Y + 10, "GOAL", TS_SMALL, true, false, 2);
+      if (p == 2)
+        c.textTracked(cx + PEG_W / 2 - 60, BASE_Y + 10, vi ? "ĐÍCH" : "GOAL", TS_SMALL, true,
+                      false, 2);
     }
     if (_g.held >= 0) disc(c, pegX(_g.held), LIFT_Y, hn::top(_g, _g.held), true);
     if (_aim >= 0 && !done) {
@@ -170,23 +176,25 @@ class HanoiTool : public KitGame {
       decor::triangle(c, cx - 14, y + 16, cx + 14, y + 16, cx, y, true);
     }
     if (done) {
-      char line[48];
+      char line[56];
       const int fewest = hn::minMoves(_g.discs);
       if (_g.moves == fewest)
-        snprintf(line, sizeof(line), "Solved in %d - the fewest possible", _g.moves);
+        snprintf(line, sizeof(line),
+                 vi ? "Xong trong %d lượt - tối ưu!" : "Solved in %d - the fewest possible",
+                 _g.moves);
       else
-        snprintf(line, sizeof(line), "Solved in %d moves", _g.moves);
+        snprintf(line, sizeof(line), vi ? "Xong trong %d lượt" : "Solved in %d moves", _g.moves);
       c.textCentered(W / 2, LIFT_Y, line, TS_LARGE, true, true);
-      gk::foot(c, "");
+      gk::foot(c, "", light);
       return;
     }
-    gk::foot(c, "");
+    gk::foot(c, "", light);
   }
 
   void tapPlay(int x, int y) override {
     using namespace hnui;
     if (hn::solved(_g)) {
-      if (y > STAT_Y + gk::STAT_H) restart();
+      if (y > STAT_Y + STAT_H) restart();
       return;
     }
     if (UNDO.hit(x, y)) {
@@ -226,11 +234,12 @@ class HanoiTool : public KitGame {
   // edge, so it reads as "in your hand" rather than as a disc on a peg.
   void disc(ToolsCanvas& c, int cx, int y, int size, bool lifted = false) {
     const int w = hnui::discW(size, _g.discs);
+    const int r = host().cdsLightHeader() ? 8 : 0;
     if (lifted) {
-      tdraw::fillRound(c, cx - w / 2, y, w, hnui::DISC_H - 4, 8, false);
-      tdraw::roundRect(c, cx - w / 2, y, w, hnui::DISC_H - 4, 8, 4, true);
+      c.fillRoundRect(cx - w / 2, y, w, hnui::DISC_H - 4, r, false);
+      c.drawRoundRect(cx - w / 2, y, w, hnui::DISC_H - 4, r, 4, true);
     } else {
-      tdraw::fillRound(c, cx - w / 2, y + 2, w, hnui::DISC_H - 4, 8, true);
+      c.fillRoundRect(cx - w / 2, y + 2, w, hnui::DISC_H - 4, r, true);
     }
   }
 

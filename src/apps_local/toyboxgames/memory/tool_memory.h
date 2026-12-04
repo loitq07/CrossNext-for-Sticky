@@ -12,9 +12,9 @@
 #include "record.h"
 
 namespace mpui {
-inline constexpr int STAT_Y = 54;
+inline constexpr int STAT_Y = 88;
 inline TRect statRect(int i) { return TRect{20 + i * 150, STAT_Y, 140, gk::STAT_H}; }
-inline constexpr int GRID_Y = 140;
+inline constexpr int GRID_Y = 176;
 inline int cellSize(int size) { return size == 0 ? 120 : size == 1 ? 110 : 88; }
 inline int gridX(int size) { return (SCREEN_W - mp::COLS[size] * cellSize(size)) / 2; }
 inline TRect cellRect(int size, int k) {
@@ -52,17 +52,18 @@ class MemoryTool : public KitGame {
   const char* corner() override { return mp::sizeName(_g.size); }
 
   int extraRows(gk::Row* rows) override {
-    rows[0] = {"New game", nullptr, false};
-    rows[1] = {"Grid", mp::sizeName(nextSize()), false};
+    const bool vi = host().cdsIsVi();
+    rows[0] = {vi ? "Ván mới" : "New game", nullptr, false};
+    rows[1] = {vi ? "Lưới" : "Grid", mp::sizeName(nextSize()), false};
     return 2;
   }
   bool pick(const char* what) override {
-    if (!strcmp(what, "New game")) {
+    if (!strcmp(what, "New game") || !strcmp(what, "Ván mới")) {
       newGame();
       _result = false;
       return true;
     }
-    if (!strcmp(what, "Grid")) {
+    if (!strcmp(what, "Grid") || !strcmp(what, "Lưới")) {
       prefs().putInt("mp_size", (nextSize() + 1) % mp::SIZES);
       if (_g.flips == 0) newGame();  // nothing turned yet: the new grid at once
       return false;
@@ -79,31 +80,38 @@ class MemoryTool : public KitGame {
 
   void renderPlay(ToolsCanvas& c) override {
     using namespace mpui;
+    const bool light = host().cdsLightHeader();
+    const bool vi = host().cdsIsVi();
     char k[8], v[12];
     key(k, sizeof(k), "mp_b", _g.size);
     const int best = geti(k);
     if (_result) {
-      char line[40];
-      snprintf(line, sizeof(line), "%d pairs in %d flips", mp::pairsFor(_g.size), _g.flips);
+      char line[48];
+      snprintf(line, sizeof(line), vi ? "%d cặp trong %d lần lật" : "%d pairs in %d flips",
+               mp::pairsFor(_g.size), _g.flips);
       char f[8], b[8], p[8];
       snprintf(f, sizeof(f), "%d", _g.flips);
       snprintf(b, sizeof(b), "%d", best);
       snprintf(p, sizeof(p), "%d", mp::pairsFor(_g.size) * 2);
-      const gk::Stat st[3] = {{f, "FLIPS"}, {b, "BEST"}, {p, "PERFECT"}};
-      gk::result(c, "ALL PAIRS", _newBest ? "New best" : "Done", line, st, 3, "Close",
-                 "New game");
-      gk::foot(c, mp::sizeName(_g.size));
+      const gk::Stat st[3] = {{f, vi ? "LẬT" : "FLIPS"},
+                              {b, vi ? "KỶ LỤC" : "BEST"},
+                              {p, vi ? "TỐI ĐA" : "PERFECT"}};
+      gk::result(c, vi ? "ĐỦ CẶP" : "ALL PAIRS",
+                 _newBest ? (vi ? "Kỷ lục mới" : "New best") : (vi ? "Xong" : "Done"), line, st,
+                 3, vi ? "Đóng" : "Close", vi ? "Ván mới" : "New game", light);
+      gk::foot(c, mp::sizeName(_g.size), light);
       return;
     }
-    gk::statInt(c, statRect(0), "FLIPS", _g.flips);
+    gk::statInt(c, statRect(0), vi ? "LẬT" : "FLIPS", _g.flips, light);
     snprintf(v, sizeof(v), "%d/%d", _g.found, mp::pairsFor(_g.size));
-    gk::stat(c, statRect(1), "PAIRS", v);
+    gk::stat(c, statRect(1), vi ? "CẶP" : "PAIRS", v, light);
     if (best)
-      gk::statInt(c, statRect(2), "BEST", best);
+      gk::statInt(c, statRect(2), vi ? "KỶ LỤC" : "BEST", best, light);
     else
-      gk::stat(c, statRect(2), "BEST", "-");
+      gk::stat(c, statRect(2), vi ? "KỶ LỤC" : "BEST", "-", light);
 
     const int s = cellSize(_g.size), sym = s / 2;
+    const int rCorner = light ? 8 : 0;
     for (int i = 0; i < mp::cellsFor(_g.size); i++) {
       if (mp::isBlank(_g, i)) continue;
       const TRect r = cellRect(_g.size, i);
@@ -112,15 +120,15 @@ class MemoryTool : public KitGame {
       if (_g.st[i] == mp::DOWN) {
         // Face down is a plain frame on white (owner, 25 Nov): a hatched back
         // let the symbol that was just there show through a partial refresh.
-        tdraw::roundRect(c, x, y, w, w, 8, 2, true);
+        c.drawRoundRect(x, y, w, w, rCorner, 2, true);
       } else {
         // Turned now: a heavy frame. Kept: a hairline -- settled, out of the way.
-        tdraw::roundRect(c, x, y, w, w, 8, _g.st[i] == mp::UP ? 4 : 1, true);
+        c.drawRoundRect(x, y, w, w, rCorner, _g.st[i] == mp::UP ? 4 : 1, true);
         gsym::draw(c, _g.sym[i], cx, cy, sym);
       }
     }
     const bool odd = _g.a >= 0 && _g.b >= 0;
-    gk::foot(c, mp::won(_g) || !odd ? "" : "no pair");
+    gk::foot(c, mp::won(_g) || !odd ? "" : (vi ? "không khớp" : "no pair"), light);
   }
 
   void tapPlay(int x, int y) override {

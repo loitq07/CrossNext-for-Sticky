@@ -4,25 +4,58 @@
 
 #include <Arduino.h>
 #include <BatteryMonitor.h>
+#include <BoardConfig.h>
+#include <FreeInkUI.h>
+#include <FreeInkUIGfxRenderer.h>
+#include <FreeInkUIIcon.h>
 #include <HalClock.h>
 #include <HalStorage.h>
 #include <HalTiltSensor.h>
+#include <I18n.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
+#include "../../../../lib/GfxRenderer/ChromeRegion.h"
+#include "../../../CrossPointSettings.h"
 #include "../../../HapticFeedback.h"
 #include "../../../MappedInputManager.h"
+#include "../../../components/HeaderBackTapTarget.h"
+#include "../../../components/UITheme.h"
 #include "../../Shelf.h"
+#include "../../ui/PixelMenu.h"
+#include "../../ui/PixelMenuTheme.h"
 #include "../../ui/ToyboxFonts.h"
+#include "../../ui/ToyboxTheme.h"
 #include "Preferences.h"
 #include "chrome.h"
 #include "tools/tools_ui.h"
 
 namespace toyboxport {
 namespace {
+
+constexpr uint8_t kPeriodicHalfRefreshInterval = 12;
+
+// 32x32 horizontal three-dot menu icon (Mask1: bit 0 = draw ink).
+constexpr uint8_t kMoreDots32Bits[32 * 4] = {
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF,
+    0xFE, 0x7E, 0x7E, 0x7F,  // row 13
+    0xFC, 0x3C, 0x3C, 0x3F,  // row 14
+    0xFC, 0x3C, 0x3C, 0x3F,  // row 15
+    0xFC, 0x3C, 0x3C, 0x3F,  // row 16
+    0xFC, 0x3C, 0x3C, 0x3F,  // row 17
+    0xFE, 0x7E, 0x7E, 0x7F,  // row 18
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF,
+};
+const freeink::Icon kMoreDots32{32, 32, 16, kMoreDots32Bits};
 
 int fontForSize(TSize sz, bool bold) {
   (void)bold;
@@ -63,6 +96,36 @@ class CrossNextCanvas : public ToolsCanvas {
     renderer_.fillRect(x, y + h - thickness, w, thickness, black);
     renderer_.fillRect(x, y + thickness, thickness, h - 2 * thickness, black);
     renderer_.fillRect(x + w - thickness, y + thickness, thickness, h - 2 * thickness, black);
+  }
+
+  void fillRoundRect(int x, int y, int w, int h, int radius, bool black) override {
+    if (w <= 0 || h <= 0) return;
+    if (radius <= 0) {
+      renderer_.fillRect(x, y, w, h, black);
+      return;
+    }
+    renderer_.fillRoundedRect(x, y, w, h, radius, black ? Color::Black : Color::White);
+  }
+
+  void drawRoundRect(int x, int y, int w, int h, int radius, int thickness, bool black) override {
+    if (w <= 0 || h <= 0 || thickness <= 0) return;
+    if (radius <= 0) {
+      drawRect(x, y, w, h, thickness, black);
+      return;
+    }
+    renderer_.drawRoundedRect(x, y, w, h, thickness, radius, black);
+  }
+
+  void ditherRect(int x, int y, int w, int h, bool lightGray = true) override {
+    if (w <= 0 || h <= 0) return;
+    renderer_.fillRectDither(x, y, w, h, lightGray ? LightGray : DarkGray);
+  }
+
+  void ditherLine(int x, int y, int w) override {
+    if (w <= 0) return;
+    for (int xx = 0; xx < w; ++xx) {
+      if (((x + xx + y) & 1) == 0) renderer_.drawPixel(x + xx, y, true);
+    }
   }
 
   void drawLine(int x0, int y0, int x1, int y1, int thickness, bool black) override {
@@ -215,6 +278,69 @@ class CrossNextHost : public ToolsHost {
     drawTopBar(canvas_, title, withHelp, backLabel, corner);
   }
 
+  void cdsTopBar(const char* title, const char* rightLabel = nullptr, bool moreButton = false) override {
+    auto target = toybox::makeTarget(renderer_);
+    pixelui::bindFonts(target, renderer_, true);
+    pixelui::Header model;
+    model.title = title ? title : "";
+    model.rightLabel = rightLabel;
+    model.back = BoardConfig::hasTouch();
+    model.compactBattery = true;
+
+    static freeink::ui::HeaderProps status;
+    status.status.battery.label = nullptr;
+    GUI.applyHeaderStatus(renderer_, status);
+    static char clock[10];
+    clock[0] = 0;
+    if (SETTINGS.clockShowInHeader && halClock.formatTime(clock, sizeof(clock), SETTINGS.clockFormat == 1)) {
+      model.clockText = clock;
+    }
+    model.battery = status.status.battery.percent;
+    model.charging = status.status.battery.charging;
+    model.showPercent = status.status.battery.label != nullptr;
+    model.wifi = status.status.showWifi;
+    model.bluetooth = status.status.showBluetooth;
+    if (moreButton) {
+      model.mark = freeink::ui::bitmapFromIcon(kMoreDots32);
+    }
+
+    freeink::ui::Rect markRect{};
+    const auto device = target.deviceContext();
+    pixelui::header(target, device, model, &markRect, nullptr);
+    backHitRect_ = pixelui::geometry(device).back;
+    if (model.back) {
+      HeaderBackTapTarget::set(backHitRect_.x, backHitRect_.y, backHitRect_.width, backHitRect_.height);
+    } else {
+      HeaderBackTapTarget::clear();
+    }
+    moreHitRect_ = moreButton ? markRect : freeink::ui::Rect{};
+  }
+
+  bool cdsLightHeader() const override { return chrome::lightHeader; }
+
+  int cdsHeaderHeight() const override {
+    auto target = toybox::makeTarget(renderer_);
+    return pixelui::geometry(target.deviceContext()).header.height;
+  }
+
+  bool isCdsBackTap(int x, int y) const override {
+    if (!backHitRect_.empty()) {
+      return backHitRect_.contains(static_cast<int16_t>(x), static_cast<int16_t>(y));
+    }
+    return HeaderBackTapTarget::contains(x, y);
+  }
+
+  bool isCdsMoreTap(int x, int y) const override {
+    return !moreHitRect_.empty() && moreHitRect_.contains(static_cast<int16_t>(x), static_cast<int16_t>(y));
+  }
+
+  bool cdsIsVi() const override { return I18N.getLanguage() == Language::VI; }
+
+  void resetCdsHits() {
+    backHitRect_ = {};
+    moreHitRect_ = {};
+  }
+
   bool isHelpTap(int x, int y) const override { return tappedHelp(x, y, canvas_.width()); }
   bool isBackTap(int x, int y) const override { return tappedBack(x, y); }
 
@@ -287,6 +413,8 @@ class CrossNextHost : public ToolsHost {
   MappedInputManager& mappedInput_;
   Preferences& prefs_;
   CrossNextCanvas canvas_;
+  freeink::ui::Rect backHitRect_{};
+  freeink::ui::Rect moreHitRect_{};
   int rot_ = 0;
   bool pendingFull_ = true;
   bool leaveRequested_ = false;
@@ -339,6 +467,7 @@ void ToyboxAppActivity::prepareForSleep() {
 }
 
 void ToyboxAppActivity::onExit() {
+  HeaderBackTapTarget::clear();
   prepareForSleep();
   app_.reset();
   impl_.reset();
@@ -406,10 +535,15 @@ void ToyboxAppActivity::loop() {
 void ToyboxAppActivity::render(RenderLock&&) {
   if (!impl_ || !app_) return;
   impl_->host.consumeNeedsRender();
+  impl_->host.resetCdsHits();
   renderer.clearScreen();
   app_->render(impl_->host.canvas());
   if (impl_->host.consumePendingFull()) {
+    fastRefreshCount_ = 0;
     renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+  } else if (++fastRefreshCount_ >= kPeriodicHalfRefreshInterval) {
+    fastRefreshCount_ = 0;
+    renderer.displayBuffer(HalDisplay::HALF_REFRESH);
   } else {
     renderer.displayBuffer(HalDisplay::FAST_REFRESH);
   }

@@ -364,6 +364,16 @@ void endButton(toybox::Screen& screen, const fui::Rect& box, const char* word, c
   fui::ButtonProps props;
   props.label = "";
   props.text = toybox::buttonText(screen.theme());
+  // Kept solid black with knocked-out white type in both light and dark themes
+  // so custom white labels stay legible while taking CDS corner polarity.
+  fui::StyleSet styles = toybox::invertedStyles();
+  const uint8_t r = cds::cornerRadius();
+  styles.normal.radius = r;
+  styles.selected.radius = r;
+  styles.focused.radius = r;
+  styles.active.radius = r;
+  styles.disabled.radius = r;
+  props.styles = styles;
   props.action = id;
   screen.button(props, box);
 
@@ -432,6 +442,7 @@ void endingAction(toybox::Screen& screen, const fui::Rect& box, const char* labe
   styles.normal.foreground = fui::Paint::solid(fui::Color::Black);
   styles.normal.border = fui::Paint::solid(fui::Color::Black);
   styles.normal.borderWidth = toybox::kFrame;
+  styles.normal.radius = cds::cornerRadius();
   styles.selected = styles.normal;
   styles.focused = styles.normal;
   styles.active = styles.normal;

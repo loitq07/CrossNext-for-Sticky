@@ -12,14 +12,14 @@
 #include "record.h"
 
 namespace hlui {
-inline constexpr int STAT_Y = 54;
+inline constexpr int STAT_Y = 88;
 inline TRect statRect(int i) { return TRect{20 + i * 150, STAT_Y, 140, gk::STAT_H}; }
-inline constexpr TRect PREV{20, 196, 120, 168};    // the card you guessed from
-inline constexpr TRect CARD{176, 140, 284, 380};   // the card showing now
-inline constexpr int MSG_Y = 538;
-inline constexpr TRect HIGHER{20, 584, 214, 120};
-inline constexpr TRect LOWER{246, 584, 214, 120};
-inline constexpr TRect AGAIN{20, 584, 440, 120};
+inline constexpr TRect PREV{20, 228, 120, 168};    // the card you guessed from
+inline constexpr TRect CARD{176, 174, 284, 380};   // the card showing now
+inline constexpr int MSG_Y = 572;
+inline constexpr TRect HIGHER{20, 618, 214, 112};
+inline constexpr TRect LOWER{246, 618, 214, 112};
+inline constexpr TRect AGAIN{20, 618, 440, 112};
 }  // namespace hlui
 
 class HiLoTool : public KitGame {
@@ -59,11 +59,12 @@ class HiLoTool : public KitGame {
   }
 
   int extraRows(gk::Row* rows) override {
-    rows[0] = {"New run", nullptr, false};
+    const bool vi = host().cdsIsVi();
+    rows[0] = {vi ? "Lượt mới" : "New run", nullptr, false};
     return 1;
   }
   bool pick(const char* what) override {
-    if (!strcmp(what, "New run")) {
+    if (!strcmp(what, "New run") || !strcmp(what, "Lượt mới")) {
       // A run abandoned with a streak on it still counts as one.
       if (!_s.over && _s.streak > 0) bump("hl_runs");
       start();
@@ -80,29 +81,34 @@ class HiLoTool : public KitGame {
 
   void renderPlay(ToolsCanvas& c) override {
     using namespace hlui;
-    gk::statInt(c, statRect(0), "STREAK", _s.streak);
-    gk::statInt(c, statRect(1), "BEST", geti("hl_best"));
-    gk::statInt(c, statRect(2), "CARDS LEFT", cards::left(_s.d));
+    const bool light = host().cdsLightHeader();
+    const bool vi = host().cdsIsVi();
+    gk::statInt(c, statRect(0), vi ? "CHUỖI" : "STREAK", _s.streak, light);
+    gk::statInt(c, statRect(1), vi ? "KỶ LỤC" : "BEST", geti("hl_best"), light);
+    gk::statInt(c, statRect(2), vi ? "CÒN LẠI" : "CARDS LEFT", cards::left(_s.d), light);
     if (_s.prev < cards::DECK) {
-      c.textTracked(PREV.x, PREV.y - 28, "WAS", TS_SMALL, true, false, 2);
-      cards::face(c, PREV.x, PREV.y, PREV.w, PREV.h, _s.prev, TS_LARGE);
+      c.textTracked(PREV.x, PREV.y - 28, vi ? "TRƯỚC" : "WAS", TS_SMALL, true, false, 2);
+      cards::face(c, PREV.x, PREV.y, PREV.w, PREV.h, _s.prev, TS_LARGE, light);
     }
-    cards::face(c, CARD.x, CARD.y, CARD.w, CARD.h, _s.shown, TS_HUGE);
-    const char* msg = _s.last > 0    ? "Right!"
-                      : _s.last < 0 ? "Wrong - the run is over"
-                      : _s.prev < cards::DECK ? "Same rank - a push"
-                                              : "Higher or lower?";
+    cards::face(c, CARD.x, CARD.y, CARD.w, CARD.h, _s.shown, TS_HUGE, light);
+    const char* msg = _s.last > 0            ? (vi ? "Đúng!" : "Right!")
+                      : _s.last < 0          ? (vi ? "Sai - kết thúc lượt" : "Wrong - the run is over")
+                      : _s.prev < cards::DECK ? (vi ? "Đồng hạng - hòa" : "Same rank - a push")
+                                             : (vi ? "Cao hơn hay thấp hơn?" : "Higher or lower?");
     c.textCentered(c.width() / 2, MSG_Y, msg, TS_LARGE, true, true);
     if (_s.over) {
-      c.button(AGAIN.x, AGAIN.y, AGAIN.w, AGAIN.h, "Play again", true, TS_HUGE);
-      gk::foot(c, "");
+      c.cdsButton(AGAIN.x, AGAIN.y, AGAIN.w, AGAIN.h, vi ? "Chơi lại" : "Play again", true, light,
+                  TS_LARGE);
+      gk::foot(c, "", light);
       return;
     }
-    c.button(HIGHER.x, HIGHER.y, HIGHER.w, HIGHER.h, "Higher", false, TS_HUGE);
-    c.button(LOWER.x, LOWER.y, LOWER.w, LOWER.h, "Lower", false, TS_HUGE);
+    c.cdsButton(HIGHER.x, HIGHER.y, HIGHER.w, HIGHER.h, vi ? "Cao hơn" : "Higher", false, light,
+                TS_LARGE);
+    c.cdsButton(LOWER.x, LOWER.y, LOWER.w, LOWER.h, vi ? "Thấp hơn" : "Lower", false, light,
+                TS_LARGE);
     arrow(c, HIGHER, true);
     arrow(c, LOWER, false);
-    gk::foot(c, "");
+    gk::foot(c, "", light);
   }
 
   void tapPlay(int x, int y) override {

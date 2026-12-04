@@ -4,7 +4,9 @@
 
 #include <Arduino.h>
 #include <BatteryMonitor.h>
+#include <GfxRenderer.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 
@@ -14,8 +16,10 @@
 #include <cstring>
 #include <string>
 
+#include "../../../lib/GfxRenderer/ChromeRegion.h"
 #include "../../HapticFeedback.h"
 #include "../../MappedInputManager.h"
+#include "../../components/UITheme.h"
 #include "../Shelf.h"
 #include "../ui/ToyboxFonts.h"
 #include "sticky_lotus/app/Application.h"
@@ -49,6 +53,66 @@ Color toGfxColor(Ink ink) {
       return Color::Black;
   }
   return Color::Black;
+}
+
+const char* translateLotusText(const char* src) {
+  if (!src || I18N.getLanguage() != Language::VI) return src;
+  struct Entry {
+    const char* en;
+    const char* vi;
+  };
+  static constexpr Entry kTable[] = {
+      {"Settings", "Cài đặt"},
+      {"Players", "Người chơi"},
+      {"Sound", "Âm thanh"},
+      {"On", "Bật"},
+      {"Off", "Tắt"},
+      {"Multiplayer Life", "Máu nhiều người"},
+      {"Two Player Life", "Máu 2 người"},
+      {"Reset", "Đặt lại"},
+      {"Roll for first", "Đi trước"},
+      {"Done", "Xong"},
+      {"Players & scores", "Người chơi & điểm"},
+      {"Choose a die", "Chọn xúc xắc"},
+      {"COIN", "ĐỒNG XU"},
+      {"Coin", "Đồng xu"},
+      {"Tap to select", "Chạm để chọn"},
+      {"HEADS", "NGỬA"},
+      {"TAILS", "SẤP"},
+      {"No Commander Damage session", "Chưa có sát thương Tướng"},
+      {"Who won this game?", "Ai thắng ván này?"},
+      {"Select a winner to record the result and reset.", "Chọn người thắng để lưu và đặt lại."},
+      {"No winner / reset", "Hòa / đặt lại"},
+      {"Cancel", "Hủy"},
+      {"Undo last recorded win?", "Hoàn tác trận thắng cuối?"},
+      {"Remove one win. Current game stays unchanged.", "Bớt 1 trận thắng. Ván hiện tại giữ nguyên."},
+      {"Undo win", "Hoàn tác"},
+      {"Undo last win", "Hoàn tác thắng"},
+      {"New player", "Thêm người"},
+      {"Rename player", "Đổi tên"},
+      {"Enter name (max 16)", "Nhập tên (tối đa 16)"},
+      {"Space", "Cách"},
+      {"Delete", "Xóa"},
+      {"Save", "Lưu"},
+      {"Select player", "Chọn người chơi"},
+      {"Choose a name for this seat", "Chọn tên cho vị trí này"},
+      {"Tap a name to rename", "Chạm tên để đổi"},
+      {"Previous", "Trước"},
+      {"Next", "Tiếp"},
+      {"Guest", "Khách"},
+      {"Back", "Quay lại"},
+      {"DICE", "XÚC XẮC"},
+      {"ROLL", "TUNG"},
+  };
+  for (const auto& entry : kTable) {
+    if (std::strcmp(src, entry.en) == 0) return entry.vi;
+  }
+  return src;
+}
+
+int lotusCornerRadius(int r, int w, int h) {
+  if (r * 2 >= w && r * 2 >= h) return r;
+  return chrome::lightHeader ? std::min(r, 8) : 0;
 }
 
 class CrossNextLotusCanvas final : public sticky_lotus::ui::Canvas {
@@ -99,7 +163,7 @@ class CrossNextLotusCanvas final : public sticky_lotus::ui::Canvas {
     const int y = static_cast<int>(std::lround(rect.y));
     const int w = static_cast<int>(std::lround(rect.width));
     const int h = static_cast<int>(std::lround(rect.height));
-    const int r = std::max(0, static_cast<int>(std::lround(radius)));
+    const int r = lotusCornerRadius(std::max(0, static_cast<int>(std::lround(radius))), w, h);
     if (w <= 0 || h <= 0) return;
     renderer_.fillRoundedRect(x, y, w, h, r, toGfxColor(ink));
     dirty_ = true;
@@ -110,7 +174,7 @@ class CrossNextLotusCanvas final : public sticky_lotus::ui::Canvas {
     const int y = static_cast<int>(std::lround(rect.y));
     const int w = static_cast<int>(std::lround(rect.width));
     const int h = static_cast<int>(std::lround(rect.height));
-    const int r = std::max(0, static_cast<int>(std::lround(radius)));
+    const int r = lotusCornerRadius(std::max(0, static_cast<int>(std::lround(radius))), w, h);
     const int lw = std::max(1, static_cast<int>(std::lround(thickness)));
     if (w <= 0 || h <= 0) return;
     renderer_.drawRoundedRect(x, y, w, h, lw, r, ink != Ink::White);
@@ -147,7 +211,10 @@ class CrossNextLotusCanvas final : public sticky_lotus::ui::Canvas {
   void drawText(std::string_view text, const Rect& area, int fontSize, Ink ink, TextAlignment alignment,
                 float rotationDegrees) override {
     if (text.empty()) return;
-    std::string str(text);
+    std::string raw(text);
+    const char* translated = translateLotusText(raw.c_str());
+    std::string str(translated ? translated : raw.c_str());
+    const bool localized = (str != raw);
 
     int fontId = toybox::kUiFontId;
     uint16_t scale = 256;
@@ -158,6 +225,8 @@ class CrossNextLotusCanvas final : public sticky_lotus::ui::Canvas {
     } else if (fontSize <= 34) {
       fontId = toybox::kUiFontId;
     } else if (fontSize <= 50) {
+      fontId = toybox::kDisplayFontId;
+    } else if (localized) {
       fontId = toybox::kDisplayFontId;
     } else if (fontSize <= 80) {
       fontId = toybox::kLargeFontId;
@@ -294,6 +363,7 @@ struct StickyLotusActivity::Impl {
   uint32_t lastBatteryMs = 0;
   bool firstDraw = true;
   bool pendingFull = true;
+  uint8_t partialRefreshes = 0;
 
   explicit Impl(GfxRenderer& renderer) : canvas(renderer), app(canvas, input) {}
 };
@@ -478,5 +548,17 @@ void StickyLotusActivity::render(RenderLock&&) {
   }
   const bool full = impl_->pendingFull;
   impl_->pendingFull = false;
-  renderer.displayBuffer(full ? HalDisplay::FULL_REFRESH : HalDisplay::FAST_REFRESH);
+  constexpr uint8_t kPeriodicHalfRefreshInterval = 12;
+  if (full) {
+    impl_->partialRefreshes = 0;
+    renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+  } else {
+    ++impl_->partialRefreshes;
+    if (impl_->partialRefreshes >= kPeriodicHalfRefreshInterval) {
+      impl_->partialRefreshes = 0;
+      renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+    } else {
+      renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    }
+  }
 }

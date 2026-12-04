@@ -77,7 +77,7 @@ void chrome(toybox::Screen& screen, const char* title, const char* rightLabel) {
     // geometry kept in an app file.
     const fui::Rect box = toybox::headerInkRect(screen).inset(fui::Insets{0, kMargin, 0, 0});
     drawLabel(screen, box, rightLabel, toybox::kSmallFont, fui::TextAlign::Right, toybox::kButtonCut,
-              fui::Color::White);
+              cds::headerForeground());
   }
 }
 

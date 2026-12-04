@@ -201,7 +201,7 @@ inline fui::StyleSet listRowStyles(const bool light = chrome::lightHeader) {
   s.normal.foreground = ink;
   s.normal.border = ink;
   s.normal.borderWidth = kStrokeHairline;
-  s.normal.radius = light ? cornerRadius(4) : kRadiusNone;
+  s.normal.radius = light ? 4 : kRadiusNone;
 
   // Match the button focus treatment in both themes. A thin outline or the
   // normal row separator is too easy to lose on an e-ink partial refresh.

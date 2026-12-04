@@ -373,12 +373,17 @@ void SolitaireActivity::render(RenderLock&&) {
   // everything, which a named local did at the cost of 2712 bytes of ThemeTokens
   // on the render task's stack every repaint. That task overflowed on this very
   // path in v1.12.45 (card #398).
-  static const fui::ThemeTokens tokens = [] {
-    fui::ThemeTokens t = toybox::themeTokens();
+  static const fui::ThemeTokens darkTokens = [] {
+    fui::ThemeTokens t = toybox::themeTokens(false);
     t.headerHeight = solitaireui::kHeaderBand;
     return t;
   }();
-  toybox::Screen screen(frame, tokens);
+  static const fui::ThemeTokens lightTokens = [] {
+    fui::ThemeTokens t = toybox::themeTokens(true);
+    t.headerHeight = solitaireui::kHeaderBand;
+    return t;
+  }();
+  toybox::Screen screen(frame, chrome::lightHeader ? lightTokens : darkTokens);
 
   if (view == View::Setup) {
     ui::buildSetup(screen, drawThree, hasGame);

@@ -39,44 +39,26 @@ inline fui::StyleSet invertedStyles() {
   return styles;
 }
 
-// A control ON the header band, in its two states. The band is solid black, so
-// neither of the pairs above will do: invertedStyles() is that same black and
-// leaves a chip that IS the band with a glyph floating on it, and rowStyles()
-// is a white fill whose black hairline vanishes into the paper it is drawn on.
-// Both were tried, on two different screens, and the second of them shipped
-// backwards for two cold testers (one removed an article believing they had
-// kept it).
-//
-// So: present, chosen, on -- the white chip. Absent, available, off -- the
-// outline, drawn in paper, because a black hairline on a black band is nothing
-// at all. It is the same filled-versus-outlined language the page marks use one
-// screen down, which is what lets a person read a chip they have never tapped.
-inline fui::StyleSet bandFilledStyles() {
+inline fui::StyleSet headerBandStyles(bool light = chrome::lightHeader) {
+  if (!light) return invertedStyles();
   fui::StyleSet styles;
   styles.explicitlySet = true;
-  styles.normal.background = fui::Paint::solid(fui::Color::White);
-  styles.normal.foreground = fui::Paint::solid(fui::Color::Black);
+  styles.normal.background = cds::paper;
+  styles.normal.foreground = cds::ink;
   styles.selected = styles.normal;
   styles.focused = styles.normal;
   styles.active = styles.normal;
   styles.disabled = styles.normal;
-  cds::focusContrast(styles);
   return styles;
 }
 
-inline fui::StyleSet bandOutlineStyles() {
-  fui::StyleSet styles;
-  styles.explicitlySet = true;
-  styles.normal.background = fui::Paint::solid(fui::Color::Black);
-  styles.normal.foreground = fui::Paint::solid(fui::Color::White);
-  styles.normal.border = fui::Paint::solid(fui::Color::White);
-  styles.normal.borderWidth = kFrame;
-  styles.selected = styles.normal;
-  styles.focused = styles.normal;
-  styles.active = styles.normal;
-  styles.disabled = styles.normal;
-  cds::focusContrast(styles);
-  return styles;
+// A control ON the header band, in its two states.
+inline fui::StyleSet bandFilledStyles(bool light = chrome::lightHeader) {
+  return cds::headerChipStyles(true, light);
+}
+
+inline fui::StyleSet bandOutlineStyles(bool light = chrome::lightHeader) {
+  return cds::headerChipStyles(false, light);
 }
 
 // A settings row: hairline outline at rest, anti-ghosting outline when selected.
@@ -210,9 +192,17 @@ constexpr int spaceBetween = kGutter / 2;
 // An action that is present but cannot be used right now. Dithered rather than
 // hidden: a control that vanishes moves everything next to it, and on e-ink
 // that costs a repaint of the whole bar.
-inline fui::StyleSet disabledButtonStyles() {
+inline fui::StyleSet disabledButtonStyles(bool light = chrome::lightHeader) {
   fui::StyleSet styles = invertedStyles();
-  styles.normal.background = fui::Paint::dither(fui::Color::DarkGray);
+  if (light) {
+    styles.normal.background = cds::ditherLight;
+    styles.normal.foreground = cds::ink;
+    styles.normal.border = cds::ditherDark;
+    styles.normal.borderWidth = cds::kStrokeHairline;
+    styles.normal.radius = cds::kRadiusControl;
+  } else {
+    styles.normal.background = fui::Paint::dither(fui::Color::DarkGray);
+  }
   styles.selected = styles.normal;
   styles.focused = styles.normal;
   styles.active = styles.normal;
@@ -224,7 +214,7 @@ inline fui::StyleSet disabledButtonStyles() {
 // rather than solid, so it reads as a control that is spent rather than one that
 // is broken -- and rather than vanishing, which on a 1-bit screen is hard to
 // tell from a drawing bug.
-inline fui::StyleSet disabledStepperStyles() {
+inline fui::StyleSet disabledStepperStyles(bool light = chrome::lightHeader) {
   fui::StyleSet styles;
   styles.explicitlySet = true;
   // The DITHER HAS TO BE IN THE FILL. GfxRendererTarget::text() decides ink with
@@ -235,7 +225,8 @@ inline fui::StyleSet disabledStepperStyles() {
   styles.normal.background = fui::Paint::dither(fui::Color::LightGray);
   styles.normal.foreground = fui::Paint::solid(fui::Color::Black);
   styles.normal.border = fui::Paint::dither(fui::Color::DarkGray);
-  styles.normal.borderWidth = kFrame;
+  styles.normal.borderWidth = light ? cds::kStrokeHairline : kFrame;
+  styles.normal.radius = light ? cds::kRadiusControl : cds::kRadiusNone;
   styles.selected = styles.normal;
   styles.focused = styles.normal;
   styles.active = styles.normal;
@@ -243,79 +234,49 @@ inline fui::StyleSet disabledStepperStyles() {
   return styles;
 }
 
-// One palette, built once, handed out by reference.
-//
-// ThemeTokens is 2712 bytes. Returned by value it landed on the caller's stack,
-// and toybox::Screen then copied it a second time; between them they were most
-// of the 8192-byte render task, which is how v1.0.0 crashed on the first device
-// that ran it (issue #1). Nothing ever varied: every one of the 22 call sites
-// asked for this same palette.
-//
-// The static also makes the reference safe by construction. Screen used to own
-// a copy precisely because a reference could outlive a temporary; a function
-// -local static outlives everything, so the guarantee is kept and the copy is
-// not needed to get it.
-inline const fui::ThemeTokens& themeTokens() {
-  static const fui::ThemeTokens instance = [] {
-    fui::ThemeTokens tokens = fui::defaultThemeTokens(fui::FONT_SLOT_SMALL, fui::FONT_SLOT_BODY, fui::FONT_SLOT_TITLE);
+inline fui::ThemeTokens buildThemeTokens(bool light) {
+  fui::ThemeTokens tokens = fui::defaultThemeTokens(fui::FONT_SLOT_SMALL, fui::FONT_SLOT_BODY, fui::FONT_SLOT_TITLE);
 
-    tokens.spaceXs = 4;
-    // Screen::takeRow() uses spaceSm as the gap between rows, so it has to be
-    // the row gap, not a generic small space.
-    tokens.spaceSm = 4;
-    tokens.spaceMd = kGutter;
-    tokens.spaceLg = kMargin;
-    tokens.rowHeight = kRowHeight;
-    tokens.headerHeight = kHeaderHeight;
-    tokens.footerHeight = kPillHeight;
-    tokens.minTouchSize = 44;
+  tokens.spaceXs = 4;
+  // Screen::takeRow() uses spaceSm as the gap between rows, so it has to be
+  // the row gap, not a generic small space.
+  tokens.spaceSm = 4;
+  tokens.spaceMd = kGutter;
+  tokens.spaceLg = kMargin;
+  tokens.rowHeight = kRowHeight;
+  tokens.headerHeight = kHeaderHeight;
+  tokens.footerHeight = kPillHeight;
+  tokens.minTouchSize = 44;
 
-    tokens.listRowGap = 4;
-    // Lists stopped reading rowHeight. Screen::resolveListProps() sizes a row
-    // from its label font, its padding and the device touch minimum, and then
-    // clamps up to listMinRowHeight -- rowHeight above is not consulted at all.
-    // Toybox's rows are deliberately 62 and its gap deliberately 4, so both
-    // have to be stated in the tokens that function DOES read. Left unsaid, a
-    // touch device resolves 56 and 6 instead, and every fork helper that
-    // positions something on a row from theme().rowHeight (toybox::listRowRect,
-    // and so every icon drawn by iconAtRowRight) lands it 4px per row out of
-    // place, the last one outside the band entirely.
-    tokens.listMinRowHeight = kRowHeight;
-    tokens.listTouchRowGap = tokens.listRowGap;
-    tokens.listSidePadding = kGutter;
-    // Zero, not kMargin: the screen's content rect already carries the page
-    // margin, and listInset is applied on top of it. Setting both indents the
-    // rows twice.
-    tokens.listInset = 0;
-    tokens.listSelectionStyle = fui::SelectionStyle::InvertFill;
+  tokens.listRowGap = 4;
+  tokens.listMinRowHeight = kRowHeight;
+  tokens.listTouchRowGap = tokens.listRowGap;
+  tokens.listSidePadding = kGutter;
+  tokens.listInset = 0;
+  tokens.listSelectionStyle = fui::SelectionStyle::InvertFill;
 
-    tokens.headerSidePadding = kMargin;
-    // Toybox draws its own rule under the header, offset from the band, so the
-    // component must not draw one flush against it.
-    tokens.headerUnderline = 0;
-    tokens.headerTitleAlign = fui::TextAlign::Left;
+  tokens.headerSidePadding = kMargin;
+  tokens.headerUnderline = 0;
+  tokens.headerTitleAlign = fui::TextAlign::Left;
 
-    tokens.titleText.font = fui::FONT_SLOT_BODY;
-    tokens.titleText.bold = true;
-    // The display cut is only ever set on the header band, and that band is
-    // always solid black, so the title colour belongs to the token rather than to
-    // each caller. `header()` uses the title style as given instead of resolving
-    // it against the band's foreground, so leaving this at its Black default
-    // paints the title black on black and it simply disappears.
-    tokens.titleText.color = fui::Color::White;
-    tokens.bodyText.font = fui::FONT_SLOT_BODY;
-    // UI cut, not the small slot: that slot holds the Connections tile face, and
-    // list values would shrink to 13px if this followed it.
-    tokens.smallText.font = kUiFont;
+  tokens.titleText.font = fui::FONT_SLOT_BODY;
+  tokens.titleText.bold = true;
+  tokens.titleText.color = light ? fui::Color::Black : fui::Color::White;
+  tokens.bodyText.font = fui::FONT_SLOT_BODY;
+  tokens.smallText.font = kUiFont;
 
-    tokens.listRow = rowStyles(false);
-    tokens.button = buttonStyles(false);
-    // Screen::header() takes the band's StyleSet from the popup slot, which is
-    // the SDK's convention for "chrome surface" rather than an oversight.
-    tokens.popup = invertedStyles();
-    return tokens;
-  }();
-  return instance;
+  tokens.listRow = rowStyles(light);
+  tokens.button = buttonStyles(light);
+  tokens.popup = headerBandStyles(light);
+  return tokens;
+}
+
+// Two palettes built once and handed out by reference so both Framed/Carousel
+// (dark header) and Carousel 2/Bookshelf (light header) stay stack-free.
+inline const fui::ThemeTokens& themeTokens(bool light = chrome::lightHeader) {
+  static const fui::ThemeTokens darkInstance = buildThemeTokens(false);
+  static const fui::ThemeTokens lightInstance = buildThemeTokens(true);
+  return light ? lightInstance : darkInstance;
 }
 
 }  // namespace toybox

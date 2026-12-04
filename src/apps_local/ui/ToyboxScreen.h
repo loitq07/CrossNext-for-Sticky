@@ -303,6 +303,11 @@ inline void headerBand(Screen& screen, const freeink::ui::HeaderProps& props) {
   // top-bordered band would need its corners and its rule carried up here too.
   screen.target().fill(fui::makeRect(0, 0, screen.device().screen().width, band.bottom()),
                        styles.resolve(fui::StateNormal).background);
+  if (chrome::lightHeader && props.styles.unset()) {
+    screen.target().line({0, static_cast<int16_t>(band.bottom() - 1)},
+                         {static_cast<int16_t>(screen.device().screen().width), static_cast<int16_t>(band.bottom() - 1)},
+                         1, cds::ditherDark);
+  }
   // Keep the body reservation while leaving a clear gap below the band.
 
   // The rect the component is really handed, which is the band CLIPPED to the
@@ -331,6 +336,9 @@ inline void headerBand(Screen& screen, const freeink::ui::HeaderProps& props) {
     fitted.titleText.align = screen.theme().headerTitleAlign;
   }
   if (fui::textStyleUnset(fitted.subtitleText)) fitted.subtitleText = screen.theme().smallText;
+  if (chrome::lightHeader && props.styles.unset() && fitted.subtitleText.color == fui::Color::White) {
+    fitted.subtitleText.color = fui::Color::Black;
+  }
   // trailingText too, and it is not a tidy-up: headerTitleWidth measures the
   // trailing button's LABEL to know how much of the band it takes, and an
   // unset style measures it at font 0 -- the SMALL slot -- while the component
@@ -347,7 +355,7 @@ inline void headerBand(Screen& screen, const freeink::ui::HeaderProps& props) {
       fittedTitle(screen.target(), fitted.title, headerTitleWidth(screen, ink, fitted), fitted.titleText);
   fui::TextStyle clockStyle;
   clockStyle.font = fui::HEADER_CLOCK_FONT;
-  clockStyle.color = fui::Color::White;
+  clockStyle.color = cds::headerForeground();
   const int titleWidth = screen.target().measureText(fitted.titleText.font, title.c_str(), fitted.titleText).width;
   const int clockSpace = std::max(0, headerTitleWidth(screen, ink, fitted) - titleWidth - 14);
   const auto clock =

@@ -161,6 +161,7 @@ class WavelengthActivity final : public Activity {
   // and on hiding the peek, where a partial refresh could leave a ghost of the
   // only secret in the game.
   bool flashOnNextPaint = false;
+  uint8_t partialRefreshes = 0;
 
   bool interactionsReady = false;
   toybox::Interactions interactions;

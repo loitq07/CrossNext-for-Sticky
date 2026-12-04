@@ -1,13 +1,22 @@
 #include "PocketPlayActivity.h"
 
+#include <FreeInkUI.h>
+
 #include <cstring>
 
-#include "../Shelf.h"
-#include "components/HeaderBackTapTarget.h"
-#include "core/graphics.h"
-#include "core/storage.h"
+#include "../../../CrossPointSettings.h"
+#include "../../../components/HeaderBackTapTarget.h"
+#include "../../../components/UITheme.h"
+#include "../../Shelf.h"
+#include "../core/graphics.h"
+#include "../core/storage.h"
+#include "../ui/ui.h"
 
 namespace pocketplay {
+
+namespace {
+constexpr uint8_t kPeriodicHalfRefreshInterval = 12;
+}
 
 PocketPlayActivity::PocketPlayActivity(Game& game, GfxRenderer& renderer, MappedInputManager& mappedInput)
     : Activity(game.name(), renderer, mappedInput), game_(game) {}
@@ -19,9 +28,21 @@ PocketPlayActivity::~PocketPlayActivity() {
   }
 }
 
+bool PocketPlayActivity::allowsEdgeBack() const {
+  return std::strcmp(game_.name(), "SOKOBAN") != 0;
+}
+
+void PocketPlayActivity::updateHeaderBackTarget() {
+  int viewTop = 0, viewRight = 0, viewBottom = 0, viewLeft = 0;
+  renderer.getOrientedViewableTRBL(&viewTop, &viewRight, &viewBottom, &viewLeft);
+  (void)viewRight;
+  (void)viewBottom;
+  const int bandHeight = wasLandscape_ ? ui::LANDSCAPE_BAND_HEIGHT : ui::BAND_HEIGHT;
+  HeaderBackTapTarget::set(viewLeft, viewTop, 80, bandHeight);
+}
+
 void PocketPlayActivity::onEnter() {
   Activity::onEnter();
-  HeaderBackTapTarget::set(0, 0, 80, 72);
   storage::begin();
   game_.open();
   wasLandscape_ = game_.landscape();
@@ -32,8 +53,10 @@ void PocketPlayActivity::onEnter() {
     renderer.setOrientation(GfxRenderer::Orientation::Portrait);
     setOrientation(Orientation::Portrait);
   }
+  updateHeaderBackTarget();
   dirty_ = true;
   fullRefresh_ = true;
+  fastRefreshCount_ = 0;
   requestUpdate();
 }
 
@@ -132,11 +155,27 @@ void PocketPlayActivity::loop() {
 }
 
 void PocketPlayActivity::render(RenderLock&& lock) {
+  (void)lock;
   if (!dirty_) return;
   dirty_ = false;
 
   uint8_t* frame = renderer.getFrameBuffer();
   if (!frame) return;
+
+  updateHeaderBackTarget();
+
+  static freeink::ui::HeaderProps statusProps;
+  statusProps.status.battery.label = nullptr;
+  GUI.applyHeaderStatus(renderer, statusProps);
+  ui::HeaderStatus status;
+  status.percent = statusProps.status.battery.percent;
+  status.charging = statusProps.status.battery.charging;
+  status.showPercent = statusProps.status.battery.label != nullptr;
+  status.wifi = statusProps.status.showWifi;
+  status.bluetooth = statusProps.status.showBluetooth;
+  status.showClock = SETTINGS.clockShowInHeader != 0;
+  status.use12HourClock = SETTINGS.clockFormat == 1;
+  ui::setHeaderStatus(status);
 
   // Clear frame to white
   memset(frame, 0xFF, renderer.getBufferSize());
@@ -145,7 +184,11 @@ void PocketPlayActivity::render(RenderLock&& lock) {
 
   if (fullRefresh_) {
     fullRefresh_ = false;
+    fastRefreshCount_ = 0;
     renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+  } else if (++fastRefreshCount_ >= kPeriodicHalfRefreshInterval) {
+    fastRefreshCount_ = 0;
+    renderer.displayBuffer(HalDisplay::HALF_REFRESH);
   } else {
     renderer.displayBuffer(HalDisplay::FAST_REFRESH);
   }

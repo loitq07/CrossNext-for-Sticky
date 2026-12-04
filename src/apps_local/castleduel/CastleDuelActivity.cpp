@@ -15,6 +15,7 @@
 
 #include "../../HapticFeedback.h"
 #include "../../MappedInputManager.h"
+#include "../../components/HeaderBackTapTarget.h"
 #include "../../components/UITheme.h"
 #include "../Shelf.h"
 #include "../ui/PixelMenuTheme.h"
@@ -80,6 +81,7 @@ void CastleDuelActivity::onEnter() {
 }
 
 void CastleDuelActivity::onExit() {
+  HeaderBackTapTarget::clear();
   renderer.setOrientation(savedOrientation_);
   Activity::onExit();
 }
@@ -95,7 +97,7 @@ void CastleDuelActivity::newWorld() {
   for (int x = 0; x < kW; ++x) {
     const float h = 328.0f - a1 * std::sin(x * f1 + p1) - a2 * std::sin(x * f2 + p2) -
                     40.0f * std::sin(x * 3.14159265f / kW);
-    terrain_[x] = static_cast<int16_t>(clampInt(static_cast<int>(std::lround(h)), kFieldY + 60, kHudY - 24));
+    terrain_[x] = static_cast<int16_t>(clampInt(static_cast<int>(std::lround(h)), kFieldY + 80, kHudY - 24));
   }
 
   castleX_[0] = 70;
@@ -335,7 +337,11 @@ void CastleDuelActivity::drawField(bool showAim) const {
 
 void CastleDuelActivity::drawHud() const {
   renderer.fillRect(0, kHudY, kW, kH - kHudY, false);
-  renderer.drawLine(0, kHudY, kW, kHudY, true);
+  if (chrome::lightHeader) {
+    renderer.fillRectDither(0, kHudY, kW, 1, Color::DarkGray);
+  } else {
+    renderer.drawLine(0, kHudY, kW, kHudY, true);
+  }
 
   auto drawCentered = [&](int fontId, int bx, int by, int bw, int bh, const char* txt, bool black) {
     const int tw = renderer.getTextWidth(fontId, txt);
@@ -343,7 +349,8 @@ void CastleDuelActivity::drawHud() const {
   };
 
   // Mode pill
-  renderer.drawRoundedRect(kModeX, kModeY, kModeW, kModeH, 2, 10, true);
+  const int pillR = chrome::lightHeader ? 8 : 0;
+  renderer.drawRoundedRect(kModeX, kModeY, kModeW, kModeH, 2, pillR, true);
   const char* modeLbl = vsAi_ ? (isViLang() ? "Đấu Sticky" : "vs. Sticky")
                               : (isViLang() ? "2 Người" : "2 Players");
   drawCentered(toybox::kButtonFontId, kModeX, kModeY, kModeW, kModeH, modeLbl, true);
@@ -403,16 +410,24 @@ void CastleDuelActivity::render(RenderLock&&) {
   drawField(true);
   drawHud();
 
+  constexpr uint8_t kPeriodicHalfRefreshInterval = 12;
   if (fullRefresh_) {
     fullRefresh_ = false;
+    partialRefreshes_ = 0;
     renderer.displayBuffer(HalDisplay::FULL_REFRESH);
   } else {
-    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    ++partialRefreshes_;
+    if (partialRefreshes_ >= kPeriodicHalfRefreshInterval) {
+      partialRefreshes_ = 0;
+      renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+    } else {
+      renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    }
   }
 }
 
 bool CastleDuelActivity::handleTap(int x, int y) {
-  if (inRect(x, y, 0, 0, 88, kHeaderH)) {
+  if (HeaderBackTapTarget::contains(x, y)) {
     haptic_feedback::touchAction();
     shelf::leave(renderer, mappedInput);
     return false;
