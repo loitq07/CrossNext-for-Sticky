@@ -33,17 +33,17 @@ void WhatsNewActivity::onEnter() {
   const bool isVi = isViText();
 
   if (isVi) {
-    rowLabels_[0] = "1. Chống mờ màn hình khi để không";
-    rowSubtitles_[0] = "Tự hạ nguồn cao áp SSD2677/SSD1677 sau 1,5s rảnh, giữ chữ & header luôn nét";
+    rowLabels_[0] = "1. Đồng bộ CDS toàn bộ game";
+    rowSubtitles_[0] = "Header sáng/tối, pin/Wi-Fi/giờ & bo góc chuẩn cho Native và 23 game Pocket Play";
 
-    rowLabels_[1] = "2. Giảm ghosting rõ rệt ở header & UI";
-    rowSubtitles_[1] = "Tự làm tươi sạch định kỳ ở Home, Quick Settings và các màn hình danh sách";
+    rowLabels_[1] = "2. Tiếng Việt cho Toybox & Sticky Lotus";
+    rowSubtitles_[1] = "Blackjack, Memory, Hi-Lo, Codebreaker, Hanoi và Sticky Lotus hỗ trợ tiếng Việt";
 
-    rowLabels_[2] = "3. Kho 54 từ điển (21 ngôn ngữ) (v2.0.14)";
-    rowSubtitles_[2] = "Thêm Ả Rập, Hàn, Pháp, Đức, Nhật, Trung, Thái... lọc nhanh theo Ngôn ngữ";
+    rowLabels_[2] = "3. Sửa Castle Duel, Wavelength & anti-ghost";
+    rowSubtitles_[2] = "Khớp header 72px, sửa tương phản nút & tự làm tươi HALF_REFRESH định kỳ";
 
-    rowLabels_[3] = "4. App Store dropdown, Tải tất cả & SHT40";
-    rowSubtitles_[3] = "Danh mục gọn gàng, 50 icon riêng & nhiệt độ/độ ẩm ở Quick Settings";
+    rowLabels_[3] = "4. Chống mờ màn hình & giảm ghosting (v2.0.15)";
+    rowSubtitles_[3] = "Hạ nguồn cao áp SSD2677/SSD1677 sau 1,5s rảnh, làm tươi sạch ở Home/UI";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
@@ -51,17 +51,17 @@ void WhatsNewActivity::onEnter() {
     rowLabels_[5] = "Đóng & tiếp tục sử dụng";
     rowSubtitles_[5] = "Chạm hoặc bấm Confirm để vào trang chủ";
   } else {
-    rowLabels_[0] = "1. Fix screen fading while idle";
-    rowSubtitles_[0] = "Power down SSD2677/SSD1677 analog rails after 1.5s idle to keep ink crisp";
+    rowLabels_[0] = "1. CrossDesign System sync for all games";
+    rowSubtitles_[0] = "Light/dark CDS header, status icons & corners across Native and 23 Pocket Play games";
 
-    rowLabels_[1] = "2. Reduce header & menu ghosting";
-    rowSubtitles_[1] = "Periodic clean refreshes on Home, Quick Settings, and list screens";
+    rowLabels_[1] = "2. Toybox & Sticky Lotus in Vietnamese";
+    rowSubtitles_[1] = "Blackjack, Memory, Hi-Lo, Codebreaker, Hanoi & Sticky Lotus support Vietnamese";
 
-    rowLabels_[2] = "3. 54 Dictionaries (21 languages) (v2.0.14)";
-    rowSubtitles_[2] = "Added Arabic, Korean, French, German, Japanese, Chinese, Thai... with filter";
+    rowLabels_[2] = "3. Castle Duel, Wavelength & anti-ghosting";
+    rowSubtitles_[2] = "Fixed 72px header clearance, button contrast & periodic HALF_REFRESH in games";
 
-    rowLabels_[3] = "4. App Store dropdown, Download All & SHT40";
-    rowSubtitles_[3] = "Category dropdown, 50 unique icons & live climate readout in Quick Settings";
+    rowLabels_[3] = "4. Idle power-off & UI anti-ghosting (v2.0.15)";
+    rowSubtitles_[3] = "Power down SSD2677/SSD1677 analog rails after 1.5s idle, clean Home/UI refresh";
 
     rowLabels_[4] = "5. Sync modules after OTA update";
     rowSubtitles_[4] = "Open Home/App Store and tap Download all to fetch matching modules over Wi-Fi";
