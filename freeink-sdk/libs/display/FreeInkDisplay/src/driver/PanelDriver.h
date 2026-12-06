@@ -193,6 +193,7 @@ class PanelDriver {
   }
 
   // --- optional, controller-specific hooks (no-op by default) ---
+  virtual void setAmbientTemperature(float tempC) { (void)tempC; }
   virtual void requestResync(uint8_t settlePasses) { (void)settlePasses; }
   virtual void skipInitialResync() {}
   // Content-polarity hint: true while the facade is rendering inverted (dark

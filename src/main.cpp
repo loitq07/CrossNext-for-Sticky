@@ -7,6 +7,7 @@
 #include <GfxRenderer.h>
 #include <HalClock.h>
 #include <HalDisplay.h>
+#include <HalEnvironmentSensor.h>
 #include <HalFrontlight.h>
 #include <HalGPIO.h>
 #include <HalMemory.h>
@@ -728,6 +729,12 @@ void setupDisplayAndFonts(bool seamless = false) {
 #endif
 
   display.begin(seamless);
+  if (display.getController() == HalDisplay::Controller::SSD2677) {
+    HalEnvironmentSensor::Reading reading;
+    if (halEnvironmentSensor.read(reading)) {
+      display.setAmbientTemperature(reading.tempC);
+    }
+  }
   renderer.begin();
   activityManager.begin();
   LOG_DBG("MAIN", "Display initialized");
@@ -1604,6 +1611,8 @@ void loop() {
   }
 
   static constexpr uint32_t DISPLAY_IDLE_POWER_OFF_MS = 1500;
+  static constexpr uint32_t DISPLAY_TEMP_REFRESH_MS = 60000;
+  static uint32_t lastDisplayTempSyncMs = 0;
   bool skipLoopDelay = false;
   bool preventAutoSleep = false;
   bool displayIdlePending = false;
@@ -1632,6 +1641,18 @@ void loop() {
       const uint32_t lastActivity = display.lastDisplayActivityMs();
       if (static_cast<int32_t>(idleNow - lastActivity) >= static_cast<int32_t>(DISPLAY_IDLE_POWER_OFF_MS)) {
         display.controllerIdle();
+      }
+    }
+    if (!skipLoopDelay && (!activityDelay || *activityDelay > 0) &&
+        display.getController() == HalDisplay::Controller::SSD2677 && !display.isRefreshBusy()) {
+      const uint32_t tempNow = millis();
+      if (lastDisplayTempSyncMs == 0 ||
+          static_cast<uint32_t>(tempNow - lastDisplayTempSyncMs) >= DISPLAY_TEMP_REFRESH_MS) {
+        lastDisplayTempSyncMs = tempNow;
+        HalEnvironmentSensor::Reading reading;
+        if (halEnvironmentSensor.read(reading)) {
+          display.setAmbientTemperature(reading.tempC);
+        }
       }
     }
     if (display.needsControllerIdle()) {

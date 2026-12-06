@@ -122,6 +122,8 @@ bool HalDisplay::isRefreshBusy() { return einkDisplay.refreshBusy(); }
 
 uint32_t HalDisplay::lastDisplayActivityMs() const { return einkDisplay.lastDisplayActivityMs(); }
 
+void HalDisplay::setAmbientTemperature(float tempC) { einkDisplay.setAmbientTemperature(tempC); }
+
 uint8_t* HalDisplay::getFrameBuffer() const { return einkDisplay.getFrameBuffer(); }
 
 uint8_t* HalDisplay::lendFrameBufferStorage(uint32_t* sizeOut) { return einkDisplay.lendBuildStorage(sizeOut); }

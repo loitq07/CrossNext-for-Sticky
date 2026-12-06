@@ -272,6 +272,7 @@ class FreeInkDisplay {
   void refreshDisplay(RefreshMode mode = FAST_REFRESH, bool turnOffScreen = false);
 
   // Hint the X3 policy to run a one-shot full resync on next update.
+  void setAmbientTemperature(float tempC);
   void requestResync(uint8_t settlePasses = 0);
   void skipInitialResync();
   void beginDisplayWork();

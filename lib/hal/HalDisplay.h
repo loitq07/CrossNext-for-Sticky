@@ -81,6 +81,7 @@ class HalDisplay {
   bool needsControllerIdle() const;
   bool isRefreshBusy();
   uint32_t lastDisplayActivityMs() const;
+  void setAmbientTemperature(float tempC);
 
   // Access to frame buffer
   uint8_t* getFrameBuffer() const;

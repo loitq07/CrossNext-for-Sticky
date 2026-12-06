@@ -991,6 +991,10 @@ void FreeInkDisplay::cleanupGrayscaleWithPreviousBuffer() {
 }
 #endif
 
+void FreeInkDisplay::setAmbientTemperature(float tempC) {
+  if (_driver) _driver->setAmbientTemperature(tempC);
+}
+
 void FreeInkDisplay::requestResync(uint8_t settlePasses) {
   if (_driver) _driver->requestResync(settlePasses);
 }
