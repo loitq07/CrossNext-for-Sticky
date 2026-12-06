@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. BookOrbit: đồng bộ tiến độ đọc tự động";
-    rowSubtitles_[0] = "Đồng bộ khi ngủ/thức, xem trước trên màn ngủ & duyệt catalog BookOrbit";
+    rowLabels_[0] = "1. Popup chú thích (Footnote) khi đọc EPUB";
+    rowSubtitles_[0] = "Xem chú thích ngay trên trang, có nút Xem trong sách & Quay lại";
 
-    rowLabels_[1] = "2. Popup tra từ điển & giao diện Quotes mới";
-    rowSubtitles_[1] = "Tra từ trực tiếp trên trang đọc, Quotes mới & đặt lại thống kê sách";
+    rowLabels_[1] = "2. Hồ sơ nhiều người dùng (Multi-user Profiles)";
+    rowSubtitles_[1] = "Tạo & chuyển đổi hồ sơ riêng biệt cho tiến độ đọc, cài đặt & app";
 
-    rowLabels_[2] = "3. EPUB nhanh hơn, cỡ chữ 22pt & tăng tốc Home";
-    rowSubtitles_[2] = "Font vector 22pt, nhớ sách không bìa & sửa đồng hồ 12h/24h Quick Settings";
+    rowLabels_[2] = "3. Phủ i18n toàn diện & Việt hóa 100%";
+    rowSubtitles_[2] = "Đồng bộ tiếng Việt cho giao diện, ứng dụng & popup chú thích (39 ngôn ngữ)";
 
-    rowLabels_[3] = "4. Cử chỉ nút Home & Book Preparer 2.0.7";
-    rowSubtitles_[3] = "Tùy chọn độ trễ nút Home (None/100ms/200ms) & cập nhật Book Preparer";
+    rowLabels_[3] = "4. Bao gồm đầy đủ tính năng từ v2.1.1";
+    rowSubtitles_[3] = "BookOrbit sync, popup tra từ điển, Quotes mới, font 22pt & SHT40";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
