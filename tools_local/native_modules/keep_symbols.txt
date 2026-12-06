@@ -601,10 +601,13 @@ U _ZN7freeink12SecureClient9setCACertEPKc
 U _ZN7freeink12SecureClientD1Ev
 U _ZN7freeink15BleKeyboardHost10disconnectEv
 U _ZN7freeink15BleKeyboardHost11getInstanceEv
+U _ZN7freeink15BleKeyboardHost18takeConnectFailureEPcj
+U _ZN7freeink15BleKeyboardHost3endEm
 U _ZN7freeink15BleKeyboardHost4pollEv
 U _ZN7freeink15BleKeyboardHost5beginEPKc
 U _ZN7freeink15BleKeyboardHost6popKeyERNS_8KeyEventE
 U _ZN7freeink15BleKeyboardHost7connectEPKc
+U _ZN7freeink15BleKeyboardHost8stopScanEv
 U _ZN7freeink15BleKeyboardHost9startScanEm
 U _ZN7freeink17EnvironmentSensor4readERfS1_
 U _ZN7freeink17EnvironmentSensor5beginEv
@@ -730,6 +733,7 @@ U _ZN9WebServer4stopEv
 U _ZN9WebServer5beginEv
 U _ZN9WebServerC1Ei
 U _ZN9WebServerD1Ev
+U _ZN9bleturner7stopNowEm
 U _ZN9bleturner9switchOffEv
 S _ZN9carnivoro9kCaseDataE
 S _ZN9dashboard3inkE
@@ -1030,6 +1034,7 @@ U _ZNK7HalFile9availableEv
 U _ZNK7HalFilecvbEv
 U _ZNK7HalGPIO14isUsbConnectedEv
 U _ZNK7Section10findAnchorERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE
+U _ZNK7freeink15BleKeyboardHost10isStoppingEv
 U _ZNK7freeink15BleKeyboardHost6deviceEh
 U _ZNK7freeink15BleKeyboardHost6pairedEh
 U _ZNK8HalClock10formatTimeEPcjb

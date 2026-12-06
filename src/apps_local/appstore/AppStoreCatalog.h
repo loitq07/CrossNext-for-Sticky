@@ -388,7 +388,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "toyboxtools", "TOYBOX TOOLS", "Công Cụ Toybox",
     "Coin flip, decision picker & recipes", "Tung xu, vòng quay & sổ công thức",
-    StoreCategory::Apps, "/apps", "toyboxtools.elf", 133268, "130.1 KB", true
+    StoreCategory::Apps, "/apps", "toyboxtools.elf", 210864, "205.9 KB", true
   },
   {
     "handwriting", "HANDWRITING PAD", "Sổ Vẽ Tay",
@@ -413,7 +413,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "rxnudge", "RX NUDGE", "Nhắc Uống Thuốc",
     "Medication schedule & adherence tracker", "Quản lý lịch uống thuốc & thống kê",
-    StoreCategory::Apps, "/apps", "rxnudge.elf", 200820, "196.1 KB", true
+    StoreCategory::Apps, "/apps", "rxnudge.elf", 200932, "196.2 KB", true
   },
   {
     "geometrytutor", "GEOMETRY TUTOR", "Gia Sư Hình Học",
@@ -448,7 +448,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "micronotes", "MICRONOTES", "Ghi Chú Bàn Phím",
     "BLE HID writerdeck & .txt note editor", "Soạn thảo .txt hỗ trợ bàn phím Bluetooth",
-    StoreCategory::Apps, "/apps", "micronotes.elf", 30040, "29.3 KB", true
+    StoreCategory::Apps, "/apps", "micronotes.elf", 35440, "34.6 KB", true
   },
   {
     "streamdeck", "STREAM DECK", "Bảng Phím Tắt USB",

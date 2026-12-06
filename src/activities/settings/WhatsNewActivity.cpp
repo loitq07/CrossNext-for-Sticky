@@ -33,17 +33,17 @@ void WhatsNewActivity::onEnter() {
   const bool isVi = isViText();
 
   if (isVi) {
-    rowLabels_[0] = "1. Sửa Power Off riêng với Sleep";
-    rowSubtitles_[0] = "Hiện màn hình Power off riêng, chống kẹt nút & không giữ màn Sleep/Quick Resume";
+    rowLabels_[0] = "1. Sửa Auto-Sleep, Power Off & chống ghosting";
+    rowSubtitles_[0] = "Auto-Sleep/Deep Sleep ổn định, Power Off nền sáng/theo hình nền & màn hình SSD2677 sạch hơn";
 
-    rowLabels_[1] = "2. Menu cập nhật ngay & tự gỡ app đã xóa";
-    rowSubtitles_[1] = "Home & Quick Settings lọc app đã xóa, không bị khóa lưu khi đổi thứ tự";
+    rowLabels_[1] = "2. Kho 22 app mới, từ điển StarDict & biểu tượng mới";
+    rowSubtitles_[1] = "Thêm ứng dụng Playground/PocketPlay, 54 từ điển đa ngữ & Tải tất cả module";
 
-    rowLabels_[2] = "3. Wi-Fi & QR thật cho Kitchen Recipes / Picker";
-    rowSubtitles_[2] = "Hỗ trợ Wi-Fi nhà (toybox.local), Wi-Fi riêng TOYBOX & lấy công thức từ link";
+    rowLabels_[2] = "3. MicroNotes BLE, RxNudge & ToyBox Wi-Fi/QR";
+    rowSubtitles_[2] = "Sửa quét bàn phím BLE MicroNotes, sửa/xóa User & thuốc RxNudge, công thức/picker QR";
 
-    rowLabels_[3] = "4. Tạo User RxNudge & chọn BLE MicroNotes";
-    rowSubtitles_[3] = "Thêm nút + tạo hồ sơ RxNudge mới & quét/kết nối bàn phím BLE trong MicroNotes";
+    rowLabels_[3] = "4. Cảm biến SHT40, Quick Settings & đồng bộ CDS";
+    rowSubtitles_[3] = "Nhiệt độ/độ ẩm trên Clock & Sleep, Quick Settings sửa trực tiếp & 28 game đồng bộ CDS";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
@@ -51,17 +51,17 @@ void WhatsNewActivity::onEnter() {
     rowLabels_[5] = "Đóng & tiếp tục sử dụng";
     rowSubtitles_[5] = "Chạm hoặc bấm Confirm để vào trang chủ";
   } else {
-    rowLabels_[0] = "1. Dedicated Power Off vs Sleep";
-    rowSubtitles_[0] = "Shows Power off screen, debounces button release & skips Sleep/Quick Resume";
+    rowLabels_[0] = "1. Auto-Sleep, Power Off & SSD2677 anti-ghosting";
+    rowSubtitles_[0] = "Fixed sleep wake/idle drain, Power Off wallpaper/light default & cleaner EPUB refresh";
 
-    rowLabels_[1] = "2. Live menu updates & deleted app pruning";
-    rowSubtitles_[1] = "Removes deleted apps from Home/Quick Settings & fixes menu save lock";
+    rowLabels_[1] = "2. 22 new apps, 54 dictionaries & refreshed icons";
+    rowSubtitles_[1] = "Playground & PocketPlay apps, StarDict App Store catalog & one-tap Download all";
 
-    rowLabels_[2] = "3. Real Wi-Fi & QR in Kitchen Recipes & Picker";
-    rowSubtitles_[2] = "Connects over home Wi-Fi (toybox.local) or TOYBOX AP with scannable QR";
+    rowLabels_[2] = "3. MicroNotes BLE, RxNudge & ToyBox Wi-Fi/QR";
+    rowSubtitles_[2] = "Fixed BLE scan while BT is on, full RxNudge user/med editing & QR recipes/picker";
 
-    rowLabels_[3] = "4. RxNudge +User & MicroNotes BLE picker";
-    rowSubtitles_[3] = "Added + button for new RxNudge profiles & inline BLE keyboard picker";
+    rowLabels_[3] = "4. SHT40 climate, Quick Settings & CDS game sync";
+    rowSubtitles_[3] = "Clock & sleep temp/humidity, live menu reorder & 28 games unified on CrossDesign";
 
     rowLabels_[4] = "5. Sync modules after OTA update";
     rowSubtitles_[4] = "Open Home/App Store and tap Download all to fetch matching modules over Wi-Fi";
