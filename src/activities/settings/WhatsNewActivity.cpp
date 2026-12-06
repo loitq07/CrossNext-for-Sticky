@@ -33,17 +33,17 @@ void WhatsNewActivity::onEnter() {
   const bool isVi = isViText();
 
   if (isVi) {
-    rowLabels_[0] = "1. Sửa Auto-Sleep, Power Off & chống ghosting";
-    rowSubtitles_[0] = "Auto-Sleep/Deep Sleep ổn định, Power Off nền sáng/theo hình nền & màn hình SSD2677 sạch hơn";
+    rowLabels_[0] = "1. BookOrbit: đồng bộ tiến độ đọc tự động";
+    rowSubtitles_[0] = "Đồng bộ khi ngủ/thức, xem trước trên màn ngủ & duyệt catalog BookOrbit";
 
-    rowLabels_[1] = "2. Kho 22 app mới, từ điển StarDict & biểu tượng mới";
-    rowSubtitles_[1] = "Thêm ứng dụng Playground/PocketPlay, 54 từ điển đa ngữ & Tải tất cả module";
+    rowLabels_[1] = "2. Popup tra từ điển & giao diện Quotes mới";
+    rowSubtitles_[1] = "Tra từ trực tiếp trên trang đọc, Quotes mới & đặt lại thống kê sách";
 
-    rowLabels_[2] = "3. MicroNotes BLE, RxNudge & ToyBox Wi-Fi/QR";
-    rowSubtitles_[2] = "Sửa quét bàn phím BLE MicroNotes, sửa/xóa User & thuốc RxNudge, công thức/picker QR";
+    rowLabels_[2] = "3. EPUB nhanh hơn, cỡ chữ 22pt & tăng tốc Home";
+    rowSubtitles_[2] = "Font vector 22pt, nhớ sách không bìa & sửa đồng hồ 12h/24h Quick Settings";
 
-    rowLabels_[3] = "4. Cảm biến SHT40, Quick Settings & đồng bộ CDS";
-    rowSubtitles_[3] = "Nhiệt độ/độ ẩm trên Clock & Sleep, Quick Settings sửa trực tiếp & 28 game đồng bộ CDS";
+    rowLabels_[3] = "4. Cử chỉ nút Home & Book Preparer 2.0.7";
+    rowSubtitles_[3] = "Tùy chọn độ trễ nút Home (None/100ms/200ms) & cập nhật Book Preparer";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
@@ -51,17 +51,17 @@ void WhatsNewActivity::onEnter() {
     rowLabels_[5] = "Đóng & tiếp tục sử dụng";
     rowSubtitles_[5] = "Chạm hoặc bấm Confirm để vào trang chủ";
   } else {
-    rowLabels_[0] = "1. Auto-Sleep, Power Off & SSD2677 anti-ghosting";
-    rowSubtitles_[0] = "Fixed sleep wake/idle drain, Power Off wallpaper/light default & cleaner EPUB refresh";
+    rowLabels_[0] = "1. BookOrbit reading sync & remote catalog";
+    rowSubtitles_[0] = "Auto sync on sleep/wake with sleep preview & BookOrbit catalog browsing";
 
-    rowLabels_[1] = "2. 22 new apps, 54 dictionaries & refreshed icons";
-    rowSubtitles_[1] = "Playground & PocketPlay apps, StarDict App Store catalog & one-tap Download all";
+    rowLabels_[1] = "2. Inline dictionary popup & Quotes redesign";
+    rowSubtitles_[1] = "Compact word lookup overlay on page, redesigned Quotes & reset book stats";
 
-    rowLabels_[2] = "3. MicroNotes BLE, RxNudge & ToyBox Wi-Fi/QR";
-    rowSubtitles_[2] = "Fixed BLE scan while BT is on, full RxNudge user/med editing & QR recipes/picker";
+    rowLabels_[2] = "3. Faster EPUB reader, 22pt font & Home covers";
+    rowSubtitles_[2] = "22pt vector font, faster missing-cover grid & 12h/24h Quick Settings clock fix";
 
-    rowLabels_[3] = "4. SHT40 climate, Quick Settings & CDS game sync";
-    rowSubtitles_[3] = "Clock & sleep temp/humidity, live menu reorder & 28 games unified on CrossDesign";
+    rowLabels_[3] = "4. Home button gestures & Book Preparer 2.0.7";
+    rowSubtitles_[3] = "Home timing presets (None/100ms/200ms) & updated desktop preparer";
 
     rowLabels_[4] = "5. Sync modules after OTA update";
     rowSubtitles_[4] = "Open Home/App Store and tap Download all to fetch matching modules over Wi-Fi";
