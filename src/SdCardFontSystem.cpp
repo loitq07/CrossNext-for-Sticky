@@ -105,7 +105,7 @@ void SdCardFontSystem::loadReaderDefaults(GfxRenderer& renderer, uint8_t request
   }
   if (requestedSize)
     requestedSize =
-        snapToNearestPointSize(VECTOR_READER_POINT_SIZES, std::size(VECTOR_READER_POINT_SIZES), requestedSize);
+        snapToNearestPointSize(BITMAP_READER_POINT_SIZES, std::size(BITMAP_READER_POINT_SIZES), requestedSize);
   for (size_t n = 0; n < std::size(POINTS); ++n) {
     const uint8_t size = POINTS[n];
     if ((requestedSize && requestedSize != size) || readerDefaultId("Noto Serif", size)) continue;
@@ -151,8 +151,9 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
     const auto* self = static_cast<SdCardFontSystem*>(ctx);
     return self->readerDefaultId(familyName, pointSize) != 0 ? self->readerDefaultsHash_ : 0;
   };
-  if (!std::strcmp(SETTINGS.sdFontFamilyName, "Noto Serif")) {
-    snapFontPointSizeTo(snapToNearestPointSize(VECTOR_READER_POINT_SIZES, std::size(VECTOR_READER_POINT_SIZES),
+  const bool useDefaults = usesBundledReaderDefaults(registry_, SETTINGS.sdFontFamilyName);
+  if (useDefaults) {
+    snapFontPointSizeTo(snapToNearestPointSize(BITMAP_READER_POINT_SIZES, std::size(BITMAP_READER_POINT_SIZES),
                                                SETTINGS.fontPointSize));
     loadReaderDefaults(renderer, SETTINGS.fontPointSize);
   }
@@ -165,8 +166,7 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
 #endif
 
   // If user has a saved SD font selection, load it
-  if (SETTINGS.sdFontFamilyName[0] != '\0' &&
-      (readerDefaultsReady_ || std::strcmp(SETTINGS.sdFontFamilyName, "Noto Serif") != 0) &&
+  if (SETTINGS.sdFontFamilyName[0] != '\0' && (readerDefaultsReady_ || !useDefaults) &&
       !(readerDefaultsReady_ && readerDefaultId(SETTINGS.sdFontFamilyName, SETTINGS.fontPointSize) != 0)) {
     const auto* family = registry_.findFamily(SETTINGS.sdFontFamilyName);
     if (family) {
@@ -214,7 +214,7 @@ bool SdCardFontSystem::refreshRegistry(GfxRenderer& renderer) {
       renderer.removeFont(id);
     readerDefaultsReady_ = false;
     readerDefaultsHash_ = 0;
-    if (used || !std::strcmp(SETTINGS.sdFontFamilyName, "Noto Serif"))
+    if (used || usesBundledReaderDefaults(registry_, SETTINGS.sdFontFamilyName))
       loadReaderDefaults(renderer, SETTINGS.fontPointSize);
   }
   return registryWasDirty;
@@ -273,8 +273,9 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
   const bool registryWasDirty = refreshRegistry(renderer);
 
   const char* wantedFamily = SETTINGS.sdFontFamilyName;
-  if (!std::strcmp(wantedFamily, "Noto Serif")) {
-    snapFontPointSizeTo(snapToNearestPointSize(VECTOR_READER_POINT_SIZES, std::size(VECTOR_READER_POINT_SIZES),
+  const bool useDefaults = usesBundledReaderDefaults(registry_, wantedFamily);
+  if (useDefaults) {
+    snapFontPointSizeTo(snapToNearestPointSize(BITMAP_READER_POINT_SIZES, std::size(BITMAP_READER_POINT_SIZES),
                                                SETTINGS.fontPointSize));
     loadReaderDefaults(renderer, SETTINGS.fontPointSize);
   }
@@ -283,7 +284,7 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
     if (const auto* family = registry_.findFamily("Ubuntu"); family && family->vector) wantedFamily = "Ubuntu";
   }
 #endif
-  if (!readerDefaultsReady_ && std::strcmp(wantedFamily, "Noto Serif") == 0) {
+  if (useDefaults && !readerDefaultsReady_) {
 #if CROSSPOINT_VECTOR_FONTS
     if (!ttfFamily_.empty()) unloadTtf(renderer);
 #endif

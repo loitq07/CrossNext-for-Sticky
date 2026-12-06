@@ -687,7 +687,13 @@ void FrontlightPanelActivity::preparePanelModel() {
   tm local{};
   const auto now = std::time(nullptr);
   if ((now > 0 && localtime_r(&now, &local) && local.tm_year >= 120) || halClock.localTime(local)) {
-    std::snprintf(model.time, sizeof(model.time), "%02d:%02d", local.tm_hour, local.tm_min);
+    if (SETTINGS.clockFormat == 1) {
+      const int hour = local.tm_hour % 12;
+      std::snprintf(model.time, sizeof(model.time), "%d:%02d %s", hour ? hour : 12, local.tm_min,
+                    local.tm_hour < 12 ? "AM" : "PM");
+    } else {
+      std::snprintf(model.time, sizeof(model.time), "%02d:%02d", local.tm_hour, local.tm_min);
+    }
     shownMinute = local.tm_hour * 60 + local.tm_min;
   } else {
     shownMinute = -1;

@@ -160,6 +160,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   // display-index mapping and is skipped by the generic persistence loop.
   doc["longPressMenuFunction"] = longPressMenuFunction;
   doc["shortPwrBtn"] = shortPwrBtn;
+  doc["homeButtonTapAction"] = uint8_t(HomeButtonAction::Home);
   doc["pluginHubPromptHidden"] = pluginHubPromptHidden;
   doc["perBookTextSettings"] = perBookTextSettings;
 
@@ -428,6 +429,9 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
   longPressMenuFunction = clamp(doc["longPressMenuFunction"] | (uint8_t)LP_MENU_DISABLED,
                                 (uint8_t)(LP_MENU_CREATE_CLIPPING + 1), (uint8_t)LP_MENU_DISABLED);
   shortPwrBtn = clamp(doc["shortPwrBtn"] | (uint8_t)IGNORE, (uint8_t)SHORT_PWRBTN_COUNT, (uint8_t)IGNORE);
+  homeButtonTapAction = uint8_t(HomeButtonAction::Home);
+  if ((doc["homeButtonTapAction"] | uint8_t(HomeButtonAction::Home)) != uint8_t(HomeButtonAction::Home))
+    needsResave = true;
   // Out-of-range values read as SwipeUp (readertext::menuTrigger); the reader
   // also treats the hold triggers this board does not offer as SwipeUp.
   readerTextTrigger = doc["readerTextTrigger"] | (uint8_t)0;
@@ -442,6 +446,8 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     }
   }
 
+  if (const char* legacyTarget = doc["homeButtonShortcutTitle"].as<const char*>())
+    copyToField(homeButtonShortcutTitle, legacyTarget, sizeof(homeButtonShortcutTitle));
   if (std::strcmp(homeButtonShortcutTitle, "BESTIARY") == 0) {
     copyToField(homeButtonShortcutTitle, "READING QUEST", sizeof(homeButtonShortcutTitle));
     needsResave = true;

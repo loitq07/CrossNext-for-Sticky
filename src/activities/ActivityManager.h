@@ -19,7 +19,12 @@
 #include "util/ScreenshotInfo.h"
 
 class Activity;    // forward declaration
+class Epub;
 class RenderLock;  // forward declaration
+class SleepActivity;
+namespace bookorbit {
+struct SyncCallbacks;
+}
 
 enum class HomeMenuItem {
   NONE,
@@ -97,6 +102,7 @@ class ActivityManager {
   std::atomic<bool> renderInFlight{false};
   std::atomic<bool> pendingScreenshot{false};
   std::atomic<Activity*> idleWorkOwner{nullptr};
+  bool sleepPreviewActive = false;  // Protected by RenderLock.
   EdgeSwipeIndicator edgeSwipeIndicator;
   MappedInputManager::EdgeSwipeContext buildEdgeSwipeContext() const;
   void stepEdgeSwipeIndicator();
@@ -162,7 +168,9 @@ class ActivityManager {
   void goToBrowser();
   void goToPlugins(bool showOpds);
   void goToReader(std::string path, bool allowFastInitialRefresh = false);
+  void goToReader(std::string path, bool allowFastInitialRefresh, bool bookOrbitWakeSync);
   void goToSleep(bool fromTimeout = false, bool powerOff = false);
+  void goToSleep(bool fromTimeout, std::unique_ptr<SleepActivity> preview);
   void goToBoot();
   void goToFullScreenMessage(std::string message, EpdFontFamily::Style style = EpdFontFamily::REGULAR);
   void goToCrashReport();
@@ -182,6 +190,7 @@ class ActivityManager {
   bool readerTextInputActive() const;
   bool isRemoteReaderContext() const;
   bool isRemoteControlContext() const;
+  bool isPassiveRemoteContext() const;
   bool isRemoteControlShown() const;
   bool isForegroundHomeShown() const;
   bool remoteRadioReady() const;
@@ -206,6 +215,10 @@ class ActivityManager {
   std::optional<uint32_t> nextLoopWakeDelayMs(uint32_t now) const;
   ScreenshotInfo getScreenshotInfo() const;
   void prepareForSleep();
+  void syncBookOrbitBeforeSleep(const bookorbit::SyncCallbacks& callbacks);
+  bool showBookOrbitSleepPreview(SleepActivity& screen, const Epub& book);
+  void hideBookOrbitSleepPopup(SleepActivity& screen);
+  void cancelBookOrbitSleepPreview(SleepActivity& screen);
   void prepareForRestart();
 
   // If immediate is true, the update will be triggered immediately.
