@@ -534,15 +534,32 @@ void SleepActivity::onEnter() {
   Activity::onEnter();
   if (powerOff) {
     display.setInverted(false);
-    renderPowerOffScreen();
-    return;
+    for (const char* path : {"/poweroff.bmp", "/.crosspoint/poweroff.bmp"}) {
+      HalFile file;
+      if (Storage.openFileForRead("SLP", path, file)) {
+        Bitmap bitmap(file, true,
+                      renderer.grayscaleCapabilities(sleepGrayscaleMode(renderer)).supported() &&
+                          (display.getController() == HalDisplay::Controller::SSD1677 ||
+                           display.getController() == HalDisplay::Controller::SSD2677) &&
+                          SETTINGS.sleepScreenCoverFilter == CrossPointSettings::SLEEP_SCREEN_COVER_FILTER::NO_FILTER);
+        if (bitmap.parseHeaders() == BmpReaderError::Ok) {
+          LOG_DBG("SLP", "Loading power-off wallpaper: %s", path);
+          renderBitmapSleepScreen(bitmap);
+          file.close();
+          return;
+        }
+        file.close();
+      }
+    }
+  } else {
+    climateOverlay = sleepclimate::sampleIfEnabled();
   }
-  climateOverlay = sleepclimate::sampleIfEnabled();
 
   const bool renderQuickResume =
-      SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
-      (fromTimeout &&
-       SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT);
+      !powerOff &&
+      (SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
+       (fromTimeout &&
+        SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT));
 
   if (renderQuickResume) {
     // Quick Resume keeps the current frame as-is, so the driver's inversion
@@ -559,7 +576,7 @@ void SleepActivity::onEnter() {
   // night-mode reader render.
   display.setInverted(false);
 
-  if (SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::TRANSPARENT_CUSTOM) {
+  if (!powerOff && SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::TRANSPARENT_CUSTOM) {
     // Transparent mode retains the current framebuffer. Materialize any
     // output-level inversion first so the retained content keeps its visible
     // polarity after the display driver returns to normal.
@@ -575,18 +592,20 @@ void SleepActivity::onEnter() {
     return renderTransparentCustomSleepScreen();
   }
 
-  if (SETTINGS.sleepReadingGoal &&
+  if (!powerOff && SETTINGS.sleepReadingGoal &&
       (SETTINGS.sleepScreen == CrossPointSettings::CUSTOM || SETTINGS.sleepScreen == CrossPointSettings::COVER ||
        SETTINGS.sleepScreen == CrossPointSettings::COVER_CUSTOM))
     prepareGoalOverlay();
 
   // Show popup with reader orientation only when going to sleep from reader
-  if (APP_STATE.lastSleepFromReader) {
-    ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
-    GUI.drawPopup(renderer, tr(STR_ENTERING_SLEEP));
-    renderer.setOrientation(GfxRenderer::Orientation::Portrait);
-  } else {
-    GUI.drawPopup(renderer, tr(STR_ENTERING_SLEEP));
+  if (!powerOff) {
+    if (APP_STATE.lastSleepFromReader) {
+      ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
+      GUI.drawPopup(renderer, tr(STR_ENTERING_SLEEP));
+      renderer.setOrientation(GfxRenderer::Orientation::Portrait);
+    } else {
+      GUI.drawPopup(renderer, tr(STR_ENTERING_SLEEP));
+    }
   }
 
   switch (SETTINGS.sleepScreen) {
@@ -733,22 +752,6 @@ void SleepActivity::renderCustomSleepScreen() const {
 // firmware's only clean refresh in normal operation is the single-pass 0xD7
 // sequence, used once for the sleep image. It never runs the multi-flash GC
 // waveform (0xF7) that FULL_REFRESH selects (#2471's blinking complaint).
-void SleepActivity::renderPowerOffScreen() const {
-  const auto pageWidth = renderer.getScreenWidth();
-  const auto pageHeight = renderer.getScreenHeight();
-
-  renderer.clearScreen();
-  renderer.drawImage(Logo120, (pageWidth - 120) / 2, (pageHeight - 120) / 2, 120, 120);
-  renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 70, tr(STR_CROSSNEXT), true, EpdFontFamily::BOLD);
-  renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 95, tr(STR_POWER_OFF));
-
-  if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT) {
-    renderer.invertScreen();
-  }
-
-  renderer.displayBuffer(kSleepClean);
-}
-
 void SleepActivity::renderDefaultSleepScreen() const {
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
@@ -756,11 +759,12 @@ void SleepActivity::renderDefaultSleepScreen() const {
   renderer.clearScreen();
   renderer.drawImage(Logo120, (pageWidth - 120) / 2, (pageHeight - 120) / 2, 120, 120);
   renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 70, tr(STR_CROSSNEXT), true, EpdFontFamily::BOLD);
-  renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 95, tr(STR_SLEEPING));
+  renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 95, powerOff ? tr(STR_POWER_OFF) : tr(STR_SLEEPING));
   drawClimateOverlay();
 
-  // Make sleep screen dark unless light is selected in settings
-  if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT) {
+  // Power off keeps the crisp white background instead of an all-black inverted
+  // screen; regular sleep stays dark unless light is selected in settings.
+  if (!powerOff && SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT) {
     renderer.invertScreen();
   }
 

@@ -2347,17 +2347,23 @@ void InputManager::pollGt911(const unsigned long now) {
     return;
   }
 
-  // Home-key press/release edges (need a fresh frame). Short tap = primary
-  // "home" action, fires on release; the long hold above suppresses it.
-  const bool homeKeyDown = (status & 0x10) != 0;
-  if (homeKeyDown && !touchHomeKeyDown) {  // press edge
-    touchHomeKeyEvent = true;
-    touchHomeKeyDownAt = now;
-    touchHomeKeyLongFired = false;
-  } else if (!homeKeyDown && touchHomeKeyDown && !touchHomeKeyLongFired) {
-    touchHomeKeyTapEvent = true;  // release edge of a short press
+  // Home-key press/release edges (need a fresh frame). Only valid on boards
+  // with a capacitive home key; touch-only GT911 panels can leave bit 0x10
+  // floating or unused and must not emit phantom home-key activity that resets
+  // the auto-sleep idle timer.
+  if (BoardConfig::hasHomeKey()) {
+    const bool homeKeyDown = (status & 0x10) != 0;
+    if (homeKeyDown && !touchHomeKeyDown) {  // press edge
+      touchHomeKeyEvent = true;
+      touchHomeKeyDownAt = now;
+      touchHomeKeyLongFired = false;
+    } else if (!homeKeyDown && touchHomeKeyDown && !touchHomeKeyLongFired) {
+      touchHomeKeyTapEvent = true;  // release edge of a short press
+    }
+    touchHomeKeyDown = homeKeyDown;
+  } else {
+    touchHomeKeyDown = false;
   }
-  touchHomeKeyDown = homeKeyDown;
 
   const uint8_t count = status & 0x0F;
   if (count > 0) {

@@ -3,7 +3,9 @@
 
 #include <Arduino.h>
 #include <BleKeyboardHost.h>
+#include <BlePageTurner.h>
 #include <HalStorage.h>
+#include <WiFi.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -11,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "../../CrossPointSettings.h"
 #include "../../HapticFeedback.h"
 #include "../../MappedInputManager.h"
 #include "../Shelf.h"
@@ -56,7 +59,29 @@ struct MicroNotesActivity::Impl {
   bool wasBleScanning = false;
   bool wasBleConnected = false;
   bool fullRefresh = true;
-  uint32_t lastBleRenderMs = 0;
+  uint32_t lastBleRetryMs = 0;
+  std::string bleStatusMsg;
+
+  bool ensureBleReady() {
+    if (WiFi.getMode() != WIFI_MODE_NULL) {
+      WiFi.disconnect(true);
+      WiFi.mode(WIFI_OFF);
+    }
+    auto& ble = freeink::BleKeyboardHost::getInstance();
+    if (ble.isRunning()) {
+      bleReady = true;
+      return true;
+    }
+    if (ble.isStopping()) {
+      bleturner::stopNow(1200);
+    }
+    bleReady = ble.begin("StickyMicroNotes");
+    if (!bleReady) {
+      bleturner::stopNow(1200);
+      bleReady = ble.begin("StickyMicroNotes");
+    }
+    return bleReady;
+  }
 
   struct BleEntry {
     std::string label;
@@ -154,8 +179,7 @@ void MicroNotesActivity::onEnter() {
 
   impl_.reset(new Impl());
   impl_->loadSlot(0);
-  auto& ble = freeink::BleKeyboardHost::getInstance();
-  impl_->bleReady = ble.begin("StickyMicroNotes");
+  impl_->ensureBleReady();
   requestUpdate();
 }
 
@@ -165,6 +189,11 @@ void MicroNotesActivity::prepareForSleep() {
 
 void MicroNotesActivity::onExit() {
   prepareForSleep();
+  auto& ble = freeink::BleKeyboardHost::getInstance();
+  if (ble.isRunning()) {
+    if (ble.isScanning()) ble.stopScan();
+    if (!SETTINGS.ble.enabled) ble.end(300);
+  }
   impl_.reset();
   renderer.setOrientation(savedOrientation_);
   Activity::onExit();
@@ -191,8 +220,17 @@ void MicroNotesActivity::loop() {
   }
 
   auto& ble = freeink::BleKeyboardHost::getInstance();
+  if (!impl_->bleReady && millis() - impl_->lastBleRetryMs >= 400) {
+    impl_->lastBleRetryMs = millis();
+    if (impl_->ensureBleReady()) requestUpdate();
+  }
   if (impl_->bleReady) {
     ble.poll();
+    char errBuf[64] = {};
+    if (ble.takeConnectFailure(errBuf, sizeof(errBuf)) && errBuf[0]) {
+      impl_->bleStatusMsg = errBuf;
+      requestUpdate();
+    }
     const bool scanningNow = ble.isScanning();
     const bool connectedNow = ble.isConnected();
     if (scanningNow != impl_->wasBleScanning || connectedNow != impl_->wasBleConnected) {
@@ -249,8 +287,11 @@ void MicroNotesActivity::loop() {
   if (inRect(tx, ty, 190, 66, 98, 46)) {
     impl_->showBlePicker = !impl_->showBlePicker;
     impl_->fullRefresh = true;
-    if (impl_->showBlePicker && impl_->bleReady && !ble.isConnected() && !ble.isScanning()) {
-      ble.startScan(5000);
+    impl_->bleStatusMsg.clear();
+    if (impl_->showBlePicker && impl_->ensureBleReady() && !ble.isConnected() && !ble.isScanning()) {
+      ble.startScan(10000);
+    } else if (impl_->showBlePicker && !impl_->bleReady) {
+      impl_->bleStatusMsg = "BLE init failed. Try turning off Wi-Fi or retrying.";
     }
     haptic_feedback::touchAction();
     requestUpdate();
@@ -260,16 +301,27 @@ void MicroNotesActivity::loop() {
     const auto entries = impl_->collectBleEntries();
     for (size_t i = 0; i < entries.size(); ++i) {
       if (inRect(tx, ty, 28, 178 + static_cast<int>(i) * 52, kW - 56, 46)) {
-        if (impl_->bleReady) ble.connect(entries[i].addr.c_str());
-        impl_->showBlePicker = false;
-        impl_->fullRefresh = true;
+        if (impl_->ensureBleReady()) {
+          if (!ble.connect(entries[i].addr.c_str())) {
+            impl_->bleStatusMsg = "Connect start failed.";
+          } else {
+            impl_->bleStatusMsg.clear();
+            impl_->showBlePicker = false;
+            impl_->fullRefresh = true;
+          }
+        }
         haptic_feedback::touchAction();
         requestUpdate();
         return;
       }
     }
     if (inRect(tx, ty, 28, 452, 130, 44)) {
-      if (impl_->bleReady && !ble.isScanning()) ble.startScan(5000);
+      impl_->bleStatusMsg.clear();
+      if (impl_->ensureBleReady()) {
+        if (!ble.isScanning()) ble.startScan(10000);
+      } else {
+        impl_->bleStatusMsg = "BLE init failed. Try again.";
+      }
       haptic_feedback::touchAction();
       requestUpdate();
       return;
@@ -392,8 +444,10 @@ void MicroNotesActivity::render(RenderLock&&) {
 
     const auto entries = impl_->collectBleEntries();
     if (entries.empty()) {
-      renderer.drawText(toybox::kUiFontId, 28, 230,
-                        ble.isScanning() ? "Put keyboard in pairing mode..." : "No BLE devices found. Tap SCAN.", true);
+      const char* msg = !impl_->bleStatusMsg.empty()
+                            ? impl_->bleStatusMsg.c_str()
+                            : (ble.isScanning() ? "Put keyboard in pairing mode..." : "No BLE devices found. Tap SCAN.");
+      renderer.drawText(toybox::kUiFontId, 28, 230, msg, true);
     } else {
       for (size_t i = 0; i < entries.size(); ++i) {
         const int ry = 178 + static_cast<int>(i) * 52;

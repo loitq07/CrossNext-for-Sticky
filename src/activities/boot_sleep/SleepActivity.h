@@ -16,7 +16,6 @@ class SleepActivity final : public Activity {
   void onEnter() override;
 
  private:
-  void renderPowerOffScreen() const;
   // De-ghost the panel before painting a sleep image: HALF/FULL are both
   // single-shot absolute paints with no flush, so a mostly-black inverted sleep
   // image ghosts the prior high-contrast screen (a reader page) through. One

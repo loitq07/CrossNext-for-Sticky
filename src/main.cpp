@@ -1242,7 +1242,8 @@ void loop() {
   }
   scene.wifiOn = WiFi.getMode() != WIFI_MODE_NULL;
   if (scene.localKey) activityManager.cancelPendingRemoteTurns();
-  const bool remoteActed = bleturner::tick(scene);
+  const bool activityOwnsBle = std::strcmp(activityManager.currentActivityName(), "MicroNotes") == 0;
+  const bool remoteActed = activityOwnsBle ? false : bleturner::tick(scene);
 
   if (activityManager.requiresExclusiveStorageLoop()) {
     // USB Drive handed the raw SD card to the host. Do not run screenshots,
