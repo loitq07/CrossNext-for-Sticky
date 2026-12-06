@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Assim, espera menos ao sair de um livro ou de 
 STR_WORDS_STORAGE_ERROR: "Não foi possível aceder às palavras guardadas. Verifique se o cartão SD está inserido e permite escrita."
 STR_WORDS_RECORDS_SKIPPED: "Não foi possível ler alguns registos guardados. Foram ignorados, sem serem apagados."
 STR_WORDS_NOTICE_SAVE_ERROR: "Não foi possível guardar a sua escolha. Verifique o espaço livre e a permissão de escrita do cartão SD."
+
+STR_FOOTNOTE_TITLE: "Nota de rodapé"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Mostrar no livro"

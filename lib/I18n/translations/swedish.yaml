@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Du väntar alltså mindre när du lämnar en b
 STR_WORDS_STORAGE_ERROR: "Kan inte komma åt sparade ord. Kontrollera att SD-kortet är isatt och skrivbart."
 STR_WORDS_RECORDS_SKIPPED: "Vissa sparade poster kunde inte läsas. De hoppades över, inte raderades."
 STR_WORDS_NOTICE_SAVE_ERROR: "Ditt val kunde inte sparas. Kontrollera ledigt utrymme och skrivåtkomst på SD-kortet."
+
+STR_FOOTNOTE_TITLE: "Fotnot"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Visa i boken"

@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Du venter dermed mindre, når du forlader en b
 STR_WORDS_STORAGE_ERROR: "Kan ikke få adgang til gemte ord. Kontrollér, at SD-kortet er indsat og kan skrives til."
 STR_WORDS_RECORDS_SKIPPED: "Nogle gemte poster kunne ikke læses. De blev sprunget over, ikke slettet."
 STR_WORDS_NOTICE_SAVE_ERROR: "Dit valg kunne ikke gemmes. Kontrollér ledig plads på SD-kortet og skriveadgang."
+
+STR_FOOTNOTE_TITLE: "Fodnote"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Vis i bogen"

@@ -8486,3 +8486,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "本や他の画面を閉じた後、表紙の�
 STR_WORDS_STORAGE_ERROR: "保存した単語にアクセスできません。SD カードが挿入され、書き込み可能であることを確認してください。"
 STR_WORDS_RECORDS_SKIPPED: "一部の保存データを読み込めなかったため、スキップしました。削除はしていません。"
 STR_WORDS_NOTICE_SAVE_ERROR: "選択内容を保存できませんでした。SD カードの空き容量と書き込み権限を確認してください。"
+
+STR_FOOTNOTE_TITLE: "脚注"
+STR_FOOTNOTE_SHOW_IN_BOOK: "本文で表示"

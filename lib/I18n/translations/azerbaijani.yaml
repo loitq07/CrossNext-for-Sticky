@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Beləliklə, kitabdan və ya başqa bölmədə
 STR_WORDS_STORAGE_ERROR: "Saxlanmış sözlərə giriş mümkün olmadı. SD kartın taxıldığını və yazmağa açıq olduğunu yoxlayın."
 STR_WORDS_RECORDS_SKIPPED: "Bəzi saxlanmış qeydlər oxunmadı. Onlar silinmədən ötürüldü."
 STR_WORDS_NOTICE_SAVE_ERROR: "Seçiminizi yadda saxlamaq mümkün olmadı. SD kartdakı boş yeri və yazma imkanını yoxlayın."
+
+STR_FOOTNOTE_TITLE: "Qeyd"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Kitabda göstər"

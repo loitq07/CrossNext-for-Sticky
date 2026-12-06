@@ -8551,3 +8551,6 @@ STR_BOOKORBIT_BATCH_SKIPPED: "Omitidos"
 STR_BOOKORBIT_BATCH_FAILED: "Con error"
 STR_BOOKORBIT_NO_RECENT_EPUB: "No hay EPUB recientes"
 STR_BOOKORBIT_LOAD_PROGRESS_FAILED: "No se pudo cargar el progreso guardado"
+
+STR_FOOTNOTE_TITLE: "Nota al pie"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Ver en el libro"

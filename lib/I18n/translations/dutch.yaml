@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Zo wacht je minder wanneer je een boek of ande
 STR_WORDS_STORAGE_ERROR: "Geen toegang tot opgeslagen woorden. Controleer of de SD-kaart is geplaatst en beschrijfbaar is."
 STR_WORDS_RECORDS_SKIPPED: "Sommige opgeslagen items konden niet worden gelezen. Ze zijn overgeslagen, niet verwijderd."
 STR_WORDS_NOTICE_SAVE_ERROR: "Je keuze kon niet worden opgeslagen. Controleer de vrije ruimte en schrijftoegang van de SD-kaart."
+
+STR_FOOTNOTE_TITLE: "Voetnoot"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Toon in boek"

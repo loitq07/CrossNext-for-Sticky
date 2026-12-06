@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Dermed venter du mindre når du forlater en bo
 STR_WORDS_STORAGE_ERROR: "Får ikke tilgang til lagrede ord. Kontroller at SD-kortet er satt inn og kan skrives til."
 STR_WORDS_RECORDS_SKIPPED: "Noen lagrede oppføringer kunne ikke leses. De ble hoppet over, ikke slettet."
 STR_WORDS_NOTICE_SAVE_ERROR: "Valget ditt kunne ikke lagres. Kontroller ledig plass på SD-kortet og skrivetilgang."
+
+STR_FOOTNOTE_TITLE: "Fotnote"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Vis i boken"

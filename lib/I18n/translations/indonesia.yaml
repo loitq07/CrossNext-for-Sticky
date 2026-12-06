@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Jadi, saat keluar dari buku atau bagian lain, 
 STR_WORDS_STORAGE_ERROR: "Tidak dapat mengakses kata tersimpan. Pastikan kartu SD terpasang dan dapat ditulis."
 STR_WORDS_RECORDS_SKIPPED: "Beberapa catatan tersimpan tidak dapat dibaca. Catatan tersebut dilewati, bukan dihapus."
 STR_WORDS_NOTICE_SAVE_ERROR: "Pilihan Anda tidak dapat disimpan. Periksa ruang kosong dan akses tulis kartu SD."
+
+STR_FOOTNOTE_TITLE: "Catatan kaki"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Tampilkan di buku"

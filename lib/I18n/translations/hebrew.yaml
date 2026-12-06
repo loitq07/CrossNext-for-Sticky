@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "כך מחכים פחות ביציאה מספר
 STR_WORDS_STORAGE_ERROR: "לא ניתן לגשת למילים השמורות. יש לבדוק שכרטיס ה-SD מוכנס וניתן לכתיבה."
 STR_WORDS_RECORDS_SKIPPED: "לא ניתן היה לקרוא חלק מהרשומות השמורות. הן דולגו ולא נמחקו."
 STR_WORDS_NOTICE_SAVE_ERROR: "לא ניתן לשמור את הבחירה שלך. יש לבדוק מקום פנוי וגישה לכתיבה בכרטיס ה-SD."
+
+STR_FOOTNOTE_TITLE: "הערת שוליים"
+STR_FOOTNOTE_SHOW_IN_BOOK: "הצג בספר"

@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "هكذا يقلّ الانتظار عند مغ
 STR_WORDS_STORAGE_ERROR: "تعذر الوصول إلى الكلمات المحفوظة. تحقق من إدخال بطاقة الذاكرة وإمكانية الكتابة عليها."
 STR_WORDS_RECORDS_SKIPPED: "تعذرت قراءة بعض السجلات المحفوظة. تم تخطيها دون حذفها."
 STR_WORDS_NOTICE_SAVE_ERROR: "تعذر حفظ اختيارك. تحقق من المساحة المتاحة على بطاقة الذاكرة وإمكانية الكتابة عليها."
+
+STR_FOOTNOTE_TITLE: "حاشية"
+STR_FOOTNOTE_SHOW_IN_BOOK: "عرض في الكتاب"

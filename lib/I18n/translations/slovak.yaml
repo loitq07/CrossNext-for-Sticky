@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Po odchode z knihy alebo inej časti tak čak�
 STR_WORDS_STORAGE_ERROR: "Nie je možné pristupovať k uloženým slovám. Skontrolujte, či je SD karta vložená a umožňuje zápis."
 STR_WORDS_RECORDS_SKIPPED: "Niektoré uložené záznamy sa nepodarilo prečítať. Boli preskočené, nie vymazané."
 STR_WORDS_NOTICE_SAVE_ERROR: "Vašu voľbu sa nepodarilo uložiť. Skontrolujte voľné miesto na SD karte a prístup na zápis."
+
+STR_FOOTNOTE_TITLE: "Poznámka"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Zobraziť v knihe"

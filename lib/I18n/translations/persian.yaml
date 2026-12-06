@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "به این ترتیب، پس از خروج ا
 STR_WORDS_STORAGE_ERROR: "دسترسی به واژه‌های ذخیره‌شده ممکن نیست. بررسی کنید کارت حافظه وارد شده و قابل نوشتن باشد."
 STR_WORDS_RECORDS_SKIPPED: "برخی داده‌های ذخیره‌شده خوانده نشدند. از آن‌ها عبور شد، اما حذف نشدند."
 STR_WORDS_NOTICE_SAVE_ERROR: "انتخاب شما ذخیره نشد. فضای خالی کارت حافظه و امکان نوشتن روی آن را بررسی کنید."
+
+STR_FOOTNOTE_TITLE: "پاورقی"
+STR_FOOTNOTE_SHOW_IN_BOOK: "نمایش در کتاب"

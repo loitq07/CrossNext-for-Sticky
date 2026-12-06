@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "So wartest du beim Verlassen eines Buches oder
 STR_WORDS_STORAGE_ERROR: "Kein Zugriff auf gespeicherte Wörter. Prüfe, ob die SD-Karte eingesetzt und beschreibbar ist."
 STR_WORDS_RECORDS_SKIPPED: "Einige gespeicherte Einträge konnten nicht gelesen werden. Sie wurden übersprungen, nicht gelöscht."
 STR_WORDS_NOTICE_SAVE_ERROR: "Deine Auswahl konnte nicht gespeichert werden. Prüfe freien Speicherplatz und Schreibzugriff auf die SD-Karte."
+
+STR_FOOTNOTE_TITLE: "Fußnote"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Im Buch zeigen"

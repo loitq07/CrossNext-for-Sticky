@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "这样，退出书籍或其他功能时等待�
 STR_WORDS_STORAGE_ERROR: "无法访问已保存的单词。请确认 SD 卡已插入并且可以写入。"
 STR_WORDS_RECORDS_SKIPPED: "部分已保存的记录无法读取，已跳过，但未删除。"
 STR_WORDS_NOTICE_SAVE_ERROR: "无法保存你的选择。请检查 SD 卡的剩余空间和写入权限。"
+
+STR_FOOTNOTE_TITLE: "脚注"
+STR_FOOTNOTE_SHOW_IN_BOOK: "在书中查看"

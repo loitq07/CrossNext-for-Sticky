@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Astfel aștepți mai puțin când ieși dintr-
 STR_WORDS_STORAGE_ERROR: "Nu se pot accesa cuvintele salvate. Verifică dacă este introdus cardul SD și dacă permite scrierea."
 STR_WORDS_RECORDS_SKIPPED: "Unele înregistrări salvate nu au putut fi citite. Au fost omise, nu șterse."
 STR_WORDS_NOTICE_SAVE_ERROR: "Nu s-a putut salva alegerea. Verifică spațiul liber și permisiunea de scriere pe cardul SD."
+
+STR_FOOTNOTE_TITLE: "Notă de subsol"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Arată în carte"

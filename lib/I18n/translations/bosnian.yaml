@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Tako manje čekate pri izlasku iz knjige ili d
 STR_WORDS_STORAGE_ERROR: "Nije moguće pristupiti sačuvanim riječima. Provjerite je li SD kartica umetnuta i dozvoljava li upis."
 STR_WORDS_RECORDS_SKIPPED: "Neki sačuvani zapisi nisu mogli biti pročitani. Preskočeni su, nisu obrisani."
 STR_WORDS_NOTICE_SAVE_ERROR: "Nije moguće sačuvati vaš izbor. Provjerite slobodan prostor na SD kartici i dozvolu za upis."
+
+STR_FOOTNOTE_TITLE: "Fusnota"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Prikaži u knjizi"

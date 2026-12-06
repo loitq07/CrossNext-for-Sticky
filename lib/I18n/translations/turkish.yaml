@@ -8485,3 +8485,6 @@ STR_HOME_COVER_NOTICE_ADVANTAGE: "Böylece kitaptan veya başka bir bölümden �
 STR_WORDS_STORAGE_ERROR: "Kayıtlı sözcüklere erişilemiyor. SD kartın takılı ve yazılabilir olduğunu kontrol edin."
 STR_WORDS_RECORDS_SKIPPED: "Bazı kayıtlar okunamadı. Bu kayıtlar silinmeden atlandı."
 STR_WORDS_NOTICE_SAVE_ERROR: "Seçiminiz kaydedilemedi. SD kartın boş alanını ve yazma iznini kontrol edin."
+
+STR_FOOTNOTE_TITLE: "Dipnot"
+STR_FOOTNOTE_SHOW_IN_BOOK: "Kitapta göster"
