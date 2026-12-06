@@ -45,10 +45,13 @@ class SdCardFontSystem {
   /// Ensure the font family selected for sleep highlights is loaded.
   /// Resolves to NOTOSERIF_14_FONT_ID if empty or unavailable.
   int ensureHighlightLoaded(GfxRenderer& renderer);
-  // Caller holds RenderLock. Load one preparation face without changing or
-  // saving reader settings. pointSize is snapped to the installed family.
+  // Caller holds RenderLock. Load one face without changing reader settings.
+  // Book preparation requires the full bundled family to match reader caches.
   // Returns 0 on failure; ensureLoaded() restores the reader's selected face.
-  int loadForPreparation(GfxRenderer& renderer, const char* familyName, uint8_t& pointSize);
+  int loadTemporaryFont(GfxRenderer& renderer, const char* familyName, uint8_t& pointSize, bool requireBundledDefaults);
+  int loadForPreparation(GfxRenderer& renderer, const char* familyName, uint8_t& pointSize) {
+    return loadTemporaryFont(renderer, familyName, pointSize, true);
+  }
 
   /// Resolve an SD card font ID from family name + reader point size.
   /// Returns 0 if not found. Used by CrossPointSettings::getReaderFontId().

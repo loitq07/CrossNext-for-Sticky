@@ -128,6 +128,16 @@ void ReadingStatsActivity::back() {
   }
   if (details) {
     details = false;
+    if (detailReset) {
+      detailReset = false;
+      if (summaryReady)
+        loadPage(0);
+      else {
+        ready = false;
+        requestUpdate();
+      }
+      return;
+    }
     loading = Load::Ready;
     repository.close();
     ready = false;
@@ -208,8 +218,7 @@ void ReadingStatsActivity::loadAnnual(int year) {
   annualKnown = true;
   annualReady = false;
   if (source == readingstats::Source::Unified) {
-    loading = combined->project(annualStats, &annualKnown) ? Load::Ready : Load::Failed;
-    annualKnown &= combined->annualTimeKnown(annualStats);
+    loading = combined->projectAnnual(annualStats, annualKnown, annualFinishedKnown) ? Load::Ready : Load::Failed;
     annualReady = loading == Load::Ready;
   } else
     loading = beginScan() ? Load::Annual : Load::Failed;
@@ -300,7 +309,7 @@ void ReadingStatsActivity::scan() {
         requestUpdate();
         return;
       }
-      if (record.book.seconds < readingstats::kMinimumVisibleSeconds) continue;
+      if (!record.book.visibleInBookHistory()) continue;
       if (!cloudListedKnown) {
         if (record.book.completed)
           ++listedCloudFinished;
@@ -350,6 +359,7 @@ void ReadingStatsActivity::scan() {
         return;
       }
       if (loading == Load::Anchor || loading == Load::Summary) {
+        if (loading == Load::Summary) summary.completed = listedFinished;
         summaryReady = true;
         annualReady = true;
         finishedPage = -1;
@@ -371,9 +381,7 @@ void ReadingStatsActivity::scan() {
       return;
     }
     if (status != readingstats::ScanResult::Record) continue;
-    if (loading == Load::Summary &&
-        (record.firstCompletion || record.kind == readingstats::RecordKind::Reopen ||
-         (record.book.completed && record.book.seconds >= readingstats::kMinimumVisibleSeconds))) {
+    if (loading == Load::Summary && (record.book.completed || record.kind == readingstats::RecordKind::Reopen)) {
       if (!completionMemory) {
         const auto slots = readingstats::CompletionIndex::slotsFor(repository.recordCount());
         completionMemory = HalMemory::allocatePsram(slots * sizeof(readingstats::CompletionIndex::Entry));
@@ -383,7 +391,7 @@ void ReadingStatsActivity::scan() {
           LOG_ERR("STATS", "OOM: completion-event index");
       }
       const bool previouslyListed = completionIndex.completed(record.book.document);
-      if (!completionMemory || !completionIndex.apply(record, repository.recordOffset(), /*visibleOnly=*/true)) {
+      if (!completionMemory || !completionIndex.apply(record, repository.recordOffset(), /*latestSnapshot=*/true)) {
         LOG_ERR("STATS", "Completion-event index unavailable or full");
         repository.close();
         loading = Load::Failed;
@@ -395,7 +403,7 @@ void ReadingStatsActivity::scan() {
       if (!nowListed && previouslyListed && listedFinished) --listedFinished;
     }
     const bool currentCompletion =
-        loading == Load::Books && completionIndex.current(record, repository.recordOffset(), /*visibleOnly=*/true);
+        loading == Load::Books && completionIndex.current(record, repository.recordOffset(), /*latestSnapshot=*/true);
     switch (loading) {
       case Load::Anchor: {
         currentDay =
@@ -415,8 +423,7 @@ void ReadingStatsActivity::scan() {
         annualStats.add(record);
         recordedYears.add(record);
         if (clockKnown) dayStats.add(record);
-        if (record.book.seconds >= readingstats::kMinimumVisibleSeconds)
-          readingstats::addRecent(books, recentCount, record.book);
+        if (record.book.visibleInBookHistory()) readingstats::addRecent(books, recentCount, record.book);
         break;
       case Load::Day:
         dayStats.add(record);
@@ -432,8 +439,7 @@ void ReadingStatsActivity::scan() {
         break;
       case Load::Books:
         if (filter == readingstats::BookFilter::Recent) {
-          if (record.book.seconds >= readingstats::kMinimumVisibleSeconds)
-            readingstats::addRecent(books, recentCount, record.book);
+          if (record.book.visibleInBookHistory()) readingstats::addRecent(books, recentCount, record.book);
         } else if (currentCompletion && skipped++ >= page * pageSize) {
           finishedBooks[count++] = record.book;
           if (count == pageSize) {
@@ -486,6 +492,22 @@ void ReadingStatsActivity::action(fui::ActionId action, int value) {
       action != readingui::Tab)
     return;
   switch (action) {
+    case readingui::ResetBook: {
+      if (!details || source != readingstats::Source::Local || loading != Load::Ready ||
+          !readingstats::validDocument(detail.document))
+        return;
+      const char* options[] = {tr(STR_CANCEL), tr(STR_RESET)};
+      goalPopup.showMessage(
+          tr(STR_STATS_RESET_BOOK), tr(STR_STATS_RESET_BOOK_ASK), options, 2, 0,
+          [this](int selected) {
+            RenderLock lock(*this);
+            if (selected == 1) resetState = ResetState::Requested;
+            requestUpdate();
+          },
+          12);
+      requestUpdate();
+      return;
+    }
     case readingui::BookDays:
       if (details && loading == Load::Ready && readingstats::validDocument(detail.document)) loadBookDays();
       return;
@@ -710,13 +732,14 @@ void ReadingStatsActivity::action(fui::ActionId action, int value) {
         month = next;
         ready = false;
         requestUpdate();
-      } else if (tab == 3) {
+      } else if (tab == 3 && summaryReady) {
         const int pages = std::max(1, static_cast<int>((bookTotal() + pageSize - 1) / pageSize));
         const int next = std::clamp(page + value, 0, pages - 1);
         if (next != page) loadPage(next);
       }
       return;
     case readingui::OpenBook:
+      detailReset = false;
       detailPage = DetailPage::Summary;
       if (value < 0 || value >= (periodBooksVisible ? periodBooks.count : count)) return;
       if (periodBooksVisible) {
@@ -775,7 +798,55 @@ void ReadingStatsActivity::action(fui::ActionId action, int value) {
       return;
   }
 }
+void ReadingStatsActivity::resetSelectedBook() {
+  periodView.close();
+  daysView.close();
+  repository.close();
+  const bool saved = repository.resetBook(detail.document);
+  repository.close();
+  RenderLock lock(*this);
+  resetState = ResetState::Idle;
+  if (!saved) {
+    const char* options[] = {tr(STR_DONE)};
+    goalPopup.showMessage(tr(STR_STATS_RESET_BOOK), tr(STR_TOOLS_SAVE_FAILED), options, 1, 0,
+                          [this](int) { requestUpdate(); });
+    requestUpdate();
+    return;
+  }
+  record.book = detail;
+  detail = {};
+  readingstats::copyText(detail.document, sizeof(detail.document), record.book.document);
+  readingstats::copyText(detail.title, sizeof(detail.title), record.book.title);
+  readingstats::copyText(detail.author, sizeof(detail.author), record.book.author);
+  detailReset = true;
+  detailPage = DetailPage::Summary;
+  periodBooksVisible = periodFromPicker = false;
+  completionIndex.reset();
+  completionMemory.reset();
+  summary = {};
+  summary.anchorDay = currentDay;
+  readingstats::setPeriod(dayStats, readingstats::Period::Day, displayedDay, SETTINGS.weekStartsSunday);
+  readingstats::setPeriod(annualStats, readingstats::Period::Year, currentDay, SETTINGS.weekStartsSunday);
+  listedFinished = 0;
+  recordedYears = {};
+  recentCount = count = page = 0;
+  finishedPage = -1;
+  filter = readingstats::BookFilter::Recent;
+  tab = 3;
+  summaryReady = dayReady = annualReady = ready = false;
+  loading = beginScan(currentDay == 0) ? (currentDay ? Load::Summary : Load::Anchor) : Load::Failed;
+  requestUpdate();
+}
 void ReadingStatsActivity::loop() {
+  if (resetState == ResetState::Requested) {
+    {
+      RenderLock lock(*this);
+      resetState = ResetState::Working;
+    }
+    requestUpdateAndWait();
+    resetSelectedBook();
+    return;
+  }
   if (goalSaveFailed && !goalPopup.isActive()) {
     goalSaveFailed = false;
     const char* options[] = {tr(STR_DONE)};
@@ -785,7 +856,8 @@ void ReadingStatsActivity::loop() {
     return;
   }
   if (mappedInput.wasPressed(MappedInputManager::Button::NavNext) ||
-      mappedInput.wasPressed(MappedInputManager::Button::NavPrevious)) buttonFocus = true;
+      mappedInput.wasPressed(MappedInputManager::Button::NavPrevious))
+    buttonFocus = true;
   if (mappedInput.wasScreenTouchReleased() && buttonFocus.exchange(false)) requestUpdate();
   if (goalPopup.handleInput(mappedInput, [this] { requestUpdate(); })) return;
   if (!navigation.capture(mappedInput, millis())) LOG_ERR("STATS", "Navigation queue full");
@@ -849,6 +921,18 @@ void ReadingStatsActivity::loop() {
     }
   }
   if (navigated) return;
+  if (loading == Load::Anchor || loading == Load::Summary) {
+    scan();
+    if (loading == Load::Ready) {
+      const int next = queuedTab;
+      queuedTab = -1;
+      if (next >= 0 && next != tab)
+        action(readingui::Tab, next);
+      else if (tab == 3 && !details)
+        loadPage(0);
+    }
+    return;
+  }
   if (detailPage == DetailPage::Days &&
       bookDays.capacity != (renderer.getScreenWidth() > renderer.getScreenHeight() ? 2 : readingstats::kBooksPerPage)) {
     loadBookDays();
@@ -868,15 +952,6 @@ void ReadingStatsActivity::loop() {
         loadPage(first / pageSize);
       return;
     }
-  }
-  if (loading == Load::Anchor || loading == Load::Summary) {
-    scan();
-    if (loading == Load::Ready && queuedTab >= 0) {
-      const int next = queuedTab;
-      queuedTab = -1;
-      action(readingui::Tab, next);
-    }
-    return;
   }
   if (loading != Load::Ready && loading != Load::Failed) {
     scan();
@@ -1016,6 +1091,7 @@ void ReadingStatsActivity::render(RenderLock&&) {
   model.annualStats = &annualStats;
   model.statsScope = statsScope;
   model.annualKnown = annualKnown;
+  model.annualFinishedKnown = annualFinishedKnown;
   model.periodStats = tab == 0 ? &dayStats : &periodStats;
   model.period = period;
   model.filter = filter;
@@ -1033,7 +1109,10 @@ void ReadingStatsActivity::render(RenderLock&&) {
   model.periodBookTotal = periodView.count();
   model.periodBookNext = periodBooks.hasNext;
   model.bookDays = detailPage == DetailPage::Days ? &bookDays : nullptr;
-  model.detail = details && detail.seconds >= readingstats::kMinimumVisibleSeconds ? &detail : nullptr;
+  model.detail = details && (detailReset || detail.visibleInBookHistory()) ? &detail : nullptr;
+  model.canResetBook = details && detailPage == DetailPage::Summary && source == readingstats::Source::Local &&
+                       loading == Load::Ready && readingstats::validDocument(detail.document);
+  model.resetting = resetState == ResetState::Working;
   model.bookOnly = *initialBook;
   model.periodFromPicker = periodFromPicker;
   model.pickerVisible = pickerVisible;
@@ -1177,12 +1256,11 @@ void ReadingStatsActivity::loadCloud() {
     }
   }
   readingstats::setPeriod(annualStats, readingstats::Period::Year, currentDay, SETTINGS.weekStartsSunday);
-  if (!combined->project(annualStats, &annualKnown)) {
+  if (!combined->projectAnnual(annualStats, annualKnown, annualFinishedKnown)) {
     loading = Load::Failed;
     requestUpdate();
     return;
   }
-  annualKnown &= combined->annualTimeKnown(annualStats);
   annualReady = true;
   summaryReady = true;
   dayReady = true;

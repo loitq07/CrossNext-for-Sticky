@@ -505,7 +505,9 @@ void EpubReaderActivity::startClipSelection(const int initialX, const int initia
       return;
     }
     if (clipping.action == ClippingResult::Action::Lookup || clipping.action == ClippingResult::Action::Translate) {
-      auto page = section ? section->loadPage(section->currentPage) : nullptr;
+      auto page = section && currentSpineIndex == spineIndex && startPage < section->pageCount
+                      ? section->loadPage(startPage)
+                      : nullptr;
       if (!page) {
         LOG_ERR("CLIP", "Failed to load lookup page");
         requestUpdate();
@@ -536,7 +538,8 @@ void EpubReaderActivity::startClipSelection(const int initialX, const int initia
           bookDictionaries.selected(clipping.action == ClippingResult::Action::Translate,
                                     clipping.action == ClippingResult::Action::Translate
                                         ? SETTINGS.translationDictionaryName
-                                        : SETTINGS.dictionaryName));
+                                        : SETTINGS.dictionaryName),
+          freeink::ui::makeRect(clipping.lookupX, clipping.lookupY, clipping.lookupWidth, clipping.lookupHeight));
       if (!lookup) {
         LOG_ERR("CLIP", "OOM: dictionary lookup activity");
         requestUpdate();
@@ -1267,7 +1270,10 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
       }
       stats->openBook(KOReaderDocumentId::calculate(bookPath).c_str(), epub->getTitle().c_str(),
                       epub->getAuthor().c_str());
-      startActivityForResult(std::move(stats), [this](const ActivityResult&) { requestUpdate(); });
+      startActivityForResult(std::move(stats), [this](const ActivityResult&) {
+        completionStatusPending = true;
+        requestUpdate();
+      });
       break;
     }
     case EpubReaderMenuActivity::MenuAction::SELECT_CHAPTER: {

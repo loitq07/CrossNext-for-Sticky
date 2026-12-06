@@ -490,7 +490,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t flashcardAnswerSize = 0;
   uint8_t flashcardSmartSize = 1;
   uint8_t wordsQuestionSize = 1;
-  uint8_t wordsTextAlignment = 0, flashcardTextAlignment = 0;
+  uint8_t wordsTextAlignment = 0, flashcardTextAlignment = 0, quoteTextAlignment = 0;
+  uint8_t quoteTextFamily = 0, quoteTextPointSize = 14;
+  char quoteSdFontFamily[160] = {};
   uint8_t wordsAnswerSize = 0;
   uint8_t wordsSmartSize = 1;
   // Reader menu open gesture (SHOW_READER_MENU: off / center tap / bottom-edge

@@ -202,8 +202,23 @@ void ensureFonts(GfxRenderer& renderer) {
   renderer.insertFont(kSerifTileFontId, serifTileFamily);
   renderer.insertFont(kSerifSmallFontId, serifSmallFamily);
   renderer.insertFont(kSerifTitleFontId, serifTitleFamily);
+  renderer.setFallbackFont(kReadingFontId, kSystemFallbackFontId);
+  renderer.setFallbackFont(kReadingSmallFontId, kSystemFallbackFontId);
+  renderer.setFallbackFont(kSerifTileFontId, kSystemFallbackFontId);
+  renderer.setFallbackFont(kSerifSmallFontId, kSystemFallbackFontId);
+  renderer.setFallbackFont(kSerifTitleFontId, kSystemFallbackFontId);
   if (bindMenuFonts(renderer, style)) registeredStyle = style;
   registered = true;
+}
+
+int sansReadingFont(GfxRenderer& renderer, bool small) {
+  constexpr int regularSizeId = 0x70B0'0013, smallSizeId = 0x70B0'0014;
+  const int id = small ? smallSizeId : regularSizeId;
+  if (!renderer.textMetricsKey(id, "A", EpdFontFamily::REGULAR)) {
+    renderer.insertFont(id, small ? libraryFamily : proseFamily);
+    renderer.setFallbackFont(id, kSystemFallbackFontId);
+  }
+  return id;
 }
 
 }  // namespace toybox

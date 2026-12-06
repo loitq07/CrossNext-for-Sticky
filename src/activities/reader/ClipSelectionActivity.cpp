@@ -468,6 +468,11 @@ void ClipSelectionActivity::confirmSelection(const ClippingResult::Action action
   }
   result.startPageOffset = words[first].pageOffset;
   if ((action == ClippingResult::Action::Lookup || action == ClippingResult::Action::Translate)) {
+    const auto anchor = lookupRect(words[first]);
+    result.lookupX = anchor.x;
+    result.lookupY = anchor.y;
+    result.lookupWidth = anchor.width;
+    result.lookupHeight = anchor.height;
     const auto span = wordedges::trim(result.text.c_str());
     result.text.resize(span.end);
     result.text.erase(0, span.first);

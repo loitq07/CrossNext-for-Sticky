@@ -39,7 +39,8 @@ enum : freeink::ui::ActionId {
   PeriodBooksBack,
   BookDays,
   BookDaysPage,
-  BookDaysBack
+  BookDaysBack,
+  ResetBook
 };
 enum class StatsScope { Year, AllTime };
 struct Model {
@@ -47,6 +48,7 @@ struct Model {
   const readingstats::PeriodStats* annualStats = nullptr;
   StatsScope statsScope = StatsScope::Year;
   bool annualKnown = true;
+  bool annualFinishedKnown = false;
   const readingstats::PeriodStats* periodStats = nullptr;
   readingstats::Period period = readingstats::Period::Calendar;
   readingstats::BookFilter filter = readingstats::BookFilter::Finished;
@@ -61,6 +63,7 @@ struct Model {
   bool loading = false, failed = false, damaged = false;
   bool bookOnly = false;
   bool buttonFocus = false;
+  bool canResetBook = false, resetting = false;
   const readingstats::BookDayPage* bookDays = nullptr;
   bool periodBooks = false, periodBookNext = false;
   int periodBookFirst = 0, periodBookLast = 0, periodBookPage = 0, periodBookCount = 0;

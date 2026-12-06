@@ -70,6 +70,12 @@ constexpr UiFontSize kUiFontSizes[] = {
     {UI_12_FONT_ID, 12},
 };
 
+bool usesBundledReaderDefaults(const SdCardFontRegistry& registry, const char* familyName) {
+  if (std::strcmp(familyName, "Noto Serif") != 0 && std::strcmp(familyName, "NotoSerif") != 0) return false;
+  const auto* family = registry.findFamily(familyName);
+  return !family || !family->vector;
+}
+
 }  // namespace
 
 void SdCardFontSystem::loadReaderDefaults(GfxRenderer& renderer, uint8_t requestedSize) {
@@ -214,11 +220,13 @@ bool SdCardFontSystem::refreshRegistry(GfxRenderer& renderer) {
   return registryWasDirty;
 }
 
-int SdCardFontSystem::loadForPreparation(GfxRenderer& renderer, const char* familyName, uint8_t& pointSize) {
+int SdCardFontSystem::loadTemporaryFont(GfxRenderer& renderer, const char* familyName, uint8_t& pointSize,
+                                        bool requireBundledDefaults) {
   if (!familyName) return 0;
   const bool dirty = refreshRegistry(renderer);
-  if (!std::strcmp(familyName, "Noto Serif")) loadReaderDefaults(renderer, pointSize);
-  if (!readerDefaultsReady_ && std::strcmp(familyName, "Noto Serif") == 0) {
+  const bool useDefaults = requireBundledDefaults && usesBundledReaderDefaults(registry_, familyName);
+  if (useDefaults) loadReaderDefaults(renderer, pointSize);
+  if (useDefaults && !readerDefaultsReady_) {
     LOG_ERR("SDFS", "Bundled Noto Serif resources are incomplete");
     return 0;
   }
