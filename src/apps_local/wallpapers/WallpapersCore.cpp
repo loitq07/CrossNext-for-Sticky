@@ -1,5 +1,7 @@
 #include "WallpapersCore.h"
 
+#include <I18n.h>
+
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -33,31 +35,31 @@ namespace {
 // in a browser, not on a panel with no umlaut.
 struct Entry {
   const char* stem;
-  const char* full;
-  const char* brief;  // used when the cell is too narrow for `full`
+  StrId full;
+  StrId brief;  // used when the cell is too narrow for `full`
 };
 constexpr Entry kBuiltIns[] = {
-    {"bauhaus", "Bauhaus", "Bauhaus"},
-    {"bulge", "Bulge", "Bulge"},
-    {"celestial", "Celestial Chart", "Celestial"},
-    {"checker", "Checker", "Checker"},
-    {"cubes", "Cubes", "Cubes"},
-    {"dragonflies", "Dragonflies", "Dragonflies"},
-    {"durer-eden", "Duerer: Adam and Eve", "Adam and Eve"},
-    {"durer-horsemen", "Duerer: Four Horsemen", "Four Horsemen"},
-    {"halftone", "Halftone", "Halftone"},
-    {"hatch", "Hatch", "Hatch"},
-    {"herringbone", "Herringbone", "Herringbone"},
-    {"houndstooth", "Houndstooth", "Houndstooth"},
-    {"orb", "Orb", "Orb"},
-    {"ornament", "Ornament", "Ornament"},
-    {"penrose", "Penrose", "Penrose"},
-    {"rings", "Rings", "Rings"},
-    {"sunburst", "Sunburst", "Sunburst"},
-    {"topography", "Topography", "Topography"},
-    {"truchet", "Truchet", "Truchet"},
-    {"vortex", "Vortex", "Vortex"},
-    {"waves", "Waves", "Waves"},
+    {"bauhaus", StrId::STR_WP_BUILTIN_BAUHAUS, StrId::STR_WP_BUILTIN_BAUHAUS},
+    {"bulge", StrId::STR_WP_BUILTIN_BULGE, StrId::STR_WP_BUILTIN_BULGE},
+    {"celestial", StrId::STR_WP_BUILTIN_CELESTIAL, StrId::STR_WP_BUILTIN_CELESTIAL_BRIEF},
+    {"checker", StrId::STR_WP_BUILTIN_CHECKER, StrId::STR_WP_BUILTIN_CHECKER},
+    {"cubes", StrId::STR_WP_BUILTIN_CUBES, StrId::STR_WP_BUILTIN_CUBES},
+    {"dragonflies", StrId::STR_WP_BUILTIN_DRAGONFLIES, StrId::STR_WP_BUILTIN_DRAGONFLIES},
+    {"durer-eden", StrId::STR_WP_BUILTIN_DURER_EDEN, StrId::STR_WP_BUILTIN_DURER_EDEN_BRIEF},
+    {"durer-horsemen", StrId::STR_WP_BUILTIN_DURER_HORSEMEN, StrId::STR_WP_BUILTIN_DURER_HORSEMEN_BRIEF},
+    {"halftone", StrId::STR_WP_BUILTIN_HALFTONE, StrId::STR_WP_BUILTIN_HALFTONE},
+    {"hatch", StrId::STR_WP_BUILTIN_HATCH, StrId::STR_WP_BUILTIN_HATCH},
+    {"herringbone", StrId::STR_WP_BUILTIN_HERRINGBONE, StrId::STR_WP_BUILTIN_HERRINGBONE},
+    {"houndstooth", StrId::STR_WP_BUILTIN_HOUNDSTOOTH, StrId::STR_WP_BUILTIN_HOUNDSTOOTH},
+    {"orb", StrId::STR_WP_BUILTIN_ORB, StrId::STR_WP_BUILTIN_ORB},
+    {"ornament", StrId::STR_WP_BUILTIN_ORNAMENT, StrId::STR_WP_BUILTIN_ORNAMENT},
+    {"penrose", StrId::STR_WP_BUILTIN_PENROSE, StrId::STR_WP_BUILTIN_PENROSE},
+    {"rings", StrId::STR_WP_BUILTIN_RINGS, StrId::STR_WP_BUILTIN_RINGS},
+    {"sunburst", StrId::STR_WP_BUILTIN_SUNBURST, StrId::STR_WP_BUILTIN_SUNBURST},
+    {"topography", StrId::STR_WP_BUILTIN_TOPOGRAPHY, StrId::STR_WP_BUILTIN_TOPOGRAPHY},
+    {"truchet", StrId::STR_WP_BUILTIN_TRUCHET, StrId::STR_WP_BUILTIN_TRUCHET},
+    {"vortex", StrId::STR_WP_BUILTIN_VORTEX, StrId::STR_WP_BUILTIN_VORTEX},
+    {"waves", StrId::STR_WP_BUILTIN_WAVES, StrId::STR_WP_BUILTIN_WAVES},
 };
 }  // namespace
 
@@ -97,7 +99,7 @@ DisplayName displayName(std::string_view fileName) {
   if (dot != std::string_view::npos && dot > 0) stem = stem.substr(0, dot);
   for (const Entry& e : kBuiltIns) {
     if (stem.size() == std::strlen(e.stem) && stem.compare(e.stem) == 0) {
-      return DisplayName{e.full, e.brief};
+      return DisplayName{I18N.get(e.full), I18N.get(e.brief)};
     }
   }
   std::string own(stem);
@@ -106,6 +108,9 @@ DisplayName displayName(std::string_view fileName) {
 
 CellAction cellAction(const bool heldLong, const bool choosing, const int index, const int activeIndex,
                       const int chosenCount, const bool sleepBlocked, const bool shadowedSet) {
+  (void)activeIndex;
+  (void)sleepBlocked;
+  (void)shadowedSet;
   if (index < 0) return CellAction::None;
   // A hold or tap on a wallpaper opens its Sheet with Apply, Preview, and Delete.
   if (heldLong) return CellAction::Sheet;
@@ -118,12 +123,12 @@ CellAction cellAction(const bool heldLong, const bool choosing, const int index,
 std::string deleteConsequence(const bool builtIn, const bool isActive) {
   std::string out;
   if (builtIn) {
-    out += "A built-in wallpaper. Getting it back means downloading the whole set again, not just this one.";
+    out += tr(STR_WP_DEL_BUILTIN);
   } else {
-    out += "Your own wallpaper. The card holds the only copy, so this cannot be undone.";
+    out += tr(STR_WP_DEL_OWN);
   }
   if (isActive) {
-    out += " It stays on your sleep screen until you pick another.";
+    out += tr(STR_WP_DEL_ACTIVE_SUFFIX);
   }
   return out;
 }
@@ -166,11 +171,11 @@ const char* reachHint(const Reach reach) {
     case Reach::Always:
       return nullptr;
     case Reach::OutsideReaderOnly:
-      return "Book covers win inside a book.";
+      return tr(STR_WP_REACH_READER_ONLY);
     case Reach::BlockedByQuickResume:
-      return "Quick Resume on Timeout hides this.";
+      return tr(STR_WP_REACH_QUICK_RESUME);
     case Reach::BlockedByMode:
-      return "Sleep Screen is not set to Custom.";
+      return tr(STR_WP_REACH_NOT_CUSTOM);
   }
   return nullptr;
 }
@@ -243,23 +248,23 @@ namespace {
 const char* modeTakeoverNote(const uint8_t previousMode) {
   switch (previousMode) {
     case kSleepDark:
-      return "Was Dark, now Custom.";
+      return tr(STR_WP_WAS_DARK);
     case kSleepLight:
-      return "Was Light, now Custom.";
+      return tr(STR_WP_WAS_LIGHT);
     case kSleepCover:
-      return "Was Cover, now Custom.";
+      return tr(STR_WP_WAS_COVER);
     case kSleepBlank:
-      return "Was None, now Custom.";
+      return tr(STR_WP_WAS_NONE);
     case kSleepQuickResume:
-      return "Was Quick Resume, now Custom.";
+      return tr(STR_WP_WAS_QUICK_RESUME);
     case kSleepTransparentCustom:
-      return "Was Transparent, now Custom.";
+      return tr(STR_WP_WAS_TRANSPARENT);
     case kSleepNote:
-      return "Was Note, now Custom.";
+      return tr(STR_WP_WAS_NOTE);
     case kSleepReadingGoal:
-      return "Was Reading Goal, now Custom.";
+      return tr(STR_WP_WAS_READING_GOAL);
     case kSleepHighlights:
-      return "Was Highlights, now Custom.";
+      return tr(STR_WP_WAS_HIGHLIGHTS);
     default:
       return nullptr;
   }
@@ -280,7 +285,7 @@ StripLine stripLineAfterSelection(const SleepChoice& choice, const Reach reach) 
   // host-tests/wallpapers is what establishes that rather than this comment.
   if (choice.tookOverMode) {
     if (choice.clearedQuickResume) {
-      line.text = "Now Custom, Quick Resume off.";
+      line.text = tr(STR_WP_NOW_CUSTOM_QR_OFF);
       line.saysModeChanged = true;
       line.saysQuickResumeCleared = true;
       return line;
@@ -296,12 +301,12 @@ StripLine stripLineAfterSelection(const SleepChoice& choice, const Reach reach) 
       // draws the wallpaper (COVER_CUSTOM), the quick-resume flag came off, and
       // the caveat that a book cover still wins inside a book STILL APPLIES.
       // Both go in the line.
-      line.text = "Quick Resume off. Book covers win.";
+      line.text = tr(STR_WP_QR_OFF_COVER_WINS);
       line.saysQuickResumeCleared = true;
       line.saysCaveat = true;
       return line;
     }
-    line.text = "Quick Resume on Timeout turned off.";
+    line.text = tr(STR_WP_QR_TURNED_OFF);
     line.saysQuickResumeCleared = true;
     return line;
   }
@@ -349,7 +354,7 @@ ShuffleLine shuffleStripLine(const bool choosing, const int chosenCount, const b
   // Then the card's own contradiction. Said before any count, because the count
   // would be a lie while it holds: the files are there and none of them shows.
   if (shadowedSet) {
-    line.text = "One wallpaper is hiding a set.";
+    line.text = tr(STR_WP_SHADOWED_SET);
     line.saysShadow = true;
     return line;
   }
@@ -359,7 +364,7 @@ ShuffleLine shuffleStripLine(const bool choosing, const int chosenCount, const b
     // the header carries: a mode whose taps toggle is a mode whose taps must be
     // seen to un-toggle, or the first mistap reads as a set you cannot escape.
     if (chosenCount <= 0) {
-      line.text = "Tap wallpapers to build a set.";
+      line.text = tr(STR_WP_CHOOSE_TAP);
       return line;
     }
     // The count is HERE rather than in the band, and the render is why: the
@@ -368,11 +373,11 @@ ShuffleLine shuffleStripLine(const bool choosing, const int chosenCount, const b
     // room and the count has to be somewhere -- four tiles fit a page and the
     // library is six pages, so the marks alone cannot say how many are chosen.
     if (chosenCount == 1) {
-      line.text = "chosen. Pick another.";
+      line.text = tr(STR_WP_CHOSEN_ONE);
       line.wantsCount = true;
       return line;
     }
-    line.text = "chosen. Tap again to remove.";
+    line.text = tr(STR_WP_CHOSEN_MANY);
     line.wantsCount = true;
     return line;
   }
@@ -387,7 +392,7 @@ ShuffleLine shuffleStripLine(const bool choosing, const int chosenCount, const b
   // alternates. Calling that shuffling would be a promise the platform does not
   // keep.
   if (chosenCount >= 2) {
-    line.text = "take turns. Tap to change.";
+    line.text = tr(STR_WP_TAKE_TURNS);
     line.wantsCount = true;
     return line;
   }

@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <BatteryMonitor.h>
 #include <HalStorage.h>
+#include <I18n.h>
 
 #include <cstdio>
 #include <cstring>
@@ -136,7 +137,7 @@ void SdDebuggerActivity::loop() {
 
 void SdDebuggerActivity::render(RenderLock&&) {
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "SD & HW DEBUGGER", false);
+  pixelui::drawHeader(renderer, tr(STR_SDDBG_TITLE), false);
 
   auto card = [&](int y, int h, const char* title, const char* l1, const char* l2) {
     renderer.drawRoundedRect(20, y, kW - 40, h, 2, 10, true);
@@ -145,38 +146,43 @@ void SdDebuggerActivity::render(RenderLock&&) {
     if (l2 && l2[0]) renderer.drawText(toybox::kTileFontId, 36, y + 84, l2, true);
   };
 
-  char a[64], b[64];
-  std::snprintf(a, sizeof(a), "SD Status: %s", sdReady_ ? "MOUNTED & READY" : "NOT PRESENT");
+  char a[96], b[96];
+  std::snprintf(a, sizeof(a), tr(STR_SDDBG_SD_STATUS_FORMAT),
+                sdReady_ ? tr(STR_SDDBG_MOUNTED) : tr(STR_SDDBG_NOT_PRESENT));
   if (sdReady_) {
     const unsigned long freeMb = static_cast<unsigned long>(freeBytes_ / (1024ULL * 1024ULL));
-    std::snprintf(b, sizeof(b), "Free: %lu MB   |   Root entries: %d", freeMb, rootCount_);
+    std::snprintf(b, sizeof(b), tr(STR_SDDBG_FREE_ROOT_FORMAT), freeMb, rootCount_);
   } else {
-    std::snprintf(b, sizeof(b), "Insert FAT32 microSD card");
+    std::snprintf(b, sizeof(b), "%s", tr(STR_SDDBG_INSERT_SD));
   }
-  card(86, 122, "STORAGE VOLUME", a, b);
+  card(86, 122, tr(STR_SDDBG_STORAGE_TITLE), a, b);
 
   std::snprintf(a, sizeof(a), "/books: %d   |   /recipes: %d", bookCount_, recipeCount_);
-  std::snprintf(b, sizeof(b), rwOk_ ? "16KB R/W Verify: PASS (%lu ms W / %lu ms R)" : "16KB R/W Verify: N/A",
-                static_cast<unsigned long>(writeMs_), static_cast<unsigned long>(readMs_));
-  card(226, 122, "FILESYSTEM & I/O BENCH", a, b);
+  if (rwOk_) {
+    std::snprintf(b, sizeof(b), tr(STR_SDDBG_BENCH_PASS_FORMAT), static_cast<unsigned long>(writeMs_),
+                  static_cast<unsigned long>(readMs_));
+  } else {
+    std::snprintf(b, sizeof(b), "%s", tr(STR_SDDBG_BENCH_NA));
+  }
+  card(226, 122, tr(STR_SDDBG_BENCH_TITLE), a, b);
 
-  std::snprintf(a, sizeof(a), "Heap Free: %lu KB   MaxBlk: %lu KB",
+  std::snprintf(a, sizeof(a), tr(STR_SDDBG_HEAP_FORMAT),
                 static_cast<unsigned long>(ESP.getFreeHeap() / 1024U),
                 static_cast<unsigned long>(ESP.getMaxAllocHeap() / 1024U));
-  std::snprintf(b, sizeof(b), "PSRAM Free: %lu KB / %lu KB",
+  std::snprintf(b, sizeof(b), tr(STR_SDDBG_PSRAM_FORMAT),
                 static_cast<unsigned long>(ESP.getFreePsram() / 1024U),
                 static_cast<unsigned long>(ESP.getPsramSize() / 1024U));
-  card(366, 122, "MEMORY TELEMETRY", a, b);
+  card(366, 122, tr(STR_SDDBG_MEM_TITLE), a, b);
 
-  std::snprintf(a, sizeof(a), "Battery: %u%%  (%u mV) %s", static_cast<unsigned>(batPct_),
-                static_cast<unsigned>(batMv_), batCharging_ ? "[CHG]" : "");
+  std::snprintf(a, sizeof(a), tr(STR_SDDBG_BAT_FORMAT), static_cast<unsigned>(batPct_),
+                static_cast<unsigned>(batMv_), batCharging_ ? tr(STR_SDDBG_CHG_TAG) : "");
   std::snprintf(b, sizeof(b), "Flash: %lu MB   CPU: %lu MHz",
                 static_cast<unsigned long>(ESP.getFlashChipSize() / (1024U * 1024U)),
                 static_cast<unsigned long>(ESP.getCpuFreqMHz()));
-  card(506, 122, "POWER & CHIP", a, b);
+  card(506, 122, tr(STR_SDDBG_POWER_TITLE), a, b);
 
   renderer.fillRoundedRect(24, 690, kW - 48, 76, 12, Black);
-  const char* lbl = "RUN 16KB BENCHMARK & REFRESH";
+  const char* lbl = tr(STR_SDDBG_RUN_BENCH);
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
                            24 + (kW - 48 - renderer.getTextWidth(toybox::kButtonFontId, lbl)) / 2, 690, 76, lbl, false);
 

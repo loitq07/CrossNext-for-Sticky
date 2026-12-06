@@ -64,7 +64,7 @@ inline const char* label(Shortcut shortcut, bool lightOn = true, bool warmOn = t
     case Shortcut::Tilt:
       return tr(STR_TILT_PAGE_TURN);
     case Shortcut::Screenshot:
-      return I18N.getLanguage() == Language::EN ? "Screenshot" : tr(STR_SCREENSHOT_BUTTON);
+      return tr(STR_QUICK_SCREENSHOT);
     case Shortcut::Files:
       return tr(STR_BROWSE_FILES);
     case Shortcut::Library:
@@ -86,7 +86,7 @@ inline const char* label(Shortcut shortcut, bool lightOn = true, bool warmOn = t
     case Shortcut::UsbDrive:
       return tr(STR_USB_DRIVE);
     case Shortcut::AppStore:
-      return I18N.getLanguage() == Language::VI ? "Cửa hàng ứng dụng" : "App Store";
+      return tr(STR_APPSTORE_TITLE);
     case Shortcut::AppShortcut0:
     case Shortcut::AppShortcut1:
     case Shortcut::AppShortcut2:

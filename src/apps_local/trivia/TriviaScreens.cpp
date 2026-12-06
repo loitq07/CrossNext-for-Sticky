@@ -1,5 +1,6 @@
 #include "TriviaScreens.h"
 
+#include <I18n.h>
 #include <cstdio>
 
 #include "../ui/ToyboxFormat.h"
@@ -105,7 +106,7 @@ void drawDifficulty(toybox::Screen& screen, const int16_t x, const int16_t y, co
   // is the universal shape for progress, so the meter has to name itself.
   const fui::Rect box{static_cast<int16_t>(x + trivia::kDifficulties * (kPip + kGap) + 6), static_cast<int16_t>(y - 5),
                       220, static_cast<int16_t>(kPip + 10)};
-  drawLabel(screen, box, "DIFFICULTY", toybox::kSmallFont, fui::TextAlign::Left, toybox::kButtonCut);
+  drawLabel(screen, box, tr(STR_TRIVIA_DIFFICULTY), toybox::kSmallFont, fui::TextAlign::Left, toybox::kButtonCut);
 }
 
 int16_t footerTop(const toybox::Screen& screen) {
@@ -222,7 +223,7 @@ void drawActionPair(toybox::Screen& screen, const char* primary, const fui::Acti
 // as a left-ragged column, and as the whole panel with no header at all). This
 // one won on looking like the fork; see docs/apps/trivia.md.
 void questionCard(toybox::Screen& screen, const QuestionModel& model) {
-  chrome(screen, "TRIVIA", model.answer != nullptr ? "ANSWER" : "QUESTION");
+  chrome(screen, "TRIVIA", model.answer != nullptr ? tr(STR_TRIVIA_ANSWER) : tr(STR_TRIVIA_QUESTION));
   const fui::Rect body = screen.body();
 
   drawDifficulty(screen, static_cast<int16_t>(body.x + kMargin), static_cast<int16_t>(body.y + 20), model.difficulty);
@@ -238,16 +239,10 @@ void questionCard(toybox::Screen& screen, const QuestionModel& model) {
     hairline(screen, static_cast<int16_t>(footerTop(screen) - 96));
     drawLabel(screen, fui::Rect{body.x, static_cast<int16_t>(footerTop(screen) - 84), body.width, 64}, model.answer,
               toybox::kDisplayFont, fui::TextAlign::Center, toybox::kLargeCut);
-    // FLAG is only offered once the answer is showing: you cannot judge a
-    // question bad until you have seen what it claims the answer is.
-    // END in both states, and in the same place as solo's. Quizmaster had no
-    // exit at all: a stranger read questions aloud to a room and the only way
-    // out was the HOME key, which drops out of the app. On a handheld with a
-    // physical Back button, pressing it and getting nothing is the worst
-    // available outcome -- and this app is touch-only, so Back gets nothing.
-    drawActionTrio(screen, "NEXT", ActionNext, "HIDE", ActionFlag, "END", ActionQuit);
+    drawActionTrio(screen, tr(STR_UI_NEXT_1992D5), ActionNext, tr(STR_TRIVIA_HIDE), ActionFlag, tr(STR_TRIVIA_END),
+                   ActionQuit);
   } else {
-    drawActionPair(screen, "REVEAL", ActionReveal, "END", ActionQuit);
+    drawActionPair(screen, tr(STR_TRIVIA_REVEAL), ActionReveal, tr(STR_TRIVIA_END), ActionQuit);
   }
 }
 
@@ -293,23 +288,18 @@ void questionCount(char* out, const size_t n, const uint32_t count, const uint32
     return;
   }
   if (seen == 0) {
-    // "1 QUESTIONS ON THE CARD" was on the panel until now, and the
-    // one-question seed pack used for screenshots is exactly the case that
-    // exposes it.
-    std::snprintf(out, n, count == 1 ? "%u QUESTION ON THE CARD" : "%u QUESTIONS ON THE CARD",
+    std::snprintf(out, n, count == 1 ? tr(STR_TRIVIA_Q_ON_CARD_ONE_FMT) : tr(STR_TRIVIA_Q_ON_CARD_MANY_FMT),
                   static_cast<unsigned>(count));
     return;
   }
-  std::snprintf(out, n, "%u OF %u SEEN", static_cast<unsigned>(seen), static_cast<unsigned>(count));
+  std::snprintf(out, n, tr(STR_TRIVIA_SEEN_OF_FMT), static_cast<unsigned>(seen), static_cast<unsigned>(count));
 }
 
 void difficultyLine(char* out, const size_t n, const int difficulty) {
   if (difficulty == 0) {
-    std::snprintf(out, n, "%s", "Any difficulty");
+    std::snprintf(out, n, "%s", tr(STR_TRIVIA_ANY_DIFF));
   } else {
-    // Derived: "of 5" as a literal would rot the day kDifficulties changes and
-    // would still compile.
-    std::snprintf(out, n, "Level %d of %d", difficulty, trivia::kDifficulties);
+    std::snprintf(out, n, tr(STR_TRIVIA_LEVEL_OF_FMT), difficulty, trivia::kDifficulties);
   }
 }
 
@@ -337,16 +327,12 @@ void modeCard(toybox::Screen& screen, const fui::Rect& box, const char* title, c
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   chrome(screen, "TRIVIA", nullptr);
   const fui::Rect body = screen.body();
-  char diff[28];
+  char diff[48];
   difficultyLine(diff, sizeof(diff), model.difficulty);
 
   const int16_t left = static_cast<int16_t>(body.x + kMargin);
   const int16_t wide = static_cast<int16_t>(body.width - kMargin * 2);
 
-  // The cards take the room between the header and the two rows, which sit
-  // just above the footer rule. Derived from the panel rather than fixed, so
-  // the layout does not need re-tuning if the chrome changes height or a third
-  // row ever arrives.
   const int16_t top = static_cast<int16_t>(body.y + 24);
   const int16_t rowH = 62;
   const int16_t rowGap = 12;
@@ -354,99 +340,65 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   const int16_t rowsY = static_cast<int16_t>(footerTop(screen) - rowsH - 18);
   const int16_t cardH = static_cast<int16_t>((rowsY - top - 16 - 20) / 2);
 
-  modeCard(screen, fui::Rect{left, top, wide, cardH}, "QUIZMASTER", "Read it out, argue, reveal", ActionMenuRow, 0,
-           true);
-  modeCard(screen, fui::Rect{left, static_cast<int16_t>(top + cardH + 16), wide, cardH}, "SOLO", "Four options, scored",
-           ActionMenuRow, 1, false);
+  modeCard(screen, fui::Rect{left, top, wide, cardH}, tr(STR_TRIVIA_QUIZMASTER), tr(STR_TRIVIA_QUIZMASTER_SUB),
+           ActionMenuRow, 0, true);
+  modeCard(screen, fui::Rect{left, static_cast<int16_t>(top + cardH + 16), wide, cardH}, tr(STR_TRIVIA_SOLO),
+           tr(STR_TRIVIA_SOLO_SUB), ActionMenuRow, 1, false);
 
-  // DIFFICULTY stays on the front door, and the value stays beside it. It is a
-  // per-session mood -- easy tonight, hard tomorrow -- changed about as often
-  // as the mode is, so it costs no taps and it is readable without opening
-  // anything. The app's persistent preference lives one row below, behind a
-  // door; see SettingRow in TriviaScreens.h for why the two are not the same
-  // kind of thing.
   const fui::Rect diffBox{left, rowsY, wide, rowH};
   screen.target().stroke(diffBox, fui::Paint::solid(fui::Color::Black), 1);
-  drawLabel(screen, fui::Rect{static_cast<int16_t>(left + 16), diffBox.y, 200, rowH}, "DIFFICULTY", toybox::kSmallFont,
-            fui::TextAlign::Left, toybox::kButtonCut);
+  drawLabel(screen, fui::Rect{static_cast<int16_t>(left + 16), diffBox.y, 200, rowH}, tr(STR_TRIVIA_DIFFICULTY),
+            toybox::kSmallFont, fui::TextAlign::Left, toybox::kButtonCut);
   drawLabel(screen, fui::Rect{left, diffBox.y, static_cast<int16_t>(wide - 16), rowH}, diff, toybox::kSmallFont,
             fui::TextAlign::Right, toybox::kButtonCut);
   screen.frame().hit(diffBox, ActionMenuRow, static_cast<int16_t>(MenuRow::Difficulty));
 
-  // The door to the app's own settings. No value on the right: this row is a
-  // door, not a setting, and a value column beside SETTINGS would read as one
-  // thing the tap changes rather than a screen of several. Chess's start menu
-  // does exactly this.
   const fui::Rect settingsBox{left, static_cast<int16_t>(rowsY + rowH + rowGap), wide, rowH};
   screen.target().stroke(settingsBox, fui::Paint::solid(fui::Color::Black), 1);
-  drawLabel(screen, fui::Rect{static_cast<int16_t>(left + 16), settingsBox.y, 240, rowH}, "SETTINGS",
+  drawLabel(screen, fui::Rect{static_cast<int16_t>(left + 16), settingsBox.y, 240, rowH}, tr(STR_TRIVIA_SETTINGS),
             toybox::kSmallFont, fui::TextAlign::Left, toybox::kButtonCut);
   screen.frame().hit(settingsBox, ActionMenuRow, static_cast<int16_t>(MenuRow::Settings));
 
   if (model.packCount > 0) {
-    char count[48];
+    char count[64];
     questionCount(count, sizeof(count), model.packCount, model.seenCount);
     drawLabel(screen, fui::Rect{body.x, static_cast<int16_t>(footerTop(screen) + 20), body.width, 40}, count,
               toybox::kSmallFont, fui::TextAlign::Center, toybox::kButtonCut);
   }
 }
 
-// TRIVIA's own settings. One screen, two rows, and it writes nothing: the
-// activity owns both values and this is a picture of them.
-//
-// A list rather than the hand-drawn boxes the front door uses. Screen::list()
-// substitutes the theme into every row (height, gap, side padding, minimum
-// touch size) where a stack of stroked rects only does layout, and it is the
-// shape chess, forehead and toybattle already settled on -- including the value
-// column, where a boolean is the word ON or OFF rather than fui::ListItem's
-// `toggle` switch. The switch is not unused in this fork (OpdsFilterActivity
-// draws one); it is the wrong pick HERE, because at arm's length on e-ink a
-// knob's position is a guess and a word is not, and every settings row this
-// screen sits beside in chess and toybattle spells it out.
 void buildSettings(toybox::Screen& screen, const SettingsModel& model) {
-  chrome(screen, "SETTINGS", nullptr);
-  // The list needs a content rect; Trivia's own chrome() leaves the raw body
-  // because every other screen here draws straight to the target.
+  chrome(screen, tr(STR_TRIVIA_SETTINGS), nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
-  // Anchored to the bottom margin BEFORE the rows take the rest, so the list
-  // can never grow into it.
   fui::ButtonProps back;
-  back.label = "BACK TO MENU";
+  back.label = tr(STR_INSIDER_BACK_MENU);
   back.action = ActionCloseSettings;
   back.borderEdges = fui::EdgesNone;
   screen.button(back, screen.takeBottom(toybox::kPillHeight));
 
   char hiddenValue[24] = {};
-  char hiddenSub[64] = {};
+  char hiddenSub[96] = {};
 
   fui::ListItem rows[static_cast<int>(SettingRow::Count)] = {};
-  rows[static_cast<int>(SettingRow::UsCentric)].label = "US QUESTIONS";
-  rows[static_cast<int>(SettingRow::UsCentric)].value = model.usCentric ? "ON" : "OFF";
-  // Says what OFF costs you, not just what the row is. The pack ships
-  // international by default and a player who never turns this on never learns
-  // the marked questions were held back at all.
-  rows[static_cast<int>(SettingRow::UsCentric)].subtitle = "OFF HIDES CLUES ONLY A US PLAYER WOULD KNOW";
+  rows[static_cast<int>(SettingRow::UsCentric)].label = tr(STR_TRIVIA_US_QUESTIONS);
+  rows[static_cast<int>(SettingRow::UsCentric)].value = model.usCentric ? tr(STR_TRIVIA_ON) : tr(STR_TRIVIA_OFF);
+  rows[static_cast<int>(SettingRow::UsCentric)].subtitle = tr(STR_TRIVIA_US_SUB);
 
-  rows[static_cast<int>(SettingRow::Sync)].label = "SYNC";
+  rows[static_cast<int>(SettingRow::Sync)].label = tr(STR_INSTA_SYNC);
   rows[static_cast<int>(SettingRow::Sync)].value = "";
-  // Says what the card holds rather than only offering the button, so the row
-  // can be read without pressing it. A sync that only spins is the thing card
-  // #253 calls "honest and useless".
   rows[static_cast<int>(SettingRow::Sync)].subtitle = model.packLine;
 
-  rows[static_cast<int>(SettingRow::Hidden)].label = "HIDDEN QUESTIONS";
+  rows[static_cast<int>(SettingRow::Hidden)].label = tr(STR_TRIVIA_HIDDEN_QUESTIONS);
   std::snprintf(hiddenValue, sizeof(hiddenValue), "%u", static_cast<unsigned>(model.hidden));
   rows[static_cast<int>(SettingRow::Hidden)].value = hiddenValue;
-  // A total and a way back. HIDE was permanent and silent before this: a
-  // mis-tap could not be undone and nothing anywhere said how many had gone.
   if (model.hidden == 0) {
-    std::snprintf(hiddenSub, sizeof(hiddenSub), "NOTHING IS HIDDEN ON THIS CARD");
+    std::snprintf(hiddenSub, sizeof(hiddenSub), "%s", tr(STR_TRIVIA_NONE_HIDDEN));
   } else if (model.pending > 0) {
-    std::snprintf(hiddenSub, sizeof(hiddenSub), "TAP TO SHOW THEM ALL AGAIN. %u NOT YET SENT",
+    std::snprintf(hiddenSub, sizeof(hiddenSub), tr(STR_TRIVIA_SHOW_AGAIN_PENDING_FMT),
                   static_cast<unsigned>(model.pending));
   } else {
-    std::snprintf(hiddenSub, sizeof(hiddenSub), "TAP TO SHOW THEM ALL AGAIN");
+    std::snprintf(hiddenSub, sizeof(hiddenSub), "%s", tr(STR_TRIVIA_SHOW_AGAIN));
   }
   rows[static_cast<int>(SettingRow::Hidden)].subtitle = hiddenSub;
 
@@ -479,11 +431,11 @@ void buildSettings(toybox::Screen& screen, const SettingsModel& model) {
 // filed. That ordering is the design: one tap reports, and the reason is an
 // optional second. A player who walks away here has still reported the question.
 void buildReasons(toybox::Screen& screen, const ReasonModel& model) {
-  chrome(screen, "WHY?", nullptr);
+  chrome(screen, tr(STR_TRIVIA_WHY_Q), nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
   fui::ButtonProps back;
-  back.label = "NO REASON";
+  back.label = tr(STR_TRIVIA_NO_REASON);
   back.action = ActionCloseReason;
   back.borderEdges = fui::EdgesNone;
   screen.button(back, screen.takeBottom(toybox::kPillHeight));
@@ -603,19 +555,10 @@ void buildChoice(toybox::Screen& screen, const ChoiceModel& model) {
   // A cold tester could escape only with the HOME key, which also meant there
   // was no way to finish deliberately and see a score. One omission, not two.
   if (model.chosen >= 0) {
-    // The SAME trio quizmaster draws, in the same places. Solo had no way to
-    // report a question at all, which is the mode where "the options give it
-    // away" and "wrong answer" are the two faults a player can actually see.
-    //
-    // This does move NEXT's centre in solo, which is the cost: the footer goes
-    // from a pair to a trio the first time a player meets it after updating.
-    // Taken deliberately, because the alternative is two different footers for
-    // the same three choices, and because HIDE announces itself and is now
-    // undoable from the notice it raises. END, the destructive one, does not
-    // move: drawAsideAction derives its x the same way for pair and trio.
-    drawActionTrio(screen, "NEXT", ActionNext, "HIDE", ActionFlag, "END", ActionQuit);
+    drawActionTrio(screen, tr(STR_UI_NEXT_1992D5), ActionNext, tr(STR_TRIVIA_HIDE), ActionFlag, tr(STR_TRIVIA_END),
+                   ActionQuit);
   } else {
-    drawAsideAction(screen, "END", ActionQuit);
+    drawAsideAction(screen, tr(STR_TRIVIA_END), ActionQuit);
   }
 }
 

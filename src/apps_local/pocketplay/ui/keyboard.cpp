@@ -1,5 +1,6 @@
 #include "keyboard.h"
 
+#include <I18n.h>
 #include <cstdio>
 #include <cstring>
 
@@ -177,7 +178,7 @@ Event onTap(int x, int y) {
 
 void draw(uint8_t* frame) {
   drawRectOutline(frame, MARGIN, BACK_TOP, BACK_WIDTH, BACK_HEIGHT, BORDER);
-  drawTextInBox(frame, Font::Size20, MARGIN, BACK_TOP, BACK_WIDTH, BACK_HEIGHT, "BACK");
+  drawTextInBox(frame, Font::Size20, MARGIN, BACK_TOP, BACK_WIDTH, BACK_HEIGHT, tr(STR_UI_BACK_587EAC));
 
   const int titleLeft = MARGIN + BACK_WIDTH + MARGIN;
   char title[sizeof(titleText)];

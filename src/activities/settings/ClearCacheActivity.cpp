@@ -111,8 +111,8 @@ void ClearCacheActivity::clearCache() {
   CssParser::invalidateValidationMemo();
   LOG_DBG("CLEAR_CACHE", "Clearing cache...");
 
-  // Open .crosspoint directory
-  auto root = Storage.open("/.crosspoint");
+  // Open physical /.crosspoint directory to clean shared epub_*/xtc_* caches.
+  auto root = Storage.openUnmapped("/.crosspoint");
   if (!root || !root.isDirectory()) {
     LOG_DBG("CLEAR_CACHE", "Failed to open cache directory");
     if (root) root.close();

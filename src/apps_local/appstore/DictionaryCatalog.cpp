@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <WiFi.h>
 #include <mbedtls/sha256.h>
@@ -186,16 +187,19 @@ bool DictionaryCatalog::loadFromCache() {
   return true;
 }
 
-bool DictionaryCatalog::fetchAndSave(const bool isVi, std::string* errorMsg) {
+bool DictionaryCatalog::fetchAndSave(const bool isViFallback, std::string* errorMsg) {
+  auto pick = [isViFallback](StrId id, const char* viText) -> const char* {
+    return isViFallback ? viText : I18N.get(id);
+  };
   if (WiFi.status() != WL_CONNECTED) {
-    if (errorMsg) *errorMsg = isVi ? "Chưa kết nối Wi-Fi." : "Wi-Fi is not connected.";
+    if (errorMsg) *errorMsg = pick(StrId::STR_DICT_ERR_NO_WIFI, "Chưa kết nối Wi-Fi.");
     return false;
   }
   if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP ||
       ESP.getMaxAllocHeap() < HttpDownloader::MIN_TLS_MAX_ALLOC) {
     if (errorMsg) {
-      *errorMsg = isVi ? "Thiết bị thiếu RAM để tải danh sách. Vui lòng thử lại."
-                       : "Device RAM is low for a secure transfer. Please retry.";
+      *errorMsg = pick(StrId::STR_APPSTORE_LOW_MEMORY_TLS,
+                       "Thiết bị thiếu RAM để tải danh sách. Vui lòng thử lại.");
     }
     return false;
   }
@@ -206,8 +210,8 @@ bool DictionaryCatalog::fetchAndSave(const bool isVi, std::string* errorMsg) {
   if (err != HttpDownloader::OK) {
     Storage.remove(kTmpPath);
     if (errorMsg) {
-      *errorMsg = isVi ? "Không tải được danh sách từ điển. Kiểm tra Wi-Fi rồi thử lại."
-                       : "Could not load dictionary catalog. Check Wi-Fi and retry.";
+      *errorMsg = pick(StrId::STR_DICT_ERR_LOAD_FAILED,
+                       "Không tải được danh sách từ điển. Kiểm tra Wi-Fi rồi thử lại.");
     }
     return false;
   }
@@ -218,7 +222,7 @@ bool DictionaryCatalog::fetchAndSave(const bool isVi, std::string* errorMsg) {
   if (!parseManifestFile(kTmpPath, parsedBase, parsedLangs, parsedEntries)) {
     Storage.remove(kTmpPath);
     if (errorMsg) {
-      *errorMsg = isVi ? "Danh sách từ điển không hợp lệ." : "Invalid dictionary catalog format.";
+      *errorMsg = pick(StrId::STR_DICT_ERR_INVALID_FORMAT, "Danh sách từ điển không hợp lệ.");
     }
     return false;
   }

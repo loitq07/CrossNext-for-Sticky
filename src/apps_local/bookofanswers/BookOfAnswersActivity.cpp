@@ -7,6 +7,7 @@
 
 #include <Arduino.h>
 #include <HalTiltSensor.h>
+#include <I18n.h>
 #include <esp_random.h>
 
 #include <cstdio>
@@ -182,34 +183,39 @@ void BookOfAnswersActivity::loop() {
 
 void BookOfAnswersActivity::render(RenderLock&&) {
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "BOOK OF ANSWERS", false);
+  pixelui::drawHeader(renderer, tr(STR_BOOK_ANSWERS_TITLE), false);
 
   if (state_.page == BookOfAnswersPage::Home) {
     const bool msgMode = (state_.mode == BookOfAnswersMode::Message);
     renderer.drawRoundedRect(36, 128, 198, 58, msgMode ? 3 : 1, 10, true);
     renderer.drawRoundedRect(246, 128, 198, 58, !msgMode ? 3 : 1, 10, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 36 + (198 - renderer.getTextWidth(toybox::kButtonFontId, "MESSAGE")) / 2,
-                             128, 58, "MESSAGE", true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 246 + (198 - renderer.getTextWidth(toybox::kButtonFontId, "CRYSTAL")) / 2,
-                             128, 58, "CRYSTAL", true);
+    const char* msgLbl = tr(STR_BOOK_ANSWERS_MESSAGE);
+    const char* cryLbl = tr(STR_BOOK_ANSWERS_CRYSTAL);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             36 + (198 - renderer.getTextWidth(toybox::kButtonFontId, msgLbl)) / 2, 128, 58, msgLbl,
+                             true);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             246 + (198 - renderer.getTextWidth(toybox::kButtonFontId, cryLbl)) / 2, 128, 58, cryLbl,
+                             true);
 
     // Ornate card frame
     renderer.drawRoundedRect(36, 220, 408, 310, 2, 16, true);
     renderer.drawRoundedRect(46, 230, 388, 290, 1, 12, true);
-    const char* l1 = "Hold a question in mind.";
-    const char* l2 = msgMode ? "Open the Book for an answer." : "Ask the Crystal: Yes or No.";
+    const char* l1 = tr(STR_BOOK_ANSWERS_HOLD_Q);
+    const char* l2 = msgMode ? tr(STR_BOOK_ANSWERS_OPEN_BOOK) : tr(STR_BOOK_ANSWERS_ASK_CRYSTAL);
     renderer.drawText(toybox::kSerifTitleFontId, (kW - renderer.getTextWidth(toybox::kSerifTitleFontId, l1)) / 2, 325, l1, true);
     renderer.drawText(toybox::kUiFontId, (kW - renderer.getTextWidth(toybox::kUiFontId, l2)) / 2, 378, l2, true);
-    const char* hint = "Tap button below or tilt Sticky";
+    const char* hint = tr(STR_BOOK_ANSWERS_HINT);
     renderer.drawText(toybox::kTileFontId, (kW - renderer.getTextWidth(toybox::kTileFontId, hint)) / 2, 430, hint, true);
 
     renderer.fillRoundedRect(36, 560, 408, 86, 12, Black);
-    const char* cta = "REVEAL ANSWER";
+    const char* cta = tr(STR_BOOK_ANSWERS_REVEAL);
     toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, (kW - renderer.getTextWidth(toybox::kDisplayFontId, cta)) / 2,
                              560, 86, cta, false);
   } else if (state_.page == BookOfAnswersPage::Thinking || state_.page == BookOfAnswersPage::Revealing) {
     renderer.drawRoundedRect(36, 220, 408, 310, 2, 16, true);
-    const char* txt = (state_.page == BookOfAnswersPage::Thinking) ? "Listening..." : "Turning page...";
+    const char* txt = (state_.page == BookOfAnswersPage::Thinking) ? tr(STR_BOOK_ANSWERS_LISTENING)
+                                                                   : tr(STR_BOOK_ANSWERS_TURNING);
     renderer.drawText(toybox::kSerifTitleFontId, (kW - renderer.getTextWidth(toybox::kSerifTitleFontId, txt)) / 2, 355, txt, true);
   } else {
     renderer.drawRoundedRect(28, 120, kW - 56, 480, 3, 18, true);
@@ -234,7 +240,7 @@ void BookOfAnswersActivity::render(RenderLock&&) {
     }
 
     renderer.drawRoundedRect(36, 650, 408, 82, 2, 12, true);
-    const char* again = "ASK ANOTHER QUESTION";
+    const char* again = tr(STR_BOOK_ANSWERS_AGAIN);
     toybox::drawCapsCentered(renderer, toybox::kButtonFontId, (kW - renderer.getTextWidth(toybox::kButtonFontId, again)) / 2,
                              650, 82, again, true);
   }

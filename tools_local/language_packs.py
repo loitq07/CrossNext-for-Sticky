@@ -21,7 +21,7 @@ MAGIC = b"CPLANG01"
 HEADER = struct.Struct("<8sHHIII24s64s")
 ENTRY = struct.Struct("<QII")
 MAX_TEXT = 1024 * 1024
-MAX_ENTRIES = 8192
+MAX_ENTRIES = 16384
 MAX_STRING_BYTES = 8192
 MAX_FORMAT_FIELD = 128
 
@@ -256,7 +256,7 @@ Install the matching firmware supplied with this bundle before using these resou
 The complete narrative packs can exceed the older 512/640 KiB text limits and need
 firmware with the 1024 KiB limit. Older firmware rejects them and falls back to English.
 Packs add text only: glyphs, shaping, keyboards and dictionaries are separate resources.
-Limits: 1024 KiB text per pack, 8192 bytes per string, 8192 entries, 1024 installed packs listed.
+Limits: 1024 KiB text per pack, 8192 bytes per string, 16384 entries, 1024 installed packs listed.
 To return to a built-in language, choose English or Español and confirm the restart.
 Translations inherit the repository's license; preserve attribution when sharing changes.
 """

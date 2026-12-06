@@ -1,6 +1,7 @@
 #include "ConnectionsActivity.h"
 
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Memory.h>
 #include <WiFi.h>
 #include <esp_wifi.h>
@@ -323,13 +324,13 @@ void ConnectionsActivity::handleSubmit() {
   const connections::Guess guess = game.submit();
   switch (guess) {
     case connections::Guess::OneAway:
-      toast = "ONE AWAY";
+      toast = tr(STR_CONN_ONE_AWAY);
       break;
     case connections::Guess::Wrong:
-      toast = "NOT A GROUP";
+      toast = tr(STR_CONN_NOT_A_GROUP);
       break;
     case connections::Guess::AlreadyGuessed:
-      toast = "ALREADY GUESSED";
+      toast = tr(STR_CONN_ALREADY_GUESSED);
       requestUpdate();
       return;
     case connections::Guess::Solved:
@@ -429,7 +430,7 @@ void ConnectionsActivity::beginImport() {
   view = View::Importing;
   importStep = ImportStep::Connecting;
   importedCount = 0;
-  importDetail = "JOINING WI-FI";
+  importDetail = tr(STR_CONN_JOINING_WIFI);
   requestUpdate();
 
   // Past this point the radio is on, and onExit owes a teardown.
@@ -442,10 +443,10 @@ void ConnectionsActivity::beginImport() {
                          [this](const ActivityResult& result) {
                            if (result.isCancelled) {
                              importStep = ImportStep::Failed;
-                             importDetail = "NO WI-FI";
+                             importDetail = tr(STR_CONN_NO_WIFI);
                            } else {
                              importStep = ImportStep::Ready;
-                             importDetail = "DOWNLOADING";
+                             importDetail = tr(STR_XKCD_DOWNLOADING);
                            }
                            requestUpdate();
                          });
@@ -461,7 +462,7 @@ void ConnectionsActivity::runImport() {
   if (!Storage.openFileForWrite("CONN", kIndexTmp, gOutIndex) ||
       !Storage.openFileForWrite("CONN", kDataTmp, gOutData) || !gWriter.begin(writeTo, &gOutIndex, &gOutData)) {
     importStep = ImportStep::Failed;
-    importDetail = "CANNOT WRITE TO CARD";
+    importDetail = tr(STR_CONN_CANNOT_WRITE);
     requestUpdate();
     return;
   }
@@ -508,7 +509,8 @@ void ConnectionsActivity::runImport() {
     Storage.remove(kIndexTmp);
     Storage.remove(kDataTmp);
     importStep = ImportStep::Failed;
-    importDetail = !fetched ? "DOWNLOAD FAILED" : (gWriteFailed ? "CARD FULL" : "BAD DATA");
+    importDetail =
+        !fetched ? tr(STR_CONN_DL_FAILED) : (gWriteFailed ? tr(STR_CONN_CARD_FULL) : tr(STR_CONN_BAD_DATA));
     requestUpdate();
     return;
   }
@@ -519,7 +521,7 @@ void ConnectionsActivity::runImport() {
   const bool swapped = Storage.rename(kIndexTmp, kIndexPath) && Storage.rename(kDataTmp, kDataPath);
   importedCount = accepted;
   importStep = swapped ? ImportStep::Done : ImportStep::Failed;
-  importDetail = swapped ? "TAP TO PLAY" : "COULD NOT REPLACE PACK";
+  importDetail = swapped ? tr(STR_CONN_TAP_TO_PLAY) : tr(STR_CONN_REPLACE_FAIL);
   openPack();
   requestUpdate();
 }
@@ -600,7 +602,7 @@ void ConnectionsActivity::loop() {
   // indistinguishable from a crash if the screen still says "JOINING WI-FI".
   if (view == View::Importing && importStep == ImportStep::Ready) {
     importStep = ImportStep::Downloading;
-    importDetail = "DOWNLOADING";
+    importDetail = tr(STR_XKCD_DOWNLOADING);
     // AndWait, not requestUpdate(): the plain call only NOTIFIES the render
     // task and returns, so the paint would race the socket read on the pass
     // after this one. This blocks until the frame is on the panel, which is
@@ -759,7 +761,7 @@ void ConnectionsActivity::render(RenderLock&&) {
   interactionsReady = true;
   toybox::reportOverflow(interactions, "Connections", &renderer);
 
-  const auto labels = mappedInput.mapLabels("Back", "", "", "");
+  const auto labels = mappedInput.mapLabels(tr(STR_QUEST_BACK), "", "", "");
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();
 }

@@ -45,6 +45,8 @@
 #include "apps_local/bookorbit/BookOrbitSettingsActivity.h"
 #include "apps_local/bookprep/BookPreparationActivity.h"
 #include "apps_local/home/HomeMenuSettingsActivity.h"
+#include "apps_local/profiles/ProfileManageActivity.h"
+#include "apps_local/profiles/ProfileManager.h"
 #include "apps_local/reading/ReadingStatsSyncActivity.h"
 #include "apps_local/tools/FontManagementActivity.h"
 #include "apps_local/tools/PresentationSettingsActivity.h"
@@ -95,7 +97,9 @@ int settingsGroup(const SettingInfo& s, int category) {
     if (s.valuePtr == &CrossPointSettings::vibration || s.valuePtr == &CrossPointSettings::hapticIntensity || s.valuePtr == &CrossPointSettings::keySound || s.valuePtr == &CrossPointSettings::buzzerVolume) return 2;
     return 0;
   }
-  if (s.action == SettingAction::HomeMenu || s.action == SettingAction::Language) return 0;
+  if (s.action == SettingAction::HomeMenu || s.action == SettingAction::Language ||
+      s.action == SettingAction::Profiles)
+    return 0;
   if (s.valuePtr == &CrossPointSettings::sleepTimeoutMinutes) return 1;
   if (s.valuePtr == &CrossPointSettings::showHiddenFiles || s.valuePtr == &CrossPointSettings::libraryUseMetadata ||
       s.valuePtr == &CrossPointSettings::removeReadBooksFromRecents ||
@@ -328,6 +332,7 @@ void SettingsActivity::rebuildSettingsLists() {
   // looking for a CrossPoint setting never scrolls past one of ours to reach
   // it. host-tests/settingsorder/ holds the line. See LOCAL_SCOPE.md.
   for (const auto& setting : forkSystemSettings) systemSettings.push_back(setting);
+  systemSettings.push_back(SettingInfo::Action(StrId::STR_PROFILES, SettingAction::Profiles));
   systemSettings.insert(systemSettings.begin(), SettingInfo::Action(StrId::STR_HOME_MENU, SettingAction::HomeMenu));
   readerSettings.insert(readerSettings.begin(),
                         SettingInfo::Action(StrId::STR_READING_FORMATS, SettingAction::ReadingFormats));
@@ -476,6 +481,7 @@ void SettingsActivity::rebuildRowItems() {
       item.icon = s.action == SettingAction::Bluetooth                     ? fui::bitmapFromIcon(bluetoothIcon)
                   : s.action == SettingAction::Network                     ? settingsart::Wifi
                   : s.action == SettingAction::HomeMenu                    ? settingsart::Home
+                  : s.action == SettingAction::Profiles                    ? settingsicons::Lock
                   : s.action == SettingAction::Language                    ? settingsart::Globe
                   : s.action == SettingAction::ClockSettings               ? settingsart::Clock
                   : s.valuePtr == &CrossPointSettings::sleepTimeoutMinutes ? settingsart::Moon
@@ -1007,6 +1013,14 @@ void SettingsActivity::toggleCurrentSetting() {
           LOG_ERR("SETTINGS", "OOM: presentation settings");
         break;
       }
+      case SettingAction::Profiles: {
+        auto next = makeUniqueNoThrow<ProfileManageActivity>(renderer, mappedInput);
+        if (next)
+          startActivityForResult(std::move(next), resultHandler);
+        else
+          LOG_ERR("SETTINGS", "OOM: profiles");
+        break;
+      }
       case SettingAction::None:
         // Do nothing
         break;
@@ -1073,6 +1087,8 @@ std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
     return summary;
   }
   if (setting.action == SettingAction::HomeButton) return tr(STR_CONFIGURE);
+  if (setting.action == SettingAction::Profiles)
+    return profiles::displayName(profiles::Manager::getInstance().activeProfile());
   if (setting.action == SettingAction::Language) return I18N.getLanguageName();
   if (setting.type == SettingType::ENUM && setting.valuePtr != nullptr) {
     // Guard like the valueGetter branch below: a corrupt/migrated settings

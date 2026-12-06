@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 #include <Utf8.h>
@@ -255,7 +256,7 @@ void HackerNewsActivity::loop() {
         // straight back to the list would say nothing about why) but it now
         // carries the control every notice carries, and the same sentence the
         // list's own failure uses. Two screens, one fact, one promise.
-        showNotice(hn::kUnreachableHeadline, hn::kUnreachableMessage, false);
+        showNotice(tr(STR_HN_UNREACHABLE), tr(STR_HN_UNREACHABLE_MSG), false);
       }
     }
     requestUpdate();
@@ -343,7 +344,7 @@ void HackerNewsActivity::loop() {
         openSavedArticle(event.value);
       } else {
         selected_ = event.value;
-        ensureConnected(Pending::Article, "OPENING");
+        ensureConnected(Pending::Article, tr(STR_HN_OPENING));
       }
       break;
     case hnui::ActionPagePrev:
@@ -356,14 +357,14 @@ void HackerNewsActivity::loop() {
       // One action, and the model decides which way it points. Two would let
       // the label and the effect disagree.
       if (readingComments_) {
-        if (articleAvailable_) ensureConnected(Pending::Article, "OPENING");
+        if (articleAvailable_) ensureConnected(Pending::Article, tr(STR_HN_OPENING));
       } else {
-        ensureConnected(Pending::Comments, "FETCHING THE THREAD");
+        ensureConnected(Pending::Comments, tr(STR_HN_FETCHING_THREAD));
       }
       break;
     case hnui::ActionNotice:
       // The unreadable notice's button, and the way onward to the comments.
-      ensureConnected(Pending::Comments, "FETCHING THE THREAD");
+      ensureConnected(Pending::Comments, tr(STR_HN_FETCHING_THREAD));
       break;
     case hnui::ActionNoticeBack:
       // Every other notice's button. The SAME function Back lands through, not
@@ -408,7 +409,7 @@ void HackerNewsActivity::loop() {
       // Cleared first so a second failure repaints the same error rather than a
       // stale one.
       frontPageFailed_ = false;
-      ensureConnected(Pending::FrontPage, "FETCHING THE FRONT PAGE");
+      ensureConnected(Pending::FrontPage, tr(STR_HN_FETCHING_FRONT));
       break;
     default:
       break;
@@ -507,10 +508,7 @@ bool HackerNewsActivity::fetchArticle() {
   // become an article however it is fetched, so it is not fetched: the reader
   // gets the answer at once instead of waiting to be told no.
   if (!hn::urlCanBeArticle(story->url)) {
-    showNotice("NOT READABLE HERE",
-               "That link is a PDF, a video, or a page that only a browser can open. There is no article text to bring "
-               "back. The conversation is still here, and you can keep that for later.",
-               true);
+    showNotice(tr(STR_HN_NOT_READABLE), tr(STR_HN_NOT_READABLE_LINK), true);
     return true;
   }
 
@@ -539,10 +537,7 @@ bool HackerNewsActivity::fetchArticle() {
   // sentence. Only counting the prose separates them from a real post.
   if (!hn::readsAsProse(extracted.body)) {
     LOG_INF("HN", "gate rejected %s (%d prose chars)", story->url.c_str(), hn::proseChars(extracted.body));
-    showNotice("NOT READABLE HERE",
-               "That page came back with no article in it. Whatever is there needs a browser to see. The conversation "
-               "is still here, and you can keep that for later.",
-               true);
+    showNotice(tr(STR_HN_NOT_READABLE), tr(STR_HN_NOT_READABLE_EMPTY), true);
     return true;
   }
 
@@ -614,10 +609,10 @@ bool HackerNewsActivity::fetchComments() {
   }
 
   if (comments.empty()) {
-    document_ = story->url.empty() ? "No comments yet.\n" : "No comments on this one yet.\n";
+    document_ = story->url.empty() ? tr(STR_HN_NO_COMMENTS) : tr(STR_HN_NO_COMMENTS_HERE);
   } else if (scanner.truncated()) {
-    char note[80];
-    std::snprintf(note, sizeof(note), "\nShowing the first %d of %d comments.\n", static_cast<int>(comments.size()),
+    char note[96];
+    std::snprintf(note, sizeof(note), tr(STR_HN_SHOWING_COMMENTS_FMT), static_cast<int>(comments.size()),
                   scanner.totalSeen());
     document_ += note;
   }
@@ -697,7 +692,7 @@ void HackerNewsActivity::openSavedArticle(const int index) {
   if (index < 0 || index >= static_cast<int>(saved.size())) return;
   const hn::SavedArticle& article = saved[static_cast<size_t>(index)];
   if (!library_.readArticle(article, document_)) {
-    showNotice("NOT THERE", "That article is in the list but its text is missing from the card.", false);
+    showNotice(tr(STR_HN_NOT_THERE), tr(STR_HN_TEXT_MISSING), false);
     requestUpdate();
     return;
   }
@@ -890,22 +885,24 @@ void HackerNewsActivity::render(RenderLock&&) {
       model.selected = saved ? -1 : selected_;
       model.topIndex = topIndex_;
       model.showingSaved = saved;
-      if (saved) model.title = "SAVED";
+      if (saved) model.title = tr(STR_HN_SAVED);
       if (listItems_.empty()) {
         // Both shelves, from one place. An empty front page is now the ordinary
         // opening screen -- the radio is down until something asks for it -- so
         // it needs a sentence and a way onward exactly as the shelf does.
-        //
-        // MEASURE ANY WORDING HERE IN THE FACE THE CALL SITE RESOLVES TO, not
-        // the one its name suggests: theme().smallText -> kUiFont ->
-        // FONT_SLOT_BODY, which under readingFaces() is kReadingFontId,
-        // notoserif_14 and not a UI face. A message that measured a comfortable
-        // 345px in ubuntu_10 -- a face this screen never uses -- is 511.8px
-        // here and shipped cut as "Tap the mark on an article to ke".
         const hn::EmptyState empty = hn::emptyState(view_, frontPageFailed_);
-        model.emptyHeadline = empty.headline;
-        model.emptyMessage = empty.message;
-        model.emptyActionLabel = empty.actionLabel;
+        if (view_ == hn::ListView::Saved) {
+          model.emptyHeadline = tr(STR_HN_NOTHING_SAVED);
+          model.emptyMessage = tr(STR_HN_TAP_SAVE);
+        } else if (frontPageFailed_) {
+          model.emptyHeadline = tr(STR_HN_UNREACHABLE);
+          model.emptyMessage = tr(STR_HN_UNREACHABLE_MSG);
+          model.emptyActionLabel = tr(STR_UI_TRY_AGAIN_B2CA91);
+        } else {
+          model.emptyHeadline = tr(STR_HN_NOT_LOADED);
+          model.emptyMessage = tr(STR_HN_NEEDS_CONN);
+          model.emptyActionLabel = tr(STR_HN_LOAD);
+        }
         if (empty.actionLabel != nullptr) model.emptyAction = hnui::ActionLoadFrontPage;
       }
       hnui::buildList(screen, model);
@@ -965,7 +962,7 @@ void HackerNewsActivity::render(RenderLock&&) {
       model.saved = model.canSave && library_.contains(readerUrl_);
       // A save the card just refused, drawn as a toast over the page instead of
       // a full-screen notice that would have lost the reader's place (card #40).
-      model.saveNotice = saveFailedNotice_ ? "Not saved: the card is full." : nullptr;
+      model.saveNotice = saveFailedNotice_ ? tr(STR_HN_SAVE_FULL) : nullptr;
       // The count the panel was drawn from; see the twin in
       // InstapaperActivity.cpp. No reading position goes anywhere from here,
       // but the page label and the forward control were both computed from
@@ -1002,7 +999,9 @@ void HackerNewsActivity::render(RenderLock&&) {
   interactionsReady_ = true;
   toybox::reportOverflow(interactions_, what, &renderer);
 
-  const auto labels = mappedInput.mapLabels("Back", phase_ == Phase::List ? "Open" : "", "Up", "Down");
+  const auto labels =
+      mappedInput.mapLabels(tr(STR_QUEST_BACK), phase_ == Phase::List ? tr(STR_OPEN) : "", tr(STR_DIR_UP),
+                            tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();
 }

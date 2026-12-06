@@ -1,6 +1,7 @@
 #include "HackerNewsScreens.h"
 
 #include <FreeInkUIIcon.h>
+#include <I18n.h>
 
 #include "../ui/ToyboxIcons.h"
 #include "../ui/ToyboxText.h"
@@ -39,7 +40,7 @@ constexpr int kFooterHeight = toybox::kPillHeight;
 // What the band's save chip says, in ONE place. The reader has to know it too,
 // because the chip's width comes out of the room its headline is fitted to, and
 // a second copy of "SAVED" is a second copy that can be edited alone.
-const char* saveChipLabel(const bool saved) { return saved ? "SAVED" : "SAVE"; }
+const char* saveChipLabel(const bool saved) { return saved ? tr(STR_HN_SAVED) : tr(STR_HN_SAVE); }
 
 void chrome(toybox::Screen& screen, const char* title, const char* rightLabel,
             const fui::TextStyle* titleText = nullptr, const bool showSave = false, const bool saved = false) {
@@ -154,8 +155,8 @@ void buildList(toybox::Screen& screen, const ListModel& model) {
       button.state = here ? fui::StateSelected : fui::StateNormal;
       screen.button(button, fui::makeRect(x, y, half, kFooterHeight));
     };
-    segment("FRONT PAGE", ActionShowFrontPage, strip.x, !model.showingSaved);
-    segment("SAVED", ActionShowSaved, static_cast<int16_t>(strip.x + half + toybox::kGutter), model.showingSaved);
+    segment(tr(STR_HN_FRONT_PAGE), ActionShowFrontPage, strip.x, !model.showingSaved);
+    segment(tr(STR_HN_SAVED), ActionShowSaved, static_cast<int16_t>(strip.x + half + toybox::kGutter), model.showingSaved);
   }
 
   if (model.count <= 0) {
@@ -234,7 +235,7 @@ void buildList(toybox::Screen& screen, const ListModel& model) {
                                             static_cast<int16_t>(kFooterHeight)));
       }
     } else {
-      screen.centeredText("NOTHING TO READ", screen.theme().bodyText);
+      screen.centeredText(tr(STR_HN_NOTHING_TO_READ), screen.theme().bodyText);
     }
     return;
   }
@@ -317,7 +318,7 @@ uint32_t buildReader(toybox::Screen& screen, const ReaderModel& model, ReaderBod
 
   const int16_t left = toybox::kMargin;
   footerButton("<", ActionPagePrev, left, arrow, model.canPagePrev);
-  footerButton(model.showingComments ? "ARTICLE" : "COMMENTS", ActionSwapView,
+  footerButton(model.showingComments ? tr(STR_HN_ARTICLE) : tr(STR_HN_COMMENTS), ActionSwapView,
                static_cast<int16_t>(left + arrow + toybox::kGutter), middle, model.swapAvailable);
   footerButton(">", ActionPageNext, static_cast<int16_t>(left + arrow + middle + 2 * toybox::kGutter), arrow,
                model.canPageNext);
@@ -367,12 +368,12 @@ NoticeControl noticeControl(const bool unreadable) {
   // An unreadable link is not a failure: the app reached Hacker News, judged the
   // page, and is telling you so. The conversation is the thing still worth
   // having, so the button goes onward to it.
-  if (unreadable) return {"READ THE COMMENTS", ActionNotice};
+  if (unreadable) return {tr(STR_HN_READ_COMMENTS), ActionNotice};
   // Everything else is a failure, and the useful destination is the LIST --
   // which carries both segments, so the SAVED shelf is one tap from it. Not
   // "try again": the network has just been shown to be down, and the half of
   // this app that does not need one is what the reader wants offered.
-  return {"BACK TO THE LIST", ActionNoticeBack};
+  return {tr(STR_HN_BACK_TO_LIST), ActionNoticeBack};
 }
 
 void buildNotice(toybox::Screen& screen, const NoticeModel& model) {

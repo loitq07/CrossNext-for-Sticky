@@ -1,5 +1,6 @@
 #include "SeaSaltScreens.h"
 
+#include <I18n.h>
 #include <cstdio>
 #include <initializer_list>
 
@@ -40,11 +41,11 @@ fui::TextStyle styled(const fui::FontId font, const fui::TextAlign align) {
 
 // --- the vocabulary ---------------------------------------------------------
 
-// Indexed by the core's Kind. TURTLE and GULL are renames, not mistakes: the
-// icon is the animal or the card gets the icon's name.
-constexpr const char* kKindNames[14] = {
-    "CRAB", "BOAT",   "FISH",    "SWIMMER",    "SHARK", "SHELL", "TURTLE",
-    "GULL", "SAILOR", "MERMAID", "LIGHTHOUSE", "SHOAL", "NEST",  "CAPTAIN",
+constexpr StrId kKindNameIds[14] = {
+    StrId::STR_SEASALT_K_CRAB,   StrId::STR_SEASALT_K_BOAT,       StrId::STR_SEASALT_K_FISH,   StrId::STR_SEASALT_K_SWIMMER,
+    StrId::STR_SEASALT_K_SHARK,  StrId::STR_SEASALT_K_SHELL,      StrId::STR_SEASALT_K_TURTLE, StrId::STR_SEASALT_K_GULL,
+    StrId::STR_SEASALT_K_SAILOR, StrId::STR_SEASALT_K_MERMAID,    StrId::STR_SEASALT_K_LIGHT,  StrId::STR_SEASALT_K_SHOAL,
+    StrId::STR_SEASALT_K_NEST,   StrId::STR_SEASALT_K_CAPTAIN,
 };
 
 const freeink::Icon* const kIcon48[14] = {
@@ -148,7 +149,7 @@ void drawCardTile(toybox::Screen& screen, const fui::Rect& cell, const CardTile&
   if (named) {
     target.text(toybox::inkCentred(target, fui::makeRect(cell.x, nameTop, cell.width, kLineBand),
                                    styled(toybox::kSmallFont, fui::TextAlign::Center)),
-                kKindNames[tile.kind], styled(toybox::kSmallFont, fui::TextAlign::Center));
+                I18N.get(kKindNameIds[tile.kind]), styled(toybox::kSmallFont, fui::TextAlign::Center));
   }
 
   // "X%d"
@@ -177,8 +178,8 @@ void drawPileTile(toybox::Screen& screen, const fui::Rect& cell, const PileTile&
                                  styled(toybox::kUiFont, fui::TextAlign::Right)),
               depth, styled(toybox::kUiFont, fui::TextAlign::Right));
   blitIcon(screen, fui::makeRect(cell.x + (cell.width - 40) / 2, cell.y + 26, 40, 40), *kIcon40[pile.kind]);
-  char pileLine[20];
-  std::snprintf(pileLine, sizeof(pileLine), "%s X%d", kKindNames[pile.kind], seasalt::kKindSupply[pile.kind]);
+  char pileLine[32];
+  std::snprintf(pileLine, sizeof(pileLine), "%s X%d", I18N.get(kKindNameIds[pile.kind]), seasalt::kKindSupply[pile.kind]);
   target.text(toybox::inkCentred(target, fui::makeRect(cell.x, cell.y + cell.height - 23, cell.width, 16),
                                  styled(toybox::kSmallFont, fui::TextAlign::Center)),
               pileLine, styled(toybox::kSmallFont, fui::TextAlign::Center));
@@ -210,9 +211,9 @@ void drawHintBox(toybox::Screen& screen, const fui::Rect& box, const char* text)
   }
   const fui::TextStyle style = styled(toybox::kSmallFont, fui::TextAlign::Center);
   if (dot != nullptr) {
-    char first[80];
+    char first[128];
     const int n = static_cast<int>(dot - text) + 1;
-    std::snprintf(first, sizeof(first), "%.*s", n < 79 ? n : 79, text);
+    std::snprintf(first, sizeof(first), "%.*s", n < 127 ? n : 127, text);
     const int16_t half = static_cast<int16_t>(box.height / 2);
     screen.target().text(fui::makeRect(box.x, box.y + 3, box.width, half - 3), first, style);
     screen.target().text(fui::makeRect(box.x, box.y + half, box.width, half - 3), dot + 2, style);
@@ -225,33 +226,20 @@ void drawHintBox(toybox::Screen& screen, const fui::Rect& box, const char* text)
 
 // --- vocabulary exports -----------------------------------------------------
 
-const char* kindName(const int kind) { return kKindNames[kind]; }
+const char* kindName(const int kind) { return I18N.get(kKindNameIds[kind]); }
 
-// One rule per face, spoken at selection. Sentences split at the first ". "
-// into the hint box's two lines; keep every fragment under ~46 characters.
-constexpr const char* kKindHints[14] = {
-    "PAIRS WITH ANOTHER CRAB. THE PAIR DIGS ANY CARD OUT OF A PILE.",
-    "PAIRS WITH ANOTHER BOAT. THE PAIR BUYS ANOTHER TURN.",
-    "PAIRS WITH ANOTHER FISH. THE PAIR DRAWS A CARD.",
-    "PAIRS WITH A SHARK. THE PAIR STEALS FROM THEIR HAND.",
-    "PAIRS WITH A SWIMMER. THE PAIR STEALS FROM THEIR HAND.",
-    "WORTH 0-2-4-6-8-10 AS YOU COLLECT 1 TO 6.",
-    "WORTH 0-3-6-9-12 AS YOU COLLECT 1 TO 5.",
-    "WORTH 1-3-5 AS YOU COLLECT 1 TO 3.",
-    "TWO SAILORS ARE 5. THE CAPTAIN PAYS 3 EACH.",
-    "SCORES YOUR BIGGEST COLOUR. HOLD ALL FOUR AND YOU WIN.",
-    "1 POINT PER BOAT YOU HOLD.",
-    "1 POINT PER FISH YOU HOLD.",
-    "2 POINTS PER GULL YOU HOLD.",
-    "3 POINTS PER SAILOR YOU HOLD.",
+constexpr StrId kKindHintIds[14] = {
+    StrId::STR_SEASALT_KH_CRAB,   StrId::STR_SEASALT_KH_BOAT,   StrId::STR_SEASALT_KH_FISH,    StrId::STR_SEASALT_KH_SWIMMER,
+    StrId::STR_SEASALT_KH_SHARK,  StrId::STR_SEASALT_KH_SHELL,  StrId::STR_SEASALT_KH_TURTLE,  StrId::STR_SEASALT_KH_GULL,
+    StrId::STR_SEASALT_KH_SAILOR, StrId::STR_SEASALT_KH_MERMAID,StrId::STR_SEASALT_KH_LIGHT,   StrId::STR_SEASALT_KH_SHOAL,
+    StrId::STR_SEASALT_KH_NEST,   StrId::STR_SEASALT_KH_CAPTAIN,
 };
-constexpr const char* kPairHints[5] = {
-    "TWO CRABS. PLAY THEM TO DIG THROUGH A PILE.",   "TWO BOATS. PLAYING THEM BUYS ANOTHER TURN.",
-    "TWO FISH. PLAY THEM TO DRAW A CARD.",           "SWIMMER AND SHARK. PLAY THEM TO STEAL A CARD.",
-    "SWIMMER AND SHARK. PLAY THEM TO STEAL A CARD.",
+constexpr StrId kPairHintIds[5] = {
+    StrId::STR_SEASALT_PH_CRAB, StrId::STR_SEASALT_PH_BOAT, StrId::STR_SEASALT_PH_FISH, StrId::STR_SEASALT_PH_SWIM_SHARK,
+    StrId::STR_SEASALT_PH_SWIM_SHARK,
 };
-const char* kindHint(const int kind) { return kKindHints[kind]; }
-const char* pairHint(const int duoKind) { return kPairHints[duoKind]; }
+const char* kindHint(const int kind) { return I18N.get(kKindHintIds[kind]); }
+const char* pairHint(const int duoKind) { return I18N.get(kPairHintIds[duoKind]); }
 const freeink::Icon& colourMark(const int colour) { return *kColourMarks[colour]; }
 const freeink::Icon& kindIcon48(const int kind) { return *kIcon48[kind]; }
 const freeink::Icon& kindIcon24(const int kind) { return *kIcon24[kind]; }
@@ -268,13 +256,13 @@ StartRow startRowAt(const StartModel& model, const int visibleIndex) {
 const char* startRowLabel(const StartRow row) {
   switch (row) {
     case StartRow::Continue:
-      return "CONTINUE";
+      return tr(STR_SEASALT_CONTINUE);
     case StartRow::NewGame:
-      return "NEW GAME";
+      return tr(STR_SEASALT_NEW_GAME);
     case StartRow::PlayNearby:
-      return "PLAY NEARBY";
+      return tr(STR_SEASALT_PLAY_NEARBY);
     case StartRow::HowToPlay:
-      return "HOW TO PLAY";
+      return tr(STR_CONN_HOW_TO_PLAY);
     case StartRow::Count:
       break;
   }
@@ -285,7 +273,7 @@ fui::Rect buildStartMenu(toybox::Screen& screen, const StartModel& model) {
   toyboxChrome(screen, "SEA SALT");
 
   char record[64];
-  std::snprintf(record, sizeof(record), "%d PLAYED   %d WON", model.played, model.won);
+  std::snprintf(record, sizeof(record), tr(STR_SEASALT_RECORD_FMT), model.played, model.won);
   const fui::Rect line = screen.takeTop(26);
   screen.target().text(line, record, styled(toybox::kTileFont, fui::TextAlign::Left));
   screen.target().fill(fui::makeRect(line.x, static_cast<int16_t>(line.bottom() + 6), line.width, toybox::kRule),
@@ -338,9 +326,9 @@ void drawFacts(toybox::Screen& screen, const fui::Rect& strip, const BoardModel&
     const char* line1;
     const char* line2;
   } cells[3] = {
-      {model.theyHold, "THEY", "HOLD"},
-      {model.theirTableCount, "THEIR", "TABLE"},
-      {model.yourTableCount, "YOUR", "TABLE"},
+      {model.theyHold, tr(STR_SEASALT_F_THEY), tr(STR_SEASALT_F_HOLD)},
+      {model.theirTableCount, tr(STR_SEASALT_F_THEIR), tr(STR_SEASALT_F_TABLE)},
+      {model.yourTableCount, tr(STR_SEASALT_F_YOUR), tr(STR_SEASALT_F_TABLE)},
   };
   const fui::TextStyle capStyle = styled(toybox::kSmallFont, fui::TextAlign::Left);
   for (int i = 0; i < 3; ++i) {
@@ -363,11 +351,9 @@ void drawFacts(toybox::Screen& screen, const fui::Rect& strip, const BoardModel&
   blitIcon(screen, fui::makeRect(x + 32, strip.y + (strip.height - 20) / 2, 20, 20), *kColourMarks[model.bestColour]);
   target.text(
       toybox::inkCentred(target, fui::makeRect(x + 58, strip.y + strip.height / 2 - 8, cellW - 62, 16), capStyle),
-      "BEST", capStyle);
+      tr(STR_SEASALT_F_BEST), capStyle);
 }
 
-// The three-tab strip. The active tab is the inverted one -- inversion means
-// "selected" in this fork and nothing else.
 void drawTabs(toybox::Screen& screen, const fui::Rect& strip, const BoardModel& model) {
   auto& target = screen.target();
   const struct {
@@ -375,12 +361,10 @@ void drawTabs(toybox::Screen& screen, const fui::Rect& strip, const BoardModel& 
     int count;
     fui::ActionId action;
   } tabs[3] = {
-      {"HAND", model.handCount, ActionTabHand},
-      {"YOURS", model.yoursCount, ActionTabYours},
-      {"THEIRS", model.theirsCount, ActionTabTheirs},
+      {tr(STR_SEASALT_TAB_HAND), model.handCount, ActionTabHand},
+      {tr(STR_SEASALT_TAB_YOURS), model.yoursCount, ActionTabYours},
+      {tr(STR_SEASALT_TAB_THEIRS), model.theirsCount, ActionTabTheirs},
   };
-  // One segmented bar, not three boxes: a single frame, hairline dividers,
-  // the active segment inverted.
   target.stroke(strip, fui::Paint::solid(fui::Color::Black), 2);
   const int16_t tabW = static_cast<int16_t>(strip.width / 3);
   for (int i = 0; i < 3; ++i) {
@@ -391,11 +375,9 @@ void drawTabs(toybox::Screen& screen, const fui::Rect& strip, const BoardModel& 
     if (active) {
       target.fill(tab, fui::Paint::solid(fui::Color::Black));
     } else if (i > 0) {
-      // Full height: an inset divider reads as a broken line when the fill
-      // changes beside it.
       target.fill(fui::makeRect(x, strip.y, toybox::kHairline, strip.height), fui::Paint::solid(fui::Color::Black));
     }
-    char label[16];
+    char label[32];
     if (i == 0 && model.handTabLabel != nullptr) {
       std::snprintf(label, sizeof(label), "%s", model.handTabLabel);
     } else {
@@ -451,7 +433,7 @@ fui::Rect buildBoard(toybox::Screen& screen, const BoardModel& model) {
     target.fill(deck, fui::Paint::dither(fui::Color::LightGray));
     target.stroke(deck, fui::Paint::solid(fui::Color::Black), 2);
     const int16_t mid = static_cast<int16_t>(deck.y + deck.height / 2);
-    target.text(fui::makeRect(deck.x, deck.y + 8, deck.width, mid - deck.y - 8), "DECK",
+    target.text(fui::makeRect(deck.x, deck.y + 8, deck.width, mid - deck.y - 8), tr(STR_SEASALT_DECK),
                 styled(toybox::kSmallFont, fui::TextAlign::Center));
     char n[toybox::kIntTextChars];
     std::snprintf(n, sizeof(n), "%d", model.deckCount);
@@ -462,7 +444,7 @@ fui::Rect buildBoard(toybox::Screen& screen, const BoardModel& model) {
     for (int p = 0; p < 2; ++p) {
       const fui::Rect cell =
           fui::makeRect(static_cast<int16_t>(pilesRow.x + (p + 1) * (w + kCardGap)), pilesRow.y, w, pilesRow.height);
-      drawPileTile(screen, cell, model.piles[p], "EMPTY");
+      drawPileTile(screen, cell, model.piles[p], tr(STR_SEASALT_EMPTY));
       screen.frame().hit(cell, p == 0 ? ActionPileA : ActionPileB, 0);
     }
   }
@@ -475,29 +457,21 @@ fui::Rect buildBoard(toybox::Screen& screen, const BoardModel& model) {
   const fui::Rect pillRow = screen.takeBottom(toybox::kPillHeight);
   screen.takeBottom(8);  // the gap the welded hint box was missing
   {
-    // The call pill never disappears: a control that cannot act dims. Below
-    // seven points it is the running score, which you want anyway.
     const int16_t callW = 150;
     fui::ButtonProps primary;
     primary.label = model.primaryLabel;
-    // The cast is not decoration: ActionPrimary comes from this file's
-    // anonymous enum and NO_ACTION is a plain fui::ActionId, and GCC rejects
-    // that mix under -Werror while clang says nothing. It built here and
-    // broke every CI run on xteink. Battleship and Chess spell it this way.
     primary.action = model.primaryEnabled ? static_cast<fui::ActionId>(ActionPrimary) : fui::NO_ACTION;
     if (!model.primaryEnabled) primary.styles = toybox::disabledButtonStyles();
     primary.borderEdges = fui::EdgesNone;
     screen.button(primary, fui::makeRect(pillRow.x, pillRow.y, static_cast<int16_t>(pillRow.width - callW - kCardGap),
                                          pillRow.height));
-    // "%d - CALL IT"
-    constexpr int kCallChars = toybox::kIntChars + toybox::literalChars(" - CALL IT") + 1;
-    char call[kCallChars];
+    char call[32];
     fui::ButtonProps callPill;
     if (model.canCall) {
-      std::snprintf(call, sizeof(call), "%d - CALL IT", model.callPoints);
+      std::snprintf(call, sizeof(call), tr(STR_SEASALT_CALL_FMT), model.callPoints);
       callPill.action = ActionCall;
     } else {
-      std::snprintf(call, sizeof(call), "%d PTS", model.callPoints);
+      std::snprintf(call, sizeof(call), tr(STR_SEASALT_PTS_FMT), model.callPoints);
       callPill.action = fui::NO_ACTION;
       callPill.styles = toybox::disabledButtonStyles();
     }
@@ -522,9 +496,9 @@ fui::Rect buildBoard(toybox::Screen& screen, const BoardModel& model) {
 // --- the modal choices ------------------------------------------------------
 
 fui::Rect buildCallChoice(toybox::Screen& screen, const CallModel& model) {
-  char score[16];
-  std::snprintf(score, sizeof(score), "%d PTS", model.yourPoints);
-  toyboxChrome(screen, "CALL IT", score);
+  char score[24];
+  std::snprintf(score, sizeof(score), tr(STR_SEASALT_PTS_FMT), model.yourPoints);
+  toyboxChrome(screen, tr(STR_SEASALT_CALL_IT), score);
 
   const fui::Rect body = screen.body();
   const int16_t half = static_cast<int16_t>((body.height - toybox::kGutter) / 2);
@@ -542,45 +516,42 @@ fui::Rect buildCallChoice(toybox::Screen& screen, const CallModel& model) {
                          styled(toybox::kSmallFont, fui::TextAlign::Center));
     screen.frame().hit(box, action, 0);
   };
-  choice(stop, "STOP", "EVERYBODY BANKS THEIR CARDS.", "SAFE, AND IT PAYS NO COLOUR BONUS.", ActionStop);
-  choice(bet, "LAST CHANCE", "BET YOU HAVE THE MOST. WIN: CARDS PLUS BONUS.", "LOSE: YOU BANK ONLY YOUR BONUS.",
-         ActionLastChance);
+  choice(stop, tr(STR_SEASALT_STOP), tr(STR_SEASALT_STOP_L1), tr(STR_SEASALT_STOP_L2), ActionStop);
+  choice(bet, tr(STR_SEASALT_LAST_CHANCE), tr(STR_SEASALT_BET_L1), tr(STR_SEASALT_BET_L2), ActionLastChance);
   return body;
 }
 
 fui::Rect buildRoundOver(toybox::Screen& screen, const RoundModel& model) {
-  char title[24];
-  std::snprintf(title, sizeof(title), "ROUND %d", model.round);
+  char title[32];
+  std::snprintf(title, sizeof(title), tr(STR_SEASALT_ROUND_FMT), model.round);
   toyboxChrome(screen, model.matchOver ? "SEA SALT" : title);
 
   auto& target = screen.target();
   const fui::Rect headline = screen.takeTop(34, toybox::kGutter / 2);
   const char* what;
   if (model.mermaidWin) {
-    what = model.youWonMatch ? "FOUR MERMAIDS. YOU WIN." : "FOUR MERMAIDS. THEY WIN.";
+    what = model.youWonMatch ? tr(STR_SEASALT_FOUR_MERMAIDS_YOU) : tr(STR_SEASALT_OP_MERMAIDS);
   } else if (model.deckOut) {
-    what = "THE DECK RAN OUT. NOBODY SCORES.";
+    what = tr(STR_SEASALT_DECK_OUT);
   } else if (!model.wasLastChance) {
-    what = model.youCalled ? "YOU CALLED STOP." : "THEY CALLED STOP.";
+    what = model.youCalled ? tr(STR_SEASALT_YOU_STOP) : tr(STR_SEASALT_OP_STOP);
   } else if (model.youCalled) {
-    what = model.betWon ? "YOUR BET CAME OFF." : "YOUR BET FAILED.";
+    what = model.betWon ? tr(STR_SEASALT_YOUR_BET_OK) : tr(STR_SEASALT_YOUR_BET_FAIL);
   } else {
-    what = model.betWon ? "THEIR BET CAME OFF." : "THEIR BET FAILED.";
+    what = model.betWon ? tr(STR_SEASALT_THEIR_BET_OK) : tr(STR_SEASALT_THEIR_BET_FAIL);
   }
   target.text(headline, what, styled(toybox::kUiFont, fui::TextAlign::Center));
 
   if (!model.deckOut && !model.mermaidWin) {
-    // Two rows of arithmetic: cards + bonus = banked, yours then theirs. A
-    // dash where a side banked nothing of that column.
     const fui::Rect yours = screen.takeTop(30);
     const fui::Rect theirs = screen.takeTop(30, toybox::kGutter / 2);
     auto row = [&](const fui::Rect& where, const char* who, const int cards, const int bonus, const int banked) {
-      char text[64];
-      std::snprintf(text, sizeof(text), "%s  CARDS %d  BONUS %d  BANKED %d", who, cards, bonus, banked);
+      char text[96];
+      std::snprintf(text, sizeof(text), tr(STR_SEASALT_ROW_STATS_FMT), who, cards, bonus, banked);
       target.text(where, text, styled(toybox::kSmallFont, fui::TextAlign::Left));
     };
-    row(yours, "YOU ", model.yourCards, model.yourBonus, model.yourBanked);
-    row(theirs, "THEM", model.theirCards, model.theirBonus, model.theirBanked);
+    row(yours, tr(STR_SEASALT_WHO_YOU), model.yourCards, model.yourBonus, model.yourBanked);
+    row(theirs, tr(STR_SEASALT_WHO_THEM), model.theirCards, model.theirBonus, model.theirBanked);
   }
 
   const fui::Rect totals = screen.takeTop(40, toybox::kGutter / 2);
@@ -590,11 +561,11 @@ fui::Rect buildRoundOver(toybox::Screen& screen, const RoundModel& model) {
 
   fui::ButtonProps go;
   if (model.waitingOnThem) {
-    go.label = "THEY DEAL";
+    go.label = tr(STR_SEASALT_THEY_DEAL);
     go.action = fui::NO_ACTION;
     go.styles = toybox::disabledButtonStyles();
   } else {
-    go.label = model.matchOver ? "PLAY AGAIN" : "NEXT ROUND";
+    go.label = model.matchOver ? tr(STR_SEASALT_PLAY_AGAIN) : tr(STR_SEASALT_NEXT_ROUND);
     go.action = model.matchOver ? ActionPlayAgain : ActionContinue;
   }
   go.borderEdges = fui::EdgesNone;
@@ -609,9 +580,9 @@ int tutorialPages() { return 6; }
 
 void buildTutorial(toybox::Screen& screen, const TutorialModel& model) {
   const int pages = tutorialPages();
-  char progress[toybox::kOfCounterChars];
-  std::snprintf(progress, sizeof(progress), "%d OF %d", model.page + 1, pages);
-  toyboxChrome(screen, "HOW TO PLAY", progress);
+  char progress[32];
+  std::snprintf(progress, sizeof(progress), tr(STR_XKCD_PAGE_OF_FMT), model.page + 1, pages);
+  toyboxChrome(screen, tr(STR_CONN_HOW_TO_PLAY), progress);
   const fui::Rect body = screen.body();
   screen.frame().hit(body, ActionAdvance, 0);
 
@@ -653,56 +624,56 @@ void buildTutorial(toybox::Screen& screen, const TutorialModel& model) {
 
   switch (model.page) {
     case 0:
-      caption(16, "TAKE ONE CARD A TURN.");
-      small(84, "DRAW TWO FROM THE DECK AND KEEP ONE,");
-      small(110, "OR TAKE THE TOP OF A DISCARD PILE.");
+      caption(16, tr(STR_SEASALT_T0_CAP1));
+      small(84, tr(STR_SEASALT_T0_L1));
+      small(110, tr(STR_SEASALT_T0_L2));
       tileRow(176, {{1, 0, 8, 0}, {2, 2, 7, 0}});
-      caption(440, "FIRST TO 40 POINTS WINS.");
+      caption(440, tr(STR_SEASALT_T0_CAP2));
       break;
     case 1:
-      caption(16, "PAIRS HAVE POWERS.");
+      caption(16, tr(STR_SEASALT_T1_CAP));
       tileRow(74, {{1, 0, 8, 1}, {2, 2, 7, 1}, {0, 4, 9, 1}});
-      small(254, "TWO BOATS: TAKE ANOTHER TURN.");
-      small(280, "TWO FISH: DRAW A CARD.");
-      small(306, "TWO CRABS: DIG THROUGH A PILE.");
-      small(396, "PLAY A PAIR FACE UP TO FIRE ITS POWER.");
-      small(422, "ITS POINT COUNTS PLAYED OR NOT.");
+      small(254, tr(STR_SEASALT_T1_L1));
+      small(280, tr(STR_SEASALT_T1_L2));
+      small(306, tr(STR_SEASALT_T1_L3));
+      small(396, tr(STR_SEASALT_T1_L4));
+      small(422, tr(STR_SEASALT_T1_L5));
       break;
     case 2:
-      caption(16, "SWIMMER AND SHARK.");
+      caption(16, tr(STR_SEASALT_T2_CAP));
       tileRow(74, {{3, 1, 5, 0}, {4, 3, 5, 0}});
-      small(254, "PLAY BOTH TOGETHER TO STEAL");
-      small(280, "A RANDOM CARD FROM THEIR HAND.");
-      small(370, "LIKE EVERY DUO, THE PAIR IS A POINT");
-      small(396, "WHETHER PLAYED OR KEPT IN HAND.");
+      small(254, tr(STR_SEASALT_T2_L1));
+      small(280, tr(STR_SEASALT_T2_L2));
+      small(370, tr(STR_SEASALT_T2_L3));
+      small(396, tr(STR_SEASALT_T2_L4));
       break;
     case 3:
-      caption(16, "COLLECTORS GROW.");
+      caption(16, tr(STR_SEASALT_T3_CAP));
       tileRow(74, {{5, 0, 6, 2}, {6, 1, 5, 3}, {7, 6, 3, 3}, {8, 9, 2, 5}});
-      small(254, "SHELLS PAY 0-2-4-6-8-10 AS THEY ADD UP.");
-      small(280, "TURTLES 0-3-6-9-12. GULLS 1-3-5.");
-      small(306, "TWO SAILORS PAY 5.");
-      small(396, "THE ONE-OFF CARDS MULTIPLY THEM:");
-      small(422, "LIGHTHOUSE 1 PER BOAT. SHOAL 1 PER FISH.");
-      small(448, "NEST 2 PER GULL. CAPTAIN 3 PER SAILOR.");
+      small(254, tr(STR_SEASALT_T3_L1));
+      small(280, tr(STR_SEASALT_T3_L2));
+      small(306, tr(STR_SEASALT_T3_L3));
+      small(396, tr(STR_SEASALT_T3_L4));
+      small(422, tr(STR_SEASALT_T3_L5));
+      small(448, tr(STR_SEASALT_T3_L6));
       break;
     case 4:
-      caption(16, "MERMAIDS COUNT COLOURS.");
+      caption(16, tr(STR_SEASALT_T4_CAP));
       tileRow(74, {{9, 5, 4, 0}});
-      small(254, "EACH MERMAID SCORES YOUR BIGGEST");
-      small(280, "COLOUR GROUP, EACH A DIFFERENT ONE.");
-      small(370, "HOLD ALL FOUR AND YOU WIN ON THE SPOT.");
+      small(254, tr(STR_SEASALT_T4_L1));
+      small(280, tr(STR_SEASALT_T4_L2));
+      small(370, tr(STR_SEASALT_T4_L3));
       break;
     case 5:
-      caption(16, "ENDING A ROUND.");
-      small(84, "FROM 7 POINTS, ON YOUR TURN, CALL IT.");
-      small(164, "STOP: EVERYBODY BANKS THEIR CARDS.");
-      small(244, "LAST CHANCE: A BET THAT YOU HOLD THE MOST.");
-      small(270, "THEY GET ONE MORE TURN. IF YOU STILL LEAD,");
-      small(296, "YOU BANK CARDS PLUS YOUR COLOUR BONUS");
-      small(322, "AND THEY BANK ONLY THEIR BONUS.");
-      small(348, "IF THEY PASS YOU, IT IS REVERSED.");
-      small(430, "IF THE DECK RUNS OUT, NOBODY SCORES.");
+      caption(16, tr(STR_SEASALT_T5_CAP));
+      small(84, tr(STR_SEASALT_T5_L1));
+      small(164, tr(STR_SEASALT_T5_L2));
+      small(244, tr(STR_SEASALT_T5_L3));
+      small(270, tr(STR_SEASALT_T5_L4));
+      small(296, tr(STR_SEASALT_T5_L5));
+      small(322, tr(STR_SEASALT_T5_L6));
+      small(348, tr(STR_SEASALT_T5_L7));
+      small(430, tr(STR_SEASALT_T5_L8));
       break;
   }
 

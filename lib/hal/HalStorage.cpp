@@ -4,6 +4,7 @@
 #include <Logging.h>
 #include <Memory.h>
 #include <Performance.h>
+#include <ProfilePath.h>
 #include <SDCardManager.h>
 #include <esp_heap_caps.h>
 #if FREEINK_CAP_USB_MSC
@@ -131,6 +132,38 @@ UsbDriveState HalStorage::usbDriveState() const {
   return UsbDriveState::Unsupported;
 }
 
+namespace {
+class ResolvedPath {
+ public:
+  explicit ResolvedPath(const char* logical) : logical_(logical), mapped_(false) {
+    if (logical && profilepath::resolve(logical, buf_, sizeof(buf_))) {
+      mapped_ = true;
+    }
+  }
+  const char* get() const { return mapped_ ? buf_ : logical_; }
+  bool mapped() const { return mapped_; }
+
+ private:
+  const char* logical_;
+  char buf_[512];
+  bool mapped_;
+};
+
+void ensureParentDirLocked(const char* physPath) {
+  if (!physPath) return;
+  const char* slash = std::strrchr(physPath, '/');
+  if (!slash || slash == physPath) return;
+  const size_t parentLen = static_cast<size_t>(slash - physPath);
+  if (parentLen >= 512) return;
+  char parent[512];
+  std::memcpy(parent, physPath, parentLen);
+  parent[parentLen] = '\0';
+  if (!SDCard.exists(parent)) {
+    SDCard.mkdir(parent, true);
+  }
+}
+}  // namespace
+
 #define HAL_STORAGE_WRAPPED_CALL(method, ...) \
   HalStorage::StorageLock lock;               \
   return SDCard.method(__VA_ARGS__);
@@ -141,17 +174,27 @@ UsbDriveState HalStorage::usbDriveState() const {
   return SDCard.method(__VA_ARGS__);
 
 std::vector<String> HalStorage::listFiles(const char* path, int maxFiles) {
-  HAL_STORAGE_WRAPPED_CALL(listFiles, path, maxFiles);
+  StorageLock lock;
+  ResolvedPath p(path);
+  return SDCard.listFiles(p.get(), maxFiles);
 }
 
-String HalStorage::readFile(const char* path) { HAL_STORAGE_WRAPPED_CALL(readFile, path); }
+String HalStorage::readFile(const char* path) {
+  StorageLock lock;
+  ResolvedPath p(path);
+  return SDCard.readFile(p.get());
+}
 
 bool HalStorage::readFileToStream(const char* path, Print& out, size_t chunkSize) {
-  HAL_STORAGE_WRAPPED_CALL(readFileToStream, path, out, chunkSize);
+  StorageLock lock;
+  ResolvedPath p(path);
+  return SDCard.readFileToStream(p.get(), out, chunkSize);
 }
 
 size_t HalStorage::readFileToBuffer(const char* path, char* buffer, size_t bufferSize, size_t maxBytes) {
-  HAL_STORAGE_WRAPPED_CALL(readFileToBuffer, path, buffer, bufferSize, maxBytes);
+  StorageLock lock;
+  ResolvedPath p(path);
+  return SDCard.readFileToBuffer(p.get(), buffer, bufferSize, maxBytes);
 }
 
 // Composed of already-locked HalStorage/HalFile operations; needs no
@@ -175,18 +218,22 @@ bool HalStorage::readFileToString(const char* moduleName, const std::string& pat
 
 bool HalStorage::writeFile(const char* path, const String& content) {
   StorageLock lock;
+  ResolvedPath p(path);
+  if (p.mapped()) ensureParentDirLocked(p.get());
   invalidateContent(storageMutation(path), storageStateKey(path));
-  return SDCard.writeFile(path, content);
+  return SDCard.writeFile(p.get(), content);
 }
 
 bool HalStorage::ensureDirectoryExists(const char* path) {
   StorageLock lock;
+  ResolvedPath p(path);
   {
-    FsFile existing = SDCard.open(path);
+    FsFile existing = SDCard.open(p.get());
     if (existing.isOpen() && existing.isDirectory()) return true;
   }
+  if (p.mapped()) ensureParentDirLocked(p.get());
   invalidateContent(storageMutation(path), storageStateKey(path));
-  return SDCard.ensureDirectoryExists(path);
+  return SDCard.ensureDirectoryExists(p.get());
 }
 
 class HalFile::Impl {
@@ -226,6 +273,16 @@ HalFile& HalFile::operator=(HalFile&&) = default;
 HalFile HalStorage::open(const char* path, const oflag_t oflag) {
   StorageLock lock;  // ensure thread safety for the duration of this function
   const bool writable = (oflag & (O_WRITE | O_CREAT | O_TRUNC | O_APPEND)) != 0;
+  ResolvedPath p(path);
+  if (writable && p.mapped()) ensureParentDirLocked(p.get());
+  if (writable) invalidateContent(storageMutation(path), storageStateKey(path));
+  return HalFile(
+      HalFile::Impl::create(SDCard.open(p.get(), oflag), writable, storageMutation(path), storageStateKey(path)));
+}
+
+HalFile HalStorage::openUnmapped(const char* path, const oflag_t oflag) {
+  StorageLock lock;
+  const bool writable = (oflag & (O_WRITE | O_CREAT | O_TRUNC | O_APPEND)) != 0;
   if (writable) invalidateContent(storageMutation(path), storageStateKey(path));
   return HalFile(
       HalFile::Impl::create(SDCard.open(path, oflag), writable, storageMutation(path), storageStateKey(path)));
@@ -233,42 +290,65 @@ HalFile HalStorage::open(const char* path, const oflag_t oflag) {
 
 bool HalStorage::mkdir(const char* path, const bool pFlag) {
   StorageLock lock;
+  ResolvedPath p(path);
   bool existingDirectory = false;
   {
-    FsFile existing = SDCard.open(path);
+    FsFile existing = SDCard.open(p.get());
     existingDirectory = existing.isOpen() && existing.isDirectory();
   }
-  if (!existingDirectory) invalidateContent();
-  return SDCard.mkdir(path, pFlag);
+  if (!existingDirectory) {
+    if (p.mapped() && !pFlag) ensureParentDirLocked(p.get());
+    invalidateContent();
+  }
+  return SDCard.mkdir(p.get(), pFlag);
 }
 
-bool HalStorage::exists(const char* path) { HAL_STORAGE_WRAPPED_CALL(exists, path); }
+bool HalStorage::exists(const char* path) {
+  StorageLock lock;
+  ResolvedPath p(path);
+  return SDCard.exists(p.get());
+}
 
 bool HalStorage::freeBytes(uint64_t& out) { HAL_STORAGE_WRAPPED_CALL(sdFreeBytes, out); }
 
 bool HalStorage::remove(const char* path) {
   StorageLock lock;
+  ResolvedPath p(path);
   invalidateContent(storageMutation(path), storageStateKey(path));
-  return SDCard.remove(path);
+  return SDCard.remove(p.get());
 }
 bool HalStorage::rename(const char* oldPath, const char* newPath) {
   StorageLock lock;
+  ResolvedPath oldP(oldPath);
+  ResolvedPath newP(newPath);
+  if (newP.mapped()) ensureParentDirLocked(newP.get());
   const auto mutation = storageMutation(oldPath, newPath);
   invalidateContent(mutation, storageStateKey(oldPath));
   if (mutation == StorageMutation::ReadingState) stateFiles.revision(storageStateKey(newPath), true);
-  return SDCard.rename(oldPath, newPath);
+  return SDCard.rename(oldP.get(), newP.get());
 }
 
 bool HalStorage::replaceFile(const char* tmpPath, const char* path) {
-  HAL_STORAGE_MUTATING_CALL(replaceFile, tmpPath, path);
+  StorageLock lock;
+  ResolvedPath tmpP(tmpPath);
+  ResolvedPath dstP(path);
+  if (dstP.mapped()) ensureParentDirLocked(dstP.get());
+  invalidateContent();
+  return SDCard.replaceFile(tmpP.get(), dstP.get());
 }
 
-bool HalStorage::rmdir(const char* path) { HAL_STORAGE_MUTATING_CALL(rmdir, path); }
+bool HalStorage::rmdir(const char* path) {
+  StorageLock lock;
+  ResolvedPath p(path);
+  invalidateContent();
+  return SDCard.rmdir(p.get());
+}
 
 bool HalStorage::openFileForRead(const char* moduleName, const char* path, HalFile& file) {
   StorageLock lock;  // ensure thread safety for the duration of this function
+  ResolvedPath p(path);
   FsFile fsFile;
-  bool ok = SDCard.openFileForRead(moduleName, path, fsFile);
+  bool ok = SDCard.openFileForRead(moduleName, p.get(), fsFile);
   file = HalFile(HalFile::Impl::create(std::move(fsFile), false, storageMutation(path), storageStateKey(path)));
   return ok && file.isOpen();
 }
@@ -283,9 +363,11 @@ bool HalStorage::openFileForRead(const char* moduleName, const String& path, Hal
 
 bool HalStorage::openFileForWrite(const char* moduleName, const char* path, HalFile& file) {
   StorageLock lock;  // ensure thread safety for the duration of this function
+  ResolvedPath p(path);
+  if (p.mapped()) ensureParentDirLocked(p.get());
   invalidateContent(storageMutation(path), storageStateKey(path));
   FsFile fsFile;
-  bool ok = SDCard.openFileForWrite(moduleName, path, fsFile);
+  bool ok = SDCard.openFileForWrite(moduleName, p.get(), fsFile);
   file = HalFile(HalFile::Impl::create(std::move(fsFile), true, storageMutation(path), storageStateKey(path)));
   return ok && file.isOpen();
 }
@@ -300,8 +382,10 @@ bool HalStorage::openFileForWrite(const char* moduleName, const String& path, Ha
 
 bool HalStorage::openFileForAppend(const char* moduleName, const char* path, HalFile& file) {
   StorageLock lock;  // ensure thread safety for the duration of this function
+  ResolvedPath p(path);
+  if (p.mapped()) ensureParentDirLocked(p.get());
   invalidateContent(storageMutation(path), storageStateKey(path));
-  FsFile fsFile = SDCard.open(path, O_RDWR | O_CREAT | O_AT_END);
+  FsFile fsFile = SDCard.open(p.get(), O_RDWR | O_CREAT | O_AT_END);
   const bool ok = fsFile.isOpen();
   if (!ok) {
     LOG_ERR(moduleName, "Failed to open %s for append", path);
@@ -312,8 +396,9 @@ bool HalStorage::openFileForAppend(const char* moduleName, const char* path, Hal
 
 bool HalStorage::openFileForUpdate(const char* moduleName, const char* path, HalFile& file) {
   StorageLock lock;  // ensure thread safety for the duration of this function
+  ResolvedPath p(path);
   invalidateContent(storageMutation(path), storageStateKey(path));
-  FsFile fsFile = SDCard.open(path, O_RDWR);
+  FsFile fsFile = SDCard.open(p.get(), O_RDWR);
   const bool ok = fsFile.isOpen();
   if (!ok) {
     LOG_ERR(moduleName, "Failed to open %s for update", path);
@@ -325,8 +410,10 @@ bool HalStorage::openFileForUpdate(const char* moduleName, const char* path, Hal
 bool HalStorage::openDerived(const char* moduleName, const char* path, oflag_t flags, size_t sourceBytes,
                              HalFile& file) {
   StorageLock lock;
+  ResolvedPath p(path);
+  if (p.mapped()) ensureParentDirLocked(p.get());
   invalidateContent(StorageMutation::DerivedCache);
-  FsFile raw = SDCard.open(path, flags);
+  FsFile raw = SDCard.open(p.get(), flags);
   if (!raw.isOpen()) {
     LOG_ERR(moduleName, "Cannot open derived cache: %s", path);
     return false;
@@ -344,20 +431,27 @@ bool HalStorage::openDerived(const char* moduleName, const char* path, oflag_t f
 bool HalStorage::removeDerivedCache(const char* path) {
   if (!epubDerivedPath(path).valid()) return remove(path);
   StorageLock lock;
+  ResolvedPath p(path);
   invalidateContent(StorageMutation::DerivedCache);
-  return SDCard.remove(path);
+  return SDCard.remove(p.get());
 }
 bool HalStorage::renameDerivedCache(const char* from, const char* to) {
   if (!sameDerivedOwner(from, to)) return rename(from, to);
   StorageLock lock;
+  ResolvedPath fromP(from);
+  ResolvedPath toP(to);
+  if (toP.mapped()) ensureParentDirLocked(toP.get());
   invalidateContent(StorageMutation::DerivedCache);
-  return SDCard.rename(from, to);
+  return SDCard.rename(fromP.get(), toP.get());
 }
 bool HalStorage::replaceDerivedCache(const char* from, const char* to) {
   if (!sameDerivedOwner(from, to)) return replaceFile(from, to);
   StorageLock lock;
+  ResolvedPath fromP(from);
+  ResolvedPath toP(to);
+  if (toP.mapped()) ensureParentDirLocked(toP.get());
   invalidateContent(StorageMutation::DerivedCache);
-  return SDCard.replaceFile(from, to);
+  return SDCard.replaceFile(fromP.get(), toP.get());
 }
 bool HalStorage::openDerivedCacheForWrite(const char* moduleName, const char* path, HalFile& file) {
   if (!isLibraryScenePack(path) && !isReadingIndex(path) && !epubDerivedPath(path).valid())
@@ -371,7 +465,12 @@ bool HalStorage::openDerivedCoverForUpdate(const char* moduleName, const char* p
   return openDerived(moduleName, path, O_RDWR, sourceBytes, file);
 }
 
-bool HalStorage::removeDir(const char* path) { HAL_STORAGE_MUTATING_CALL(removeDir, path); }
+bool HalStorage::removeDir(const char* path) {
+  StorageLock lock;
+  ResolvedPath p(path);
+  invalidateContent();
+  return SDCard.removeDir(p.get());
+}
 
 // HalFile implementation
 // Allow doing file operations while ensuring thread safety via HalStorage's mutex.
@@ -455,9 +554,11 @@ size_t HalFile::write(uint8_t b) { return write(static_cast<const void*>(&b), 1)
 bool HalFile::rename(const char* newPath) {
   HalStorage::StorageLock lock;
   assert(impl);
+  ResolvedPath p(newPath);
+  if (p.mapped()) ensureParentDirLocked(p.get());
   Storage.invalidateContent();
   impl->mutation = StorageMutation::Resources;
-  return impl->file.rename(newPath);
+  return impl->file.rename(p.get());
 }
 bool HalFile::isDirectory() const { HAL_FILE_FORWARD_CALL(isDirectory, ); }  // already thread-safe, no need to wrap
 void HalFile::rewindDirectory() { HAL_FILE_WRAPPED_CALL(rewindDirectory, ); }

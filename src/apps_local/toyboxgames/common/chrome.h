@@ -2,6 +2,7 @@
 // occupy. Drawn entirely through the canvas, so it belongs to the core rather
 // than to either firmware.
 #pragma once
+#include <I18n.h>
 #include "tools/decor.h"
 #include "tools/tools_ui.h"
 
@@ -162,20 +163,21 @@ inline int working(ToolsCanvas& c, int cy, const char* title, const char* detail
 // elsewhere disarms it, which each screen already does.
 inline void armed(ToolsCanvas& c, const TRect& r, const char* question) {
   c.fillRect(r.x, r.y, r.w, r.h, true);
-  const int qw = c.textWidth(question, TS_MED, true), aw = c.textWidth("tap again", TS_MED, true);
+  const char* again = tr(STR_TB_TAP_AGAIN);
+  const int qw = c.textWidth(question, TS_MED, true), aw = c.textWidth(again, TS_MED, true);
   if (qw + aw + 48 <= r.w) {
     const int ty = r.y + (r.h - c.textHeight(TS_MED)) / 2;
     c.text(r.x + 16, ty, question, TS_MED, false, true);
-    c.text(r.x + r.w - 16 - aw, ty, "tap again", TS_MED, false, true);
+    c.text(r.x + r.w - 16 - aw, ty, again, TS_MED, false, true);
     return;
   }
   const int lh = c.textHeight(TS_SMALL);
   if (r.h >= 2 * lh + 10) {
     const int ty = r.y + (r.h - 2 * lh - 2) / 2;
     c.textCentered(r.x + r.w / 2, ty, question, TS_SMALL, false, true);
-    c.textCentered(r.x + r.w / 2, ty + lh + 2, "tap again", TS_SMALL, false);
+    c.textCentered(r.x + r.w / 2, ty + lh + 2, again, TS_SMALL, false);
   } else {
-    c.textInBox(r.x, r.y, r.w, r.h, "tap again", TS_SMALL, false, true);
+    c.textInBox(r.x, r.y, r.w, r.h, again, TS_SMALL, false, true);
   }
 }
 }  // namespace chrome2

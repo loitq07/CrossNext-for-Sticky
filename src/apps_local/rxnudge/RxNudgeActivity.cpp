@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <HalClock.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <esp_timer.h>
 
 #include <algorithm>
@@ -91,19 +92,19 @@ std::string makeInitials(const std::string& name) {
 const char* stateShort(app::RowState s) {
   switch (s) {
     case app::RowState::Due:
-      return "DUE";
+      return tr(STR_RX_STATE_DUE);
     case app::RowState::Snoozed:
-      return "SNOOZE";
+      return tr(STR_RX_STATE_SNOOZE);
     case app::RowState::Taken:
-      return "TAKEN";
+      return tr(STR_RX_STATE_TAKEN);
     case app::RowState::TakenLate:
-      return "LATE";
+      return tr(STR_RX_STATE_LATE);
     case app::RowState::Skipped:
-      return "SKIP";
+      return tr(STR_RX_STATE_SKIP);
     case app::RowState::Missed:
-      return "MISSED";
+      return tr(STR_RX_STATE_MISSED);
     default:
-      return "WAIT";
+      return tr(STR_RX_STATE_WAIT);
   }
 }
 
@@ -137,7 +138,7 @@ struct RxNudgeActivity::Impl {
 
   // Custom medication editor draft
   std::string draftMedName;
-  std::string draftMedDose = "1 pill";
+  std::string draftMedDose = tr(STR_RX_DEFAULT_DOSE);
   core::ScheduleTemplate draftMedTpl = core::ScheduleTemplate::OnceMorning;
 
   // Inline OSK state
@@ -235,7 +236,7 @@ struct RxNudgeActivity::Impl {
     m.id = core::nextMedicationId(db);
     m.profileId = pid;
     m.name = name;
-    m.doseText = dose.empty() ? "1 dose" : dose;
+    m.doseText = dose.empty() ? tr(STR_RX_FALLBACK_DOSE) : dose;
     m.startDay = model->today();
     core::applyScheduleTemplate(m, tpl);
     db.meds.push_back(std::move(m));
@@ -473,7 +474,7 @@ void RxNudgeActivity::loop() {
       }
       if (inRect(tx, ty, 280, ry, 84, 64)) {
         impl_->editProfIdx = idx;
-        impl_->openInput(EditTarget::RenameUser, "RENAME USER", impl_->db.profiles[idx].name, 20, false, Modal::Users);
+        impl_->openInput(EditTarget::RenameUser, tr(STR_RX_RENAME_USER), impl_->db.profiles[idx].name, 20, false, Modal::Users);
         haptic_feedback::touchAction();
         requestUpdate();
         return;
@@ -499,7 +500,7 @@ void RxNudgeActivity::loop() {
     }
     if (inRect(tx, ty, 138, 636, 194, 56)) {
       if (core::nextProfileId(impl_->db) != 0) {
-        impl_->openInput(EditTarget::NewUser, "NEW USER NAME", "", 20, false, Modal::Users);
+        impl_->openInput(EditTarget::NewUser, tr(STR_RX_NEW_USER_NAME), "", 20, false, Modal::Users);
       }
       haptic_feedback::touchAction();
       requestUpdate();
@@ -518,13 +519,13 @@ void RxNudgeActivity::loop() {
   // Custom medication editor modal
   if (impl_->modal == Modal::MedEditor) {
     if (inRect(tx, ty, 28, 178, kW - 56, 68)) {
-      impl_->openInput(EditTarget::MedName, "MEDICATION NAME", impl_->draftMedName, 32, false, Modal::MedEditor);
+      impl_->openInput(EditTarget::MedName, tr(STR_RX_MED_NAME), impl_->draftMedName, 32, false, Modal::MedEditor);
       haptic_feedback::touchAction();
       requestUpdate();
       return;
     }
     if (inRect(tx, ty, 28, 274, kW - 56, 68)) {
-      impl_->openInput(EditTarget::MedDose, "DOSE (E.G. 500 MG)", impl_->draftMedDose, 24, true, Modal::MedEditor);
+      impl_->openInput(EditTarget::MedDose, tr(STR_RX_DOSE_HINT), impl_->draftMedDose, 24, true, Modal::MedEditor);
       haptic_feedback::touchAction();
       requestUpdate();
       return;
@@ -586,7 +587,7 @@ void RxNudgeActivity::loop() {
   }
   if (inRect(tx, ty, 420, 74, 44, 44)) {
     if (core::nextProfileId(impl_->db) != 0) {
-      impl_->openInput(EditTarget::NewUser, "NEW USER NAME", "", 20, false, Modal::None);
+      impl_->openInput(EditTarget::NewUser, tr(STR_RX_NEW_USER_NAME), "", 20, false, Modal::None);
     }
     haptic_feedback::touchAction();
     requestUpdate();
@@ -648,7 +649,7 @@ void RxNudgeActivity::loop() {
   } else if (impl_->view == View::AddQuick) {
     if (inRect(tx, ty, 20, 134, 214, 48)) {
       impl_->draftMedName.clear();
-      impl_->draftMedDose = "1 pill";
+      impl_->draftMedDose = tr(STR_RX_DEFAULT_DOSE);
       impl_->draftMedTpl = core::ScheduleTemplate::OnceMorning;
       impl_->modal = Modal::MedEditor;
       impl_->fullRefresh = true;
@@ -733,7 +734,7 @@ void RxNudgeActivity::render(RenderLock&&) {
   const auto home = impl_->model->home(0, 4);
   renderer.drawText(toybox::kTileFontId, 20, 82, home.clock.c_str(), true);
 
-  std::string profName = "Profile";
+  std::string profName = tr(STR_RX_PROFILE);
   for (const auto& p : impl_->db.profiles) {
     if (p.id == pid) {
       profName = p.name;
@@ -755,7 +756,7 @@ void RxNudgeActivity::render(RenderLock&&) {
     renderer.drawRoundedRect(24, 174, kW - 48, 72, 2, 8, true);
     const std::string shown = impl_->inputBuf + "|";
     renderer.drawText(toybox::kDisplayFontId, 38, 194, shown.c_str(), true);
-    renderer.drawText(toybox::kTileFontId, 24, 262, "Tap keys below, then press SAVE.", true);
+    renderer.drawText(toybox::kTileFontId, 24, 262, tr(STR_RX_TAP_SAVE_HINT), true);
 
     static constexpr const char* kAlphaRows[3] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
     static constexpr const char* kSymRows[3] = {"1234567890", "-/.,+%():", " !?&_@#*="};
@@ -785,14 +786,23 @@ void RxNudgeActivity::render(RenderLock&&) {
     toybox::drawCapsCentered(renderer, toybox::kTileFontId, 396, 632, 62, "BKSP", true);
 
     renderer.drawRoundedRect(12, 706, 134, 68, 1, 8, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 42, 706, 68, "CANCEL", true);
+    const char* cxlLbl = tr(STR_LOTUS_CANCEL);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             12 + (134 - renderer.getTextWidth(toybox::kButtonFontId, cxlLbl)) / 2, 706, 68, cxlLbl,
+                             true);
     renderer.drawRoundedRect(154, 706, 114, 68, 1, 8, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 180, 706, 68, "CLEAR", true);
+    const char* clrLbl = tr(STR_LAB_CLEAR);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             154 + (114 - renderer.getTextWidth(toybox::kButtonFontId, clrLbl)) / 2, 706, 68, clrLbl,
+                             true);
     renderer.fillRoundedRect(276, 706, 192, 68, 8, Black);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 344, 706, 68, "SAVE", false);
+    const char* savLbl = tr(STR_LOTUS_SAVE);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             276 + (192 - renderer.getTextWidth(toybox::kButtonFontId, savLbl)) / 2, 706, 68, savLbl,
+                             false);
   } else if (impl_->modal == Modal::Users) {
     renderer.drawRoundedRect(16, 122, kW - 32, 662, 2, 8, true);
-    renderer.drawText(toybox::kUiFontId, 28, 138, "USERS (TAP TO SWITCH)", true);
+    renderer.drawText(toybox::kUiFontId, 28, 138, tr(STR_RX_USERS_HDR), true);
     const int nProf = static_cast<int>(impl_->db.profiles.size());
     for (int i = 0; i < 6 && i + impl_->userScroll < nProf; ++i) {
       const int idx = i + impl_->userScroll;
@@ -804,10 +814,15 @@ void RxNudgeActivity::render(RenderLock&&) {
       if (active) lbl += " *";
       renderer.drawText(toybox::kUiFontId, 40, ry + 18, lbl.c_str(), true);
       renderer.drawRoundedRect(280, ry, 84, 64, 1, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kTileFontId, 298, ry, 64, "NAME", true);
+      const char* nmLbl = tr(STR_RX_NAME_BTN);
+      toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                               280 + (84 - renderer.getTextWidth(toybox::kTileFontId, nmLbl)) / 2, ry, 64, nmLbl, true);
       if (nProf > 1) {
         renderer.drawRoundedRect(372, ry, 80, 64, 1, 8, true);
-        toybox::drawCapsCentered(renderer, toybox::kTileFontId, 394, ry, 64, "DEL", true);
+        const char* dlLbl = tr(STR_RX_DEL_BTN);
+        toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                                 372 + (80 - renderer.getTextWidth(toybox::kTileFontId, dlLbl)) / 2, ry, 64, dlLbl,
+                                 true);
       }
     }
     if (nProf > 6) {
@@ -818,26 +833,32 @@ void RxNudgeActivity::render(RenderLock&&) {
     }
     if (canAddUser) {
       renderer.drawRoundedRect(138, 636, 194, 56, 2, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 174, 636, 56, "+ NEW USER", true);
+      const char* nuLbl = tr(STR_RX_NEW_USER_BTN);
+      toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                               138 + (194 - renderer.getTextWidth(toybox::kButtonFontId, nuLbl)) / 2, 636, 56, nuLbl,
+                               true);
     }
     renderer.fillRoundedRect(340, 636, 112, 56, 8, Black);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 366, 636, 56, "CLOSE", false);
+    const char* clsLbl = tr(STR_MNOTE_CLOSE_BTN);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             340 + (112 - renderer.getTextWidth(toybox::kButtonFontId, clsLbl)) / 2, 636, 56, clsLbl,
+                             false);
   } else if (impl_->modal == Modal::MedEditor) {
     renderer.drawRoundedRect(16, 122, kW - 32, 662, 2, 8, true);
-    renderer.drawText(toybox::kUiFontId, 28, 138, "NEW MEDICATION", true);
+    renderer.drawText(toybox::kUiFontId, 28, 138, tr(STR_RX_NEW_MED_HDR), true);
 
     renderer.drawRoundedRect(28, 178, kW - 56, 68, 1, 8, true);
-    renderer.drawText(toybox::kTileFontId, 40, 186, "NAME (TAP TO EDIT)", true);
+    renderer.drawText(toybox::kTileFontId, 40, 186, tr(STR_RX_NAME_EDIT), true);
     renderer.drawText(toybox::kUiFontId, 40, 212,
-                      impl_->draftMedName.empty() ? "<Tap to enter medication>" : impl_->draftMedName.c_str(), true);
+                      impl_->draftMedName.empty() ? tr(STR_RX_TAP_ENTER_MED) : impl_->draftMedName.c_str(), true);
 
     renderer.drawRoundedRect(28, 274, kW - 56, 68, 1, 8, true);
-    renderer.drawText(toybox::kTileFontId, 40, 282, "DOSE (TAP TO EDIT)", true);
+    renderer.drawText(toybox::kTileFontId, 40, 282, tr(STR_RX_DOSE_EDIT), true);
     renderer.drawText(toybox::kUiFontId, 40, 308,
-                      impl_->draftMedDose.empty() ? "1 dose" : impl_->draftMedDose.c_str(), true);
+                      impl_->draftMedDose.empty() ? tr(STR_RX_FALLBACK_DOSE) : impl_->draftMedDose.c_str(), true);
 
     renderer.drawRoundedRect(28, 370, kW - 56, 68, 1, 8, true);
-    renderer.drawText(toybox::kTileFontId, 104, 378, "SCHEDULE (TAP TO CHANGE)", true);
+    renderer.drawText(toybox::kTileFontId, 104, 378, tr(STR_RX_SCHED_EDIT), true);
     renderer.drawText(toybox::kUiFontId, 104, 404, core::scheduleTemplateName(impl_->draftMedTpl), true);
     renderer.drawRoundedRect(28, 370, 68, 68, 1, 8, true);
     toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 56, 370, 68, "<", true);
@@ -847,21 +868,30 @@ void RxNudgeActivity::render(RenderLock&&) {
     const bool ready = !trimCopy(impl_->draftMedName).empty();
     if (ready) {
       renderer.fillRoundedRect(28, 540, 272, 70, 8, Black);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 106, 540, 70, "SAVE MED", false);
+      const char* smLbl = tr(STR_RX_SAVE_MED);
+      toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                               28 + (272 - renderer.getTextWidth(toybox::kButtonFontId, smLbl)) / 2, 540, 70, smLbl,
+                               false);
     } else {
       renderer.drawRoundedRect(28, 540, 272, 70, 1, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 86, 540, 70, "ENTER NAME", true);
+      const char* enLbl = tr(STR_RX_ENTER_NAME);
+      toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                               28 + (272 - renderer.getTextWidth(toybox::kButtonFontId, enLbl)) / 2, 540, 70, enLbl,
+                               true);
     }
     renderer.drawRoundedRect(312, 540, 140, 70, 1, 8, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 344, 540, 70, "CANCEL", true);
+    const char* cxlLbl = tr(STR_LOTUS_CANCEL);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             312 + (140 - renderer.getTextWidth(toybox::kButtonFontId, cxlLbl)) / 2, 540, 70, cxlLbl,
+                             true);
   } else if (impl_->view == View::Today) {
     const auto vm = impl_->model->today(pid);
-    char prog[48];
-    std::snprintf(prog, sizeof(prog), "TODAY: %d of %d taken", vm.taken, vm.total);
+    char prog[64];
+    std::snprintf(prog, sizeof(prog), tr(STR_RX_TODAY_PROG_FORMAT), vm.taken, vm.total);
     renderer.drawText(toybox::kUiFontId, 20, 102, prog, true);
 
     if (vm.rows.empty()) {
-      renderer.drawText(toybox::kUiFontId, 20, 260, "No doses scheduled today.", true);
+      renderer.drawText(toybox::kUiFontId, 20, 260, tr(STR_RX_NO_DOSES_TODAY), true);
     } else {
       impl_->selectedRow = std::clamp(impl_->selectedRow, 0, static_cast<int>(vm.rows.size()) - 1);
       if (impl_->selectedRow < impl_->scroll) impl_->scroll = impl_->selectedRow;
@@ -883,23 +913,26 @@ void RxNudgeActivity::render(RenderLock&&) {
 
       // Action buttons
       renderer.fillRoundedRect(16, 616, 140, 66, 10, Black);
+      const char* takeLbl = tr(STR_RX_TAKE_BTN);
       toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
-                               16 + (140 - renderer.getTextWidth(toybox::kButtonFontId, "TAKE")) / 2, 616, 66, "TAKE",
+                               16 + (140 - renderer.getTextWidth(toybox::kButtonFontId, takeLbl)) / 2, 616, 66, takeLbl,
                                false);
       renderer.drawRoundedRect(170, 616, 140, 66, 2, 10, true);
+      const char* snzLbl = tr(STR_RX_SNOOZE_BTN);
       toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
-                               170 + (140 - renderer.getTextWidth(toybox::kButtonFontId, "SNOOZE")) / 2, 616, 66,
-                               "SNOOZE", true);
-      renderer.drawRoundedRect(324, 616, 140, 66, 2, 10, true);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
-                               324 + (140 - renderer.getTextWidth(toybox::kButtonFontId, "SKIP")) / 2, 616, 66, "SKIP",
+                               170 + (140 - renderer.getTextWidth(toybox::kButtonFontId, snzLbl)) / 2, 616, 66, snzLbl,
                                true);
+      renderer.drawRoundedRect(324, 616, 140, 66, 2, 10, true);
+      const char* skipLbl = tr(STR_RX_SKIP_BTN);
+      toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                               324 + (140 - renderer.getTextWidth(toybox::kButtonFontId, skipLbl)) / 2, 616, 66,
+                               skipLbl, true);
     }
   } else if (impl_->view == View::Prn) {
     const auto vm = impl_->model->prn(pid);
-    renderer.drawText(toybox::kDisplayFontId, 20, 108, "As-Needed (PRN)", true);
+    renderer.drawText(toybox::kDisplayFontId, 20, 108, tr(STR_RX_PRN_HDR), true);
     if (vm.rows.empty()) {
-      renderer.drawText(toybox::kUiFontId, 20, 220, "No PRN medications configured.", true);
+      renderer.drawText(toybox::kUiFontId, 20, 220, tr(STR_RX_PRN_EMPTY), true);
     } else {
       for (int i = 0; i < 5 && i < static_cast<int>(vm.rows.size()); ++i) {
         const auto& r = vm.rows[i];
@@ -911,12 +944,11 @@ void RxNudgeActivity::render(RenderLock&&) {
     }
   } else if (impl_->view == View::History) {
     const auto vm = impl_->model->history(pid, app::HistoryMode::Week, impl_->model->today(), true);
-    renderer.drawText(toybox::kDisplayFontId, 20, 112, "7-Day Adherence", true);
-    char b[64];
-    std::snprintf(b, sizeof(b), "%d%% adherence   |   Streak %d days", vm.percent, vm.streak);
+    renderer.drawText(toybox::kDisplayFontId, 20, 112, tr(STR_RX_ADH_HDR), true);
+    char b[80];
+    std::snprintf(b, sizeof(b), tr(STR_RX_ADH_STREAK_FORMAT), vm.percent, vm.streak);
     renderer.drawText(toybox::kUiFontId, 20, 166, b, true);
-    std::snprintf(b, sizeof(b), "On time: %d   Late: %d   Skipped: %d   Missed: %d", vm.onTime, vm.late, vm.skipped,
-                  vm.missed);
+    std::snprintf(b, sizeof(b), tr(STR_RX_ADH_COUNTS_FORMAT), vm.onTime, vm.late, vm.skipped, vm.missed);
     renderer.drawText(toybox::kButtonFontId, 20, 208, b, true);
 
     int y = 264;
@@ -933,11 +965,16 @@ void RxNudgeActivity::render(RenderLock&&) {
   } else if (impl_->view == View::AddQuick) {
     const auto meds = impl_->medsForProfile(pid);
     renderer.drawRoundedRect(20, 134, 214, 48, 2, 8, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 44, 134, 48, "+ CUSTOM MED", true);
+    const char* cmLbl = tr(STR_RX_CUSTOM_MED_BTN);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             20 + (214 - renderer.getTextWidth(toybox::kButtonFontId, cmLbl)) / 2, 134, 48, cmLbl, true);
 
-    char listLbl[28];
-    std::snprintf(listLbl, sizeof(listLbl), impl_->showMyMeds ? "PRESETS" : "MY MEDS (%d)",
-                  static_cast<int>(meds.size()));
+    char listLbl[36];
+    if (impl_->showMyMeds) {
+      std::snprintf(listLbl, sizeof(listLbl), "%s", tr(STR_RX_PRESETS_BTN));
+    } else {
+      std::snprintf(listLbl, sizeof(listLbl), tr(STR_RX_MY_MEDS_FORMAT), static_cast<int>(meds.size()));
+    }
     renderer.drawRoundedRect(246, 134, 214, 48, impl_->showMyMeds ? 2 : 1, 8, true);
     toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
                              246 + (214 - renderer.getTextWidth(toybox::kButtonFontId, listLbl)) / 2, 134, 48, listLbl,
@@ -945,7 +982,7 @@ void RxNudgeActivity::render(RenderLock&&) {
 
     if (impl_->showMyMeds) {
       if (meds.empty()) {
-        renderer.drawText(toybox::kUiFontId, 24, 240, "No medications for this user.", true);
+        renderer.drawText(toybox::kUiFontId, 24, 240, tr(STR_RX_NO_USER_MEDS), true);
       } else {
         const int nMed = static_cast<int>(meds.size());
         for (int i = 0; i < 5 && i + impl_->medScroll < nMed; ++i) {
@@ -955,21 +992,30 @@ void RxNudgeActivity::render(RenderLock&&) {
           renderer.drawText(toybox::kUiFontId, 32, ry + 8, m->name.c_str(), true);
           renderer.drawText(toybox::kTileFontId, 32, ry + 36, m->doseText.c_str(), true);
           renderer.drawRoundedRect(kW - 108, ry + 8, 78, 48, 1, 6, true);
-          toybox::drawCapsCentered(renderer, toybox::kTileFontId, kW - 86, ry + 8, 48, "DEL", true);
+          const char* dlLbl = tr(STR_RX_DEL_BTN);
+          toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                                   (kW - 108) + (78 - renderer.getTextWidth(toybox::kTileFontId, dlLbl)) / 2, ry + 8,
+                                   48, dlLbl, true);
         }
         if (nMed > 5) {
           renderer.drawRoundedRect(20, 580, 100, 52, 1, 8, true);
-          toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 46, 580, 52, "PREV", true);
+          const char* pvLbl = tr(STR_RX_PREV_BTN);
+          toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                                   20 + (100 - renderer.getTextWidth(toybox::kButtonFontId, pvLbl)) / 2, 580, 52, pvLbl,
+                                   true);
           renderer.drawRoundedRect(kW - 120, 580, 100, 52, 1, 8, true);
-          toybox::drawCapsCentered(renderer, toybox::kButtonFontId, kW - 94, 580, 52, "NEXT", true);
+          const char* nxLbl = tr(STR_RX_NEXT_BTN);
+          toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                                   (kW - 120) + (100 - renderer.getTextWidth(toybox::kButtonFontId, nxLbl)) / 2, 580,
+                                   52, nxLbl, true);
         }
       }
     } else {
       const char* labels[4] = {
-          "Vitamin D3 - 1000 IU (Morning)",
-          "Omega-3 - 1 cap (Twice Daily)",
-          "Ibuprofen - 200 mg (As Needed)",
-          "Magnesium - 400 mg (Bedtime)",
+          tr(STR_RX_PRESET_1),
+          tr(STR_RX_PRESET_2),
+          tr(STR_RX_PRESET_3),
+          tr(STR_RX_PRESET_4),
       };
       for (int i = 0; i < 4; ++i) {
         const bool sel = (impl_->quickIdx == i);
@@ -977,7 +1023,7 @@ void RxNudgeActivity::render(RenderLock&&) {
         toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 34, 198 + i * 74, 64, labels[i], true);
       }
       renderer.fillRoundedRect(20, 514, kW - 40, 68, 12, Black);
-      const char* add = "ADD PRESET";
+      const char* add = tr(STR_RX_ADD_PRESET);
       toybox::drawCapsCentered(renderer, toybox::kDisplayFontId,
                                (kW - renderer.getTextWidth(toybox::kDisplayFontId, add)) / 2, 514, 68, add, false);
     }
@@ -986,7 +1032,7 @@ void RxNudgeActivity::render(RenderLock&&) {
   // Bottom 4-tab bar (hidden during full-screen modals)
   if (impl_->modal == Modal::None) {
     renderer.drawLine(0, 724, kW, 724, true);
-    const char* tabs[4] = {"TODAY", "PRN", "STATS", "+ ADD"};
+    const char* tabs[4] = {tr(STR_RX_TAB_TODAY), tr(STR_RX_TAB_PRN), tr(STR_RX_TAB_STATS), tr(STR_RX_TAB_ADD)};
     for (int i = 0; i < 4; ++i) {
       const int x = i * (kW / 4);
       const bool active = (static_cast<int>(impl_->view) == i);

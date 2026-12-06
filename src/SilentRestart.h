@@ -26,3 +26,5 @@ void restartToHomeAfterStorageHandoff();
 // Same handoff reboot, landing in the shelf app that was open (the title the
 // shelf recorded when it opened it), or on Home if nothing was.
 void restartToAppAfterStorageHandoff();
+// Reboot after switching the active user profile, bypassing the boot profile gate.
+void restartAfterProfileSwitch();

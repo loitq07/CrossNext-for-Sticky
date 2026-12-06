@@ -1,6 +1,7 @@
 #include "XkcdActivity.h"
 
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 #include <PngToBmpConverter.h>
@@ -309,7 +310,7 @@ void XkcdActivity::fillListRows() {
     // The read mark goes in the value slot, not a subtitle: a row's title band
     // is one line tall the moment it has a subtitle, so a wrapping label would
     // be drawn straight through it.
-    snprintf(rowValues_[rowCount_], sizeof(rowValues_[0]), "%s", isRead(c.num) ? "READ" : "");
+    snprintf(rowValues_[rowCount_], sizeof(rowValues_[0]), "%s", isRead(c.num) ? tr(STR_XKCD_READ) : "");
 
     rowItems_[rowCount_] = fui::ListItem{};
     rowItems_[rowCount_].label = rowLabels_[rowCount_];
@@ -318,7 +319,7 @@ void XkcdActivity::fillListRows() {
     ++rowCount_;
   }
 
-  snprintf(listRight_, sizeof(listRight_), "%d OF %d", listFirst_ + 1, archive_.count());
+  snprintf(listRight_, sizeof(listRight_), tr(STR_XKCD_PAGE_OF_FMT), listFirst_ + 1, archive_.count());
 }
 
 void XkcdActivity::typeDigit(const int digit) {
@@ -352,9 +353,9 @@ void XkcdActivity::goToTyped() {
   if (pos < 0) {
     // GO is dimmed in this state, so arriving here means the index moved under
     // us. Say which number rather than failing silently.
-    char why[64];
-    snprintf(why, sizeof(why), "#%d is not in the pack on this card.", n);
-    showNotice("NOT HERE", why);
+    char why[96];
+    snprintf(why, sizeof(why), tr(STR_XKCD_NUM_NOT_IN_PACK_FMT), n);
+    showNotice(tr(STR_XKCD_NOT_HERE), why);
     return;
   }
   openComicAt(pos);
@@ -362,7 +363,7 @@ void XkcdActivity::goToTyped() {
 
 void XkcdActivity::openComicAt(const int position) {
   if (!loadComic(position)) {
-    showNotice("MISSING", "That comic is not in the pack on this card.");
+    showNotice(tr(STR_XKCD_MISSING), tr(STR_XKCD_COMIC_MISSING));
     return;
   }
   view_ = View::Reader;
@@ -643,7 +644,7 @@ void XkcdActivity::handleAction(const fui::ActionId action, const int16_t value)
     case xkcdui::ActionDownloadPack:
       // WiFi is already up: this action only exists on the notice that the
       // update flow shows after its own WiFi step found no pack.
-      showNotice("DOWNLOADING", "The archive is on its way.");
+      showNotice(tr(STR_XKCD_DOWNLOADING), tr(STR_XKCD_ARCHIVE_ON_WAY));
       downloadQueued_ = true;
       requestUpdate();
       break;
@@ -759,39 +760,26 @@ void XkcdActivity::onWifiChosen(const bool connected) {
   }
   // Paint the busy screen now; the fetch happens one loop pass later, so the
   // panel is never blank while the radio works.
-  showNotice("UPDATING", "Asking xkcd.com what is new.");
+  showNotice(tr(STR_XKCD_UPDATING), tr(STR_XKCD_ASKING_NEW));
   view_ = View::Updating;
   updateQueued_ = true;
   requestUpdate();
 }
 
-// The whole pack, from the rolling `xkcd-pack` release. Three sequential
-// downloads to .part names; the real names appear only when all three are
-// complete, so a torn download can never masquerade as a corrupt pack -- the
-// app just finds no pack, exactly as before the attempt.
-//
-// Synchronous, like runUpdate(): loop() is blocked, but the render task is
-// not, so progress paints through requestUpdateAndWait(). The input pump in
-// the progress callback is the sanctioned exception to the one-pump rule --
-// nothing else pumps while this blocks, and without it Back could not cancel
-// a multi-minute download.
 void XkcdActivity::runPackDownload() {
   constexpr const char* kPackBase = "https://github.com/ma-r-s/crossplay/releases/download/xkcd-pack/";
   struct Part {
     const char* file;   // asset name and final basename
-    const char* label;  // what the progress line calls it
+    StrId labelId;      // what the progress line calls it
   };
   constexpr Part kParts[] = {
-      {"index.dat", "the index"},
-      {"text.dat", "the text"},
-      {"images.dat", "the comics"},
+      {"index.dat", StrId::STR_XKCD_PART_INDEX},
+      {"text.dat", StrId::STR_XKCD_PART_TEXT},
+      {"images.dat", StrId::STR_XKCD_PART_COMICS},
   };
 
-  // exists() first: SdFat's mkdir refuses a directory that is already there
-  // (it opens the entry O_CREAT | O_EXCL), so a bare mkdir worked once and
-  // then told every retry that the card was not writable (card #475).
   if (!Storage.exists(kDir) && !Storage.mkdir(kDir)) {
-    showNotice("NO ROOM", "Could not create /xkcd on the card. Is the card in, and writable?");
+    showNotice(tr(STR_XKCD_NO_ROOM), tr(STR_XKCD_NO_MKDIR));
     return;
   }
 
@@ -805,24 +793,19 @@ void XkcdActivity::runPackDownload() {
 
     size_t lastPainted = 0;
     const auto progress = [this, &part, &lastPainted, &homeAfterCancel](const size_t got, const size_t total) {
-      // Repaint every ~8MB: each paint is an e-ink refresh, and 140MB at
-      // finer steps would spend more time refreshing than downloading.
       if (got - lastPainted >= 8u * 1024u * 1024u || (total > 0 && got == total)) {
         lastPainted = got;
         if (total > 0) {
-          snprintf(noticeBody_, sizeof(noticeBody_), "Fetching %s: %u of %u MB. Back stops it.", part.label,
+          snprintf(noticeBody_, sizeof(noticeBody_), tr(STR_XKCD_FETCH_TOTAL_FMT), I18N.get(part.labelId),
                    static_cast<unsigned>(got >> 20), static_cast<unsigned>(total >> 20));
         } else {
-          snprintf(noticeBody_, sizeof(noticeBody_), "Fetching %s: %u MB so far. Back stops it.", part.label,
+          snprintf(noticeBody_, sizeof(noticeBody_), tr(STR_XKCD_FETCH_SO_FAR_FMT), I18N.get(part.labelId),
                    static_cast<unsigned>(got >> 20));
         }
         requestUpdateAndWait();
       }
       mappedInput.update();
       if (mappedInput.wasReleased(MappedInputManager::Button::Back)) downloadCancel_ = true;
-      // The pump above consumes the one-shot home event before ActivityManager
-      // can see it; treat it as a cancel too rather than dropping the intent.
-      // The user lands on the STOPPED notice and their next Home works.
       if (mappedInput.wasHomeGesture()) {
         downloadCancel_ = true;
         homeAfterCancel = true;
@@ -837,12 +820,12 @@ void XkcdActivity::runPackDownload() {
         Storage.remove(tmp);
       }
       if (err == HttpDownloader::ABORTED) {
-        showNotice("STOPPED", homeAfterCancel ? "Download stopped. Nothing was kept; Home works now."
-                                              : "Download stopped. Nothing was kept.");
+        showNotice(tr(STR_XKCD_STOPPED),
+                   homeAfterCancel ? tr(STR_XKCD_DL_STOPPED_HOME) : tr(STR_XKCD_DL_STOPPED));
       } else if (err == HttpDownloader::FILE_ERROR) {
-        showNotice("CARD TROUBLE", "The card would not take the file. Nothing was kept.");
+        showNotice(tr(STR_XKCD_CARD_TROUBLE), tr(STR_XKCD_CARD_REFUSED));
       } else {
-        showNotice("NO ANSWER", "The download did not answer. The card is unchanged; try again later.");
+        showNotice(tr(STR_XKCD_NO_ANSWER), tr(STR_XKCD_DL_NO_ANSWER));
       }
       return;
     }
@@ -855,20 +838,20 @@ void XkcdActivity::runPackDownload() {
     snprintf(fin, sizeof(fin), "%s/%s", kDir, part.file);
     Storage.remove(fin);  // a half pack from some earlier era must not block the rename
     if (!Storage.rename(tmp, fin)) {
-      showNotice("CARD TROUBLE", "Downloaded, but the card refused the final rename. Try again.");
+      showNotice(tr(STR_XKCD_CARD_TROUBLE), tr(STR_XKCD_RENAME_REFUSED));
       return;
     }
   }
 
   if (!openArchive()) {
-    showNotice("BAD PACK", "Downloaded, but the pack did not open. Try again later.");
+    showNotice(tr(STR_XKCD_BAD_PACK), tr(STR_XKCD_PACK_NOT_OPEN));
     return;
   }
   archiveOpen_ = true;
-  char body[96];
-  snprintf(body, sizeof(body), "%d comics, through #%u. UPDATE fetches anything newer.", archive_.count(),
+  char body[160];
+  snprintf(body, sizeof(body), tr(STR_XKCD_PACK_READY_FMT), archive_.count(),
            static_cast<unsigned>(archive_.maxNum()));
-  showNotice("ALL OF IT", body, "READ", xkcdui::ActionOpenLatest);
+  showNotice(tr(STR_XKCD_ALL_OF_IT), body, tr(STR_XKCD_READ), xkcdui::ActionOpenLatest);
 }
 
 // One comic: metadata, artwork, convert, append. Returns false with a reason
@@ -880,7 +863,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
 
   std::string meta;
   if (!HttpDownloader::fetchUrl(url, meta)) {
-    snprintf(whyNot, whyNotCap, "Could not reach xkcd.com for #%u.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_REACH_FMT), static_cast<unsigned>(num));
     return false;
   }
 
@@ -966,7 +949,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   char title[64];
   char alt[512];
   if (!field("img", img, sizeof(img), false)) {
-    snprintf(whyNot, whyNotCap, "#%u has no artwork.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_NO_ART_FMT), static_cast<unsigned>(num));
     return false;
   }
   field("safe_title", title, sizeof(title), true);
@@ -997,7 +980,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
     }
   };
   if (HttpDownloader::downloadToFile(img, kTmpPng, pump, &updateCancel_) != HttpDownloader::OK) {
-    snprintf(whyNot, whyNotCap, "Could not download the artwork for #%u.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_DL_ART_FMT), static_cast<unsigned>(num));
     return false;
   }
 
@@ -1016,12 +999,12 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
     HalFile png;
     HalFile bmp;
     if (!Storage.openFileForRead("XKCD", kTmpPng, png) || !Storage.openFileForWrite("XKCD", kTmpBmp, bmp)) {
-      snprintf(whyNot, whyNotCap, "No room on the card for #%u.", static_cast<unsigned>(num));
+      snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_NO_ROOM_FMT), static_cast<unsigned>(num));
       return false;
     }
     if (!PngToBmpConverter::pngFileTo1BitBmpStreamFitWithin(png, bmp, xkcd::kPanelWidth, xkcd::kMaxComicHeight)) {
       bmp.close();
-      snprintf(whyNot, whyNotCap, "#%u is in a format this build cannot decode.", static_cast<unsigned>(num));
+      snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_DECODE_FMT), static_cast<unsigned>(num));
       return false;
     }
     bmp.close();
@@ -1032,12 +1015,12 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   // set bit there means *white* where ours means ink.
   HalFile bmp;
   if (!Storage.openFileForRead("XKCD", kTmpBmp, bmp)) {
-    snprintf(whyNot, whyNotCap, "Lost the converted artwork for #%u.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_LOST_ART_FMT), static_cast<unsigned>(num));
     return false;
   }
   uint8_t head[62];
   if (bmp.read(head, sizeof(head)) != static_cast<int>(sizeof(head))) {
-    snprintf(whyNot, whyNotCap, "The converted artwork for #%u is truncated.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_TRUNC_ART_FMT), static_cast<unsigned>(num));
     return false;
   }
   const int32_t bw = static_cast<int32_t>(head[18] | (head[19] << 8) | (head[20] << 16) | (head[21] << 24));
@@ -1045,7 +1028,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   const bool topDown = bh < 0;
   if (bh < 0) bh = -bh;
   if (bw <= 0 || bh <= 0 || bw > xkcd::kPanelWidth || bh > xkcd::kMaxComicHeight || !topDown) {
-    snprintf(whyNot, whyNotCap, "#%u came out %dx%d, which the pack cannot hold.", static_cast<unsigned>(num),
+    snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_DIMS_FMT), static_cast<unsigned>(num),
              static_cast<int>(bw), static_cast<int>(bh));
     return false;
   }
@@ -1053,7 +1036,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   const int srcStride = ((bw + 31) / 32) * 4;
   const int dstStride = (bw + 7) / 8;
   if (srcStride > kMaxStride * 4 || dstStride > kMaxStride) {
-    snprintf(whyNot, whyNotCap, "#%u is wider than this build supports.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_WIDER_FMT), static_cast<unsigned>(num));
     return false;
   }
 
@@ -1061,7 +1044,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   HalFile texts;
   HalFile index;
   if (!Storage.openFileForRead("XKCD", kImagePath, images)) {
-    snprintf(whyNot, whyNotCap, "The pack is missing images.dat.");
+    snprintf(whyNot, whyNotCap, "%s", tr(STR_XKCD_ERR_NO_IMAGES));
     return false;
   }
   const uint32_t imageOffset = static_cast<uint32_t>(images.size());
@@ -1071,17 +1054,17 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   // numbers, so appending to index.dat keeps it sorted, which is the one
   // property the binary search depends on.
   if (!Storage.openFileForAppend("XKCD", kImagePath, images)) {
-    snprintf(whyNot, whyNotCap, "Could not append to images.dat.");
+    snprintf(whyNot, whyNotCap, "%s", tr(STR_XKCD_ERR_APPEND_IMAGES));
     return false;
   }
   auto srcRow = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(srcStride));
   if (!srcRow) {
-    snprintf(whyNot, whyNotCap, "Out of memory converting #%u.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_OOM_FMT), static_cast<unsigned>(num));
     return false;
   }
   for (int y = 0; y < bh; ++y) {
     if (bmp.read(srcRow.get(), srcStride) != srcStride) {
-      snprintf(whyNot, whyNotCap, "#%u is truncated at row %d.", static_cast<unsigned>(num), y);
+      snprintf(whyNot, whyNotCap, tr(STR_XKCD_ERR_TRUNC_ROW_FMT), static_cast<unsigned>(num), y);
       images.close();
       return false;
     }
@@ -1100,7 +1083,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
     texts.close();
   }
   if (!Storage.openFileForAppend("XKCD", kTextPath, texts)) {
-    snprintf(whyNot, whyNotCap, "Could not append to text.dat.");
+    snprintf(whyNot, whyNotCap, "%s", tr(STR_XKCD_ERR_APPEND_TEXT));
     return false;
   }
   texts.write(reinterpret_cast<const uint8_t*>(title), strlen(title) + 1);
@@ -1118,7 +1101,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   uint8_t rec[xkcd::kIndexRecordBytes];
   xkcd::encodeRecord(c, rec);
   if (!Storage.openFileForAppend("XKCD", kIndexPath, index)) {
-    snprintf(whyNot, whyNotCap, "Could not append to index.dat.");
+    snprintf(whyNot, whyNotCap, "%s", tr(STR_XKCD_ERR_APPEND_INDEX));
     return false;
   }
   index.write(rec, sizeof(rec));
@@ -1130,16 +1113,16 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
 }
 
 void XkcdActivity::runUpdate() {
-  char why[128] = {0};
+  char why[192] = {0};
 
   std::string latestJson;
   if (!HttpDownloader::fetchUrl("https://xkcd.com/info.0.json", latestJson)) {
-    showNotice("NO ANSWER", "xkcd.com did not answer. The archive on the card is unchanged.");
+    showNotice(tr(STR_XKCD_NO_ANSWER), tr(STR_XKCD_UP_NO_ANSWER));
     return;
   }
   const size_t at = latestJson.find("\"num\": ");
   if (at == std::string::npos) {
-    showNotice("NO ANSWER", "xkcd.com answered with something this build did not understand.");
+    showNotice(tr(STR_XKCD_NO_ANSWER), tr(STR_XKCD_UP_BAD_JSON));
     return;
   }
   const uint16_t latest = static_cast<uint16_t>(atoi(latestJson.c_str() + at + 7));
@@ -1149,15 +1132,13 @@ void XkcdActivity::runUpdate() {
     // First run. Nobody copies files to a card: the pre-built pack (see
     // docs/apps/xkcd-pack-format.md for why the bulk cannot be converted
     // on-device) is a release asset, and the device fetches it itself.
-    showNotice("THE ARCHIVE",
-               "The whole xkcd archive is about 3300 comics, a 140MB download "
-               "onto this card. It takes a few minutes on WiFi, once.",
-               "DOWNLOAD", xkcdui::ActionDownloadPack);
+    showNotice(tr(STR_XKCD_ARCHIVE_TITLE), tr(STR_XKCD_ARCHIVE_DESC), tr(STR_XKCD_DOWNLOAD_BTN),
+               xkcdui::ActionDownloadPack);
     return;
   }
   if (latest <= have) {
     waiting_ = 0;
-    showNotice("UP TO DATE", "Nothing new since the last one on the card.");
+    showNotice(tr(STR_XKCD_UP_TO_DATE), tr(STR_XKCD_NOTHING_SINCE));
     return;
   }
 
@@ -1213,7 +1194,7 @@ void XkcdActivity::runUpdate() {
       // released before requestUpdateAndWait(), which asserts against being
       // called under it. Same shape as HackerNewsActivity::request().
       RenderLock lock(*this);
-      snprintf(noticeBody_, sizeof(noticeBody_), "Comic %d of %d: #%u. Back stops it.", attempted, toGet,
+      snprintf(noticeBody_, sizeof(noticeBody_), tr(STR_XKCD_COMIC_PROG_FMT), attempted, toGet,
                static_cast<unsigned>(n));
     }
     requestUpdateAndWait();
@@ -1289,22 +1270,19 @@ void XkcdActivity::runUpdate() {
     archiveOpen_ = openArchive();
   }
 
-  char body[192];
+  char body[256];
   if (updateCancel_) {
-    // Kept, not discarded: each comic was committed as it arrived, and the
-    // header above now names the last one that really did. The next update
-    // starts from there.
-    snprintf(body, sizeof(body), "Stopped. %d of %d kept; the rest are still there next time.%s", fetched_, toGet,
-             updateHomeCancel_ ? " Home works now." : "");
-    showNotice("STOPPED", body);
+    snprintf(body, sizeof(body),
+             updateHomeCancel_ ? tr(STR_XKCD_UP_STOPPED_HOME_FMT) : tr(STR_XKCD_UP_STOPPED_FMT), fetched_, toGet);
+    showNotice(tr(STR_XKCD_STOPPED), body);
   } else if (fetched_ == 0) {
-    snprintf(body, sizeof(body), "%s", why[0] ? why : "Nothing was added.");
-    showNotice("NOTHING NEW", body);
+    snprintf(body, sizeof(body), "%s", why[0] ? why : tr(STR_XKCD_NOTHING_ADDED));
+    showNotice(tr(STR_XKCD_NOTHING_NEW), body);
   } else {
-    snprintf(body, sizeof(body), "Added %d. The newest on the card is now #%u.", fetched_,
+    snprintf(body, sizeof(body), tr(STR_XKCD_ADDED_FMT), fetched_,
              static_cast<unsigned>(archive_.maxNum()));
     waiting_ = 0;
-    showNotice("UPDATED", body);
+    showNotice(tr(STR_XKCD_UPDATED), body);
   }
 }
 

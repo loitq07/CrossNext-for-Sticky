@@ -1,5 +1,6 @@
 #include "WikipediaScreens.h"
 
+#include <I18n.h>
 #include <cstdio>
 #include <cstring>
 
@@ -227,7 +228,7 @@ fui::Rect drawField(toybox::Screen& screen, const SearchModel& model, const bool
   const int16_t right = static_cast<int16_t>(clear ? 52 + 4 : 12);
   const fui::Rect text = field.inset(fui::Insets{0, right, 0, 12});
   if (empty) {
-    drawLabel(screen, text, "SEARCH WIKIPEDIA", toybox::kSmallFont, fui::TextAlign::Left, toybox::kButtonCut);
+    drawLabel(screen, text, tr(STR_WIKI_SEARCH_CAPS), toybox::kSmallFont, fui::TextAlign::Left, toybox::kButtonCut);
   } else {
     drawLine(screen, text, model.query, toybox::kBodyFont);
   }
@@ -251,7 +252,7 @@ void drawResults(toybox::Screen& screen, const SearchModel& model, int16_t y, co
     drawProse(screen,
               fui::Rect{static_cast<int16_t>(body.x + kMargin), static_cast<int16_t>(y + 12),
                         static_cast<int16_t>(body.width - kMargin * 2), 60},
-              "No article with that name");
+              tr(STR_WIKI_NO_MATCH));
   }
   // The list looks complete when it is not ("Where did Tokyo go?"): when
   // there are more matches than the panel holds, the last line says so,
@@ -266,7 +267,7 @@ void drawResults(toybox::Screen& screen, const SearchModel& model, int16_t y, co
   }
   if ((model.moreResults || drawn < model.resultCount) && y + kCaptionHeight <= bottom) {
     drawCaption(screen, fui::Rect{body.x, static_cast<int16_t>(y + 4), body.width, kCaptionHeight},
-                "KEEP TYPING FOR MORE");
+                tr(STR_WIKI_KEEP_TYPING));
   }
 }
 
@@ -285,7 +286,7 @@ int16_t drawPartsRow(toybox::Screen& screen, const SearchModel& model, const int
 int16_t drawRecent(toybox::Screen& screen, const SearchModel& model, int16_t y, const int16_t bottom) {
   if (model.recentCount == 0 || y + kCaptionHeight + kRowMin > bottom) return y;
   const fui::Rect body = screen.body();
-  drawCaption(screen, fui::Rect{body.x, y, body.width, kCaptionHeight}, "RECENT");
+  drawCaption(screen, fui::Rect{body.x, y, body.width, kCaptionHeight}, tr(STR_WIKI_RECENT_CAPS));
   y = static_cast<int16_t>(y + kCaptionHeight);
   for (int i = 0; i < model.recentCount && i < kMaxRecent; ++i) {
     const int16_t h = drawTitleRow(screen, y, bottom, model.recent[i].title, ActionRecent, i, true);
@@ -318,7 +319,7 @@ void drawCountLine(toybox::Screen& screen, const int16_t bottom, const char* tex
     drawLabel(screen,
               fui::Rect{static_cast<int16_t>(body.x + kMargin), static_cast<int16_t>(top + kCountLine - 4),
                         static_cast<int16_t>(body.width - kMargin * 2), static_cast<int16_t>(kDoorLine - 4)},
-              "TAP HERE FOR A NEWER PACK", toybox::kSmallFont, fui::TextAlign::Center, toybox::kButtonCut);
+              tr(STR_WIKI_NEWER_PACK), toybox::kSmallFont, fui::TextAlign::Center, toybox::kButtonCut);
   }
   screen.frame().hit(row, ActionInstall);
 }
@@ -354,7 +355,7 @@ void buildSearch(toybox::Screen& screen, const SearchModel& model) {
     // The card: filled, the loudest thing on the page, when there is an
     // article to go back to. Dimmed, not gone, when there is none yet, so the
     // page keeps its shape from the first open on.
-    const char* title = model.continueTitle ? model.continueTitle : "Open any article and it waits here.";
+    const char* title = model.continueTitle ? model.continueTitle : tr(STR_WIKI_EMPTY_CONTINUE);
     const TitleFit fit = fitTitle(screen, static_cast<int16_t>(inner - 28), title, toybox::kBodyFont);
     const int16_t textHeight = static_cast<int16_t>(fit.lines * screen.target().lineHeight(toybox::kBodyFont));
     const fui::Rect card{static_cast<int16_t>(body.x + kMargin), y, inner,
@@ -365,11 +366,11 @@ void buildSearch(toybox::Screen& screen, const SearchModel& model) {
       screen.target().fill(card,
                            live ? fui::Paint::solid(fui::Color::Black) : fui::Paint::dither(fui::Color::LightGray));
       drawLabel(screen, fui::Rect{static_cast<int16_t>(card.x + 14), static_cast<int16_t>(card.y + 12), 220, 24},
-                "CONTINUE", toybox::kSmallFont, fui::TextAlign::Left, toybox::kButtonCut, ink);
+                tr(STR_UI_CONTINUE_FF3DBB), toybox::kSmallFont, fui::TextAlign::Left, toybox::kButtonCut, ink);
       if (live && model.continuePage > 0) {
         // Where it lands, so the card says what it does before it is pressed.
         char page[24];
-        snprintf(page, sizeof(page), "PAGE %d", model.continuePage);
+        snprintf(page, sizeof(page), tr(STR_WIKI_PAGE_CAPS_FORMAT), model.continuePage);
         drawLabel(screen,
                   fui::Rect{static_cast<int16_t>(card.right() - 14 - 160), static_cast<int16_t>(card.y + 12), 160, 24},
                   page, toybox::kSmallFont, fui::TextAlign::Right, toybox::kButtonCut, ink);
@@ -384,7 +385,7 @@ void buildSearch(toybox::Screen& screen, const SearchModel& model) {
   }
   {
     const fui::Rect box{static_cast<int16_t>(body.x + kMargin), y, inner, 52};
-    if (box.bottom() <= list) drawAction(screen, box, "RANDOM ARTICLE", ActionRandom, false);
+    if (box.bottom() <= list) drawAction(screen, box, tr(STR_WIKI_RANDOM_CAPS), ActionRandom, false);
     y = static_cast<int16_t>(box.bottom() + 20);
   }
   // The count line before the recent trail: the frame holds 24 targets and
@@ -429,7 +430,7 @@ void buildArticleFooter(toybox::Screen& screen, const ArticleFooterModel& model)
 }
 
 int buildContents(toybox::Screen& screen, const ContentsModel& model) {
-  chrome(screen, model.title, "CLOSE", ActionClose, false, true);
+  chrome(screen, model.title, tr(STR_MNOTE_CLOSE_BTN), ActionClose, false, true);
   const fui::Rect body = screen.body();
   int16_t y = static_cast<int16_t>(body.y + 8);
   // Room for the window line under the rows.
@@ -466,33 +467,25 @@ int buildContents(toybox::Screen& screen, const ContentsModel& model) {
   // buttons or by tapping the line.
   if (model.first > 0 || model.first + shown < model.count) {
     char where[48];
-    snprintf(where, sizeof(where), "%d-%d of %d", model.first + 1, model.first + shown, model.count);
+    snprintf(where, sizeof(where), "%d-%d / %d", model.first + 1, model.first + shown, model.count);
     const fui::Rect line{static_cast<int16_t>(body.x + kMargin), static_cast<int16_t>(body.bottom() - 34),
                          static_cast<int16_t>(body.width - kMargin * 2), 30};
     drawLine(screen, line, where, toybox::kSmallFont);
-    drawLine(screen, line, model.first + shown < model.count ? "MORE >" : "< FIRST", toybox::kSmallFont,
-             fui::TextAlign::Right);
+    drawLine(screen, line, model.first + shown < model.count ? tr(STR_WIKI_MORE_GT) : tr(STR_WIKI_LT_FIRST),
+             toybox::kSmallFont, fui::TextAlign::Right);
     screen.frame().hit(line, ActionMore);
   }
   return shown;
 }
 
-// The first-open screen. The address first, the sentence, then the square
-// the activity fills with the QR code, then what the cable is doing. Every
-// box is sized from the reader's own line height: the panel showed the
-// address and both sentences cut when a 72 px box met a 40 px line.
 fui::Rect buildInstall(toybox::Screen& screen, const InstallModel& model) {
-  chrome(screen, "GET WIKIPEDIA");
+  chrome(screen, tr(STR_WIKI_GET_CAPS));
   const fui::Rect body = screen.body();
   const int16_t inner = static_cast<int16_t>(body.width - kMargin * 2);
   const int16_t lineHeight = screen.target().lineHeight(toybox::kBodyFont);
   const int16_t twoLines = static_cast<int16_t>(lineHeight * 2);
   int16_t y = static_cast<int16_t>(body.y + 20);
 
-  // The one string that has to be read off the glass and typed: the reading
-  // face, bold. It has no space to wrap at, so one line of it ended in an
-  // ellipsis on the panel ("crossplay.ma-r-s.com/wikipe..."); the host goes
-  // on one line and the path on the next, each whole.
   fui::TextStyle address = textStyle(toybox::kBodyFont, fui::TextAlign::Center);
   address.bold = true;
   address.maxLines = 1;
@@ -510,17 +503,17 @@ fui::Rect buildInstall(toybox::Screen& screen, const InstallModel& model) {
     screen.target().text(fui::Rect{static_cast<int16_t>(body.x + kMargin), y, inner, lineHeight}, model.url, address);
   }
   y = static_cast<int16_t>(y + lineHeight + 10);
-  drawProse(screen, fui::Rect{static_cast<int16_t>(body.x + kMargin), y, inner, twoLines},
-            "Open this in Chrome or Edge on a computer. About ten minutes.", fui::TextAlign::Center);
+  drawProse(screen, fui::Rect{static_cast<int16_t>(body.x + kMargin), y, inner, twoLines}, tr(STR_WIKI_INST_BROWSER),
+            fui::TextAlign::Center);
   y = static_cast<int16_t>(y + twoLines + 12);
 
   const int16_t side = 232;
   const fui::Rect qr{static_cast<int16_t>(body.x + (body.width - side) / 2), y, side, side};
   y = static_cast<int16_t>(qr.bottom() + 20);
 
-  const char* status = "Then plug the reader into the computer with its cable.";
-  if (model.stage == InstallModel::Stage::Connected) status = "Connected. Follow the page on the computer.";
-  if (model.stage == InstallModel::Stage::Failed) status = "The card could not be shared. Try again.";
+  const char* status = tr(STR_WIKI_INST_WAIT);
+  if (model.stage == InstallModel::Stage::Connected) status = tr(STR_WIKI_INST_CONN);
+  if (model.stage == InstallModel::Stage::Failed) status = tr(STR_WIKI_INST_FAIL);
   drawProse(screen, fui::Rect{static_cast<int16_t>(body.x + kMargin), y, inner, twoLines}, status,
             fui::TextAlign::Center);
   y = static_cast<int16_t>(y + twoLines + 8);
@@ -530,7 +523,7 @@ fui::Rect buildInstall(toybox::Screen& screen, const InstallModel& model) {
   }
   if (model.stage == InstallModel::Stage::Failed) {
     const fui::Rect box{static_cast<int16_t>(body.x + kMargin), static_cast<int16_t>(body.bottom() - 80), inner, 56};
-    drawAction(screen, box, "TRY AGAIN", ActionRetry, true);
+    drawAction(screen, box, tr(STR_UI_TRY_AGAIN_B2CA91), ActionRetry, true);
   }
   return qr;
 }

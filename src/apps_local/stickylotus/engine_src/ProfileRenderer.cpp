@@ -1,6 +1,8 @@
 #include "sticky_lotus/ui/AppRenderer.h"
+#include <I18n.h>
 #include <algorithm>
 #include <charconv>
+#include <cstdio>
 #include <cstring>
 namespace sticky_lotus::ui {
 // Keep each dialog in its own frame. ESP32 GCC otherwise reserves temporary
@@ -26,7 +28,7 @@ void AppRenderer::drawProfiles(const GameState& game,const ProfileView& v) {
             const auto id=game.profiles.seat(i);
             if(id>=0) button(profileRow(i),game.profiles.at(id).name);
             else {
-                std::strcpy(label,"Player 1 (guest)"); label[7]=static_cast<char>('1'+i);
+                std::snprintf(label, sizeof(label), tr(STR_LOTUS_GUEST_PLAYER_FORMAT), static_cast<int>(i + 1));
                 button(profileRow(i),label);
             }
         }
@@ -77,12 +79,12 @@ void AppRenderer::drawProfiles(const GameState& game,const ProfileView& v) {
         for(int row=0;row<5;++row) {
             const int id=v.page*5+row; if(id>=static_cast<int>(game.profiles.size())) break;
             const auto& p=game.profiles.at(id);
-            std::strcpy(label,p.name); // Validated names contain at most 16 bytes.
-            if(select && game.profiles.used(id,v.seat,game.getPlayerCount())) std::strcat(label," (move here)");
-            else if(!select) {
-                std::strcat(label,"   ");
-                auto end=std::to_chars(label+std::strlen(label),label+sizeof(label)-6,p.wins).ptr;
-                std::strcpy(end,p.wins==1?" win":" wins");
+            std::snprintf(label, sizeof(label), "%s", p.name);
+            if(select && game.profiles.used(id,v.seat,game.getPlayerCount())) {
+                std::snprintf(label, sizeof(label), "%s%s", p.name, tr(STR_LOTUS_MOVE_HERE));
+            } else if(!select) {
+                std::snprintf(label, sizeof(label), "%s   %u%s", p.name, static_cast<unsigned>(p.wins),
+                              p.wins==1 ? tr(STR_LOTUS_WIN_SG) : tr(STR_LOTUS_WIN_PL));
             }
             button(profileRow(row),label,select && game.profiles.seat(v.seat)==id);
         }

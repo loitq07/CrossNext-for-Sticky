@@ -1,5 +1,7 @@
 #include "pregnancy_state.h"
 
+#include <I18n.h>
+
 #include <algorithm>
 
 namespace {
@@ -194,11 +196,11 @@ const char *pregnancy_stage_name(PregnancyStage stage)
 {
     switch (stage) {
     case PregnancyStage::FirstTrimester:
-        return "FIRST TRIMESTER";
+        return tr(STR_PREG_STAGE_1);
     case PregnancyStage::SecondTrimester:
-        return "SECOND TRIMESTER";
+        return tr(STR_PREG_STAGE_2);
     case PregnancyStage::ThirdTrimester:
-        return "THIRD TRIMESTER";
+        return tr(STR_PREG_STAGE_3);
     }
-    return "UNKNOWN";
+    return tr(STR_PREG_STAGE_UNKNOWN);
 }

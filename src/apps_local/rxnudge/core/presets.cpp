@@ -1,5 +1,7 @@
 #include "core/presets.h"
 
+#include <I18n.h>
+
 #include <cstdio>
 
 namespace core {
@@ -37,11 +39,12 @@ int tzPresetIndex(const std::string& name) {
 }
 
 const char* scheduleTemplateName(ScheduleTemplate t) {
-  static const char* const n[] = {"Once daily (08:00)", "Twice daily (08:00, 20:00)", "3 times (08, 14, 20)",
-                                  "With meals",         "At bedtime",                 "Weekly (Monday 08:00)",
-                                  "Every other day",    "21 days on, 7 off",          "As needed"};
+  static constexpr StrId kIds[] = {
+      StrId::STR_RX_TPL_ONCE, StrId::STR_RX_TPL_TWICE, StrId::STR_RX_TPL_THREE, StrId::STR_RX_TPL_MEALS, StrId::STR_RX_TPL_BED,
+      StrId::STR_RX_TPL_WEEKLY, StrId::STR_RX_TPL_ALT, StrId::STR_RX_TPL_CYCLE, StrId::STR_RX_TPL_PRN,
+  };
   const int i = static_cast<int>(t);
-  return i < static_cast<int>(ScheduleTemplate::Count) ? n[i] : "?";
+  return (i >= 0 && i < static_cast<int>(ScheduleTemplate::Count)) ? I18N.get(kIds[i]) : "?";
 }
 
 static DoseTime clockAt(int h, int m = 0) {

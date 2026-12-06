@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <HalClock.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <esp_timer.h>
 
 #include <algorithm>
@@ -277,23 +278,23 @@ void PregnancyActivity::loop() {
 void PregnancyActivity::render(RenderLock&&) {
   if (!impl_) return;
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "PREGNANCY JOURNAL", false);
+  pixelui::drawHeader(renderer, tr(STR_PREG_TITLE), false);
 
   auto drawWrapped = [&](int x, int y, int maxW, const char* txt, int fontId) -> int {
     if (!txt || !txt[0]) return y;
     const int lh = renderer.getLineHeight(fontId) + 4;
-    char line[96] = {};
+    char line[160] = {};
     const char* p = txt;
     while (*p && y < 700) {
       while (*p == ' ') ++p;
       if (!*p) break;
       const char* e = p;
       while (*e && *e != ' ' && *e != '\n') ++e;
-      char w[48];
+      char w[64];
       const size_t wl = std::min<size_t>(sizeof(w) - 1, static_cast<size_t>(e - p));
       std::memcpy(w, p, wl);
       w[wl] = 0;
-      char cand[96];
+      char cand[160];
       if (line[0]) std::snprintf(cand, sizeof(cand), "%s %s", line, w);
       else std::snprintf(cand, sizeof(cand), "%s", w);
       if (renderer.getTextWidth(fontId, cand) <= maxW) {
@@ -320,7 +321,7 @@ void PregnancyActivity::render(RenderLock&&) {
   };
 
   if (impl_->tab == Tab::Setup) {
-    renderer.drawText(toybox::kDisplayFontId, 40, 110, "Set Estimated Due Date", true);
+    renderer.drawText(toybox::kDisplayFontId, 40, 110, tr(STR_PREG_SET_DUE_DATE), true);
     auto row = [&](int y, const char* lbl, int val) {
       renderer.drawText(toybox::kButtonFontId, 40, y - 26, lbl, true);
       renderer.drawRoundedRect(40, y, 90, 60, 2, 8, true);
@@ -333,22 +334,25 @@ void PregnancyActivity::render(RenderLock&&) {
       toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, 142 + (196 - renderer.getTextWidth(toybox::kDisplayFontId, buf)) / 2,
                                y, 60, buf, true);
     };
-    row(220, "YEAR", impl_->editYear);
-    row(310, "MONTH", impl_->editMonth);
-    row(400, "DAY", impl_->editDay);
+    row(220, tr(STR_PREG_YEAR), impl_->editYear);
+    row(310, tr(STR_PREG_MONTH), impl_->editMonth);
+    row(400, tr(STR_PREG_DAY), impl_->editDay);
 
     renderer.fillRoundedRect(40, 560, 400, 76, 10, Black);
-    const char* sv = "SAVE DUE DATE";
+    const char* sv = tr(STR_PREG_SAVE_DUE);
     toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, (kW - renderer.getTextWidth(toybox::kDisplayFontId, sv)) / 2,
                              560, 76, sv, false);
   } else {
-    char buf[96];
+    char buf[128];
     if (impl_->tab == Tab::Dashboard) {
       renderer.drawText(toybox::kButtonFontId, 24, 88, pregnancy_stage_name(impl_->progress.stage), true);
       renderer.drawRoundedRect(316, 78, 144, 44, 1, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kTileFontId, 344, 78, 44, "EDIT DATE", true);
+      const char* editLbl = tr(STR_PREG_EDIT_DATE);
+      toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                               316 + (144 - renderer.getTextWidth(toybox::kTileFontId, editLbl)) / 2, 78, 44, editLbl,
+                               true);
 
-      std::snprintf(buf, sizeof(buf), "%dw %dd", impl_->progress.weeks, impl_->progress.days);
+      std::snprintf(buf, sizeof(buf), tr(STR_PREG_WEEKS_DAYS_FORMAT), impl_->progress.weeks, impl_->progress.days);
       renderer.drawText(toybox::kHugeFontId, 24, 132, buf, true);
 
       // Progress bar
@@ -356,69 +360,73 @@ void PregnancyActivity::render(RenderLock&&) {
       const int fw = ((kW - 56) * std::clamp<int>(impl_->progress.percent, 0, 100)) / 100;
       if (fw > 4) renderer.fillRoundedRect(28, 236, fw, 14, 7, Black);
 
-      std::snprintf(buf, sizeof(buf), "%d%%  |  %d days until due (%04u-%02u-%02u)", impl_->progress.percent,
+      std::snprintf(buf, sizeof(buf), tr(STR_PREG_PROGRESS_FORMAT), impl_->progress.percent,
                     impl_->progress.days_until_due_date, impl_->profile.estimated_due_date.year,
                     impl_->profile.estimated_due_date.month, impl_->profile.estimated_due_date.day);
       renderer.drawText(toybox::kTileFontId, 24, 268, buf, true);
 
       // Baby size box
       renderer.drawRoundedRect(24, 308, kW - 48, 140, 2, 10, true);
-      renderer.drawText(toybox::kButtonFontId, 40, 324, "BABY THIS WEEK", true);
-      renderer.drawText(toybox::kDisplayFontId, 40, 356, impl_->content.baby_size_text ? impl_->content.baby_size_text : "Growing", true);
+      renderer.drawText(toybox::kButtonFontId, 40, 324, tr(STR_PREG_BABY_THIS_WEEK), true);
+      renderer.drawText(toybox::kDisplayFontId, 40, 356,
+                        impl_->content.baby_size_text ? impl_->content.baby_size_text : tr(STR_PREG_GROWING), true);
       renderer.drawText(toybox::kUiFontId, 40, 406, impl_->content.baby_weight_text ? impl_->content.baby_weight_text : "", true);
 
       // Daily tip
       renderer.drawRoundedRect(24, 466, kW - 48, 230, 1, 10, true);
-      renderer.drawText(toybox::kButtonFontId, 40, 482, "DAILY NOTE", true);
+      renderer.drawText(toybox::kButtonFontId, 40, 482, tr(STR_PREG_DAILY_NOTE), true);
       drawWrapped(40, 514, kW - 80, impl_->content.daily_advice, toybox::kUiFontId);
     } else if (impl_->tab == Tab::Baby) {
-      std::snprintf(buf, sizeof(buf), "Week %d - Baby Growth", std::clamp<int>(impl_->progress.weeks, 1, 40));
+      std::snprintf(buf, sizeof(buf), tr(STR_PREG_WEEK_BABY_FORMAT), std::clamp<int>(impl_->progress.weeks, 1, 40));
       renderer.drawText(toybox::kDisplayFontId, 24, 86, buf, true);
       renderer.drawText(toybox::kUiFontId, 24, 136, impl_->content.baby_size_text ? impl_->content.baby_size_text : "", true);
       renderer.drawText(toybox::kButtonFontId, 24, 174, impl_->content.baby_weight_text ? impl_->content.baby_weight_text : "", true);
       renderer.drawLine(24, 214, kW - 24, 214, true);
       drawWrapped(24, 232, kW - 48, impl_->content.baby_development, toybox::kUiFontId);
     } else if (impl_->tab == Tab::Mom) {
-      std::snprintf(buf, sizeof(buf), "Week %d - Maternal Care", std::clamp<int>(impl_->progress.weeks, 1, 40));
+      std::snprintf(buf, sizeof(buf), tr(STR_PREG_WEEK_MOM_FORMAT), std::clamp<int>(impl_->progress.weeks, 1, 40));
       renderer.drawText(toybox::kDisplayFontId, 24, 86, buf, true);
       renderer.drawLine(24, 136, kW - 24, 136, true);
       int nextY = drawWrapped(24, 156, kW - 48, impl_->content.mother_changes, toybox::kUiFontId);
       renderer.drawLine(24, nextY + 12, kW - 24, nextY + 12, true);
       drawWrapped(24, nextY + 28, kW - 48, impl_->content.daily_advice, toybox::kUiFontId);
     } else if (impl_->tab == Tab::Kicks) {
-      renderer.drawText(toybox::kDisplayFontId, 24, 86, "Kick Counter", true);
-      std::snprintf(buf, sizeof(buf), "Today's recorded kicks: %u", static_cast<unsigned>(impl_->todayKicks));
+      renderer.drawText(toybox::kDisplayFontId, 24, 86, tr(STR_PREG_KICK_COUNTER), true);
+      std::snprintf(buf, sizeof(buf), tr(STR_PREG_KICKS_TODAY_FORMAT), static_cast<unsigned>(impl_->todayKicks));
       renderer.drawText(toybox::kUiFontId, 24, 140, buf, true);
 
       if (!impl_->kickActive) {
         renderer.fillRoundedRect(40, 300, 400, 120, 14, Black);
-        const char* st = "START KICK SESSION";
+        const char* st = tr(STR_PREG_START_KICKS);
         toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, (kW - renderer.getTextWidth(toybox::kDisplayFontId, st)) / 2,
                                  300, 120, st, false);
-        renderer.drawText(toybox::kButtonFontId, 40, 444, "Count-to-10 fetal movement timer.", true);
+        renderer.drawText(toybox::kButtonFontId, 40, 444, tr(STR_PREG_KICK_HINT), true);
       } else {
         const int64_t nowUs = esp_timer_get_time();
-        std::snprintf(buf, sizeof(buf), "Kicks: %u / 10   (%u min)", static_cast<unsigned>(impl_->kicks.count()),
+        std::snprintf(buf, sizeof(buf), tr(STR_PREG_KICKS_PROG_FORMAT), static_cast<unsigned>(impl_->kicks.count()),
                       static_cast<unsigned>(impl_->kicks.elapsed_minutes(nowUs)));
         renderer.drawText(toybox::kUiFontId, 40, 208, buf, true);
 
         renderer.fillRoundedRect(40, 260, 400, 190, 16, Black);
-        const char* tapLbl = impl_->kicks.target_reached() ? "10 REACHED!" : "TAP ON KICK";
+        const char* tapLbl = impl_->kicks.target_reached() ? tr(STR_PREG_10_REACHED) : tr(STR_PREG_TAP_KICK);
         toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, (kW - renderer.getTextWidth(toybox::kDisplayFontId, tapLbl)) / 2,
                                  260, 190, tapLbl, false);
 
         renderer.drawRoundedRect(40, 480, 190, 74, 2, 10, true);
-        toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 40 + (190 - renderer.getTextWidth(toybox::kButtonFontId, "UNDO")) / 2,
-                                 480, 74, "UNDO", true);
+        const char* undoLbl = tr(STR_HW_UNDO);
+        toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 40 + (190 - renderer.getTextWidth(toybox::kButtonFontId, undoLbl)) / 2,
+                                 480, 74, undoLbl, true);
         renderer.drawRoundedRect(250, 480, 190, 74, 2, 10, true);
-        toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 250 + (190 - renderer.getTextWidth(toybox::kButtonFontId, "FINISH")) / 2,
-                                 480, 74, "FINISH", true);
+        const char* finLbl = tr(STR_PREG_FINISH);
+        toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 250 + (190 - renderer.getTextWidth(toybox::kButtonFontId, finLbl)) / 2,
+                                 480, 74, finLbl, true);
       }
     }
 
     // Bottom 4-tab bar
     renderer.drawLine(0, 724, kW, 724, true);
-    const char* tabs[4] = {"TODAY", "BABY", "MOM", "KICKS"};
+    const char* tabs[4] = {tr(STR_PREG_TAB_TODAY), tr(STR_PREG_TAB_BABY), tr(STR_PREG_TAB_MOM),
+                           tr(STR_PREG_TAB_KICKS)};
     for (int i = 0; i < 4; ++i) {
       const int x = i * (kW / 4);
       const bool active = (static_cast<int>(impl_->tab) == i);

@@ -32,14 +32,10 @@ class KitGame : public ToolApp {
       host().cdsTopBar(title(), nullptr, false);
       if (wide())
         help::renderWide(c, rulesText(), isGame() ? "HOW TO PLAY" : "HOW TO USE",
-                         isGame() ? (vi ? "Vào Menu > Cách chơi để xem lại" : "More > How to play brings this back")
-                                  : (vi ? "Vào Menu > Cách dùng để xem lại" : "More > How to use brings this back"),
-                         hh, light, vi);
+                         isGame() ? tr(STR_TB_WAY_BACK_PLAY) : tr(STR_TB_WAY_BACK_USE), hh, light, vi);
       else
         help::render(c, rulesText(), isGame() ? "HOW TO PLAY" : "HOW TO USE",
-                     isGame() ? (vi ? "Vào Menu > Cách chơi để xem lại" : "More > How to play brings this back")
-                              : (vi ? "Vào Menu > Cách dùng để xem lại" : "More > How to use brings this back"),
-                     hh, light, vi);
+                     isGame() ? tr(STR_TB_WAY_BACK_PLAY) : tr(STR_TB_WAY_BACK_USE), hh, light, vi);
       return;
     }
     if (_view == View::Menu) {
@@ -116,8 +112,7 @@ class KitGame : public ToolApp {
   // Level and Climate are apps: their card and More row say "How to use".
   virtual bool isGame() const { return true; }
   const char* howLabel() const {
-    if (host().cdsIsVi()) return isGame() ? "Cách chơi" : "Cách dùng";
-    return isGame() ? "How to play" : "How to use";
+    return isGame() ? tr(STR_TB_HOW_TO_PLAY) : tr(STR_TB_HOW_TO_USE);
   }
   // More's rows after How to play: settings and actions, then Clear record
   // only when there is a record to clear (hasRecord).

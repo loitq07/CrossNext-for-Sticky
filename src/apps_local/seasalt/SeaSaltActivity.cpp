@@ -1,6 +1,7 @@
 #include "SeaSaltActivity.h"
 
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 
@@ -70,11 +71,12 @@ const char* SeaSaltActivity::linkHeadline() const {
   const int mine = game.score[seat];
   const int theirs = game.score[seat ^ 1];
   if (game.mermaidsHeld(seat) == seasalt::kMermaidsToWin) {
-    std::snprintf(headline, sizeof(headline), "FOUR MERMAIDS");
+    std::snprintf(headline, sizeof(headline), "%s", tr(STR_SEASALT_FOUR_MERMAIDS));
   } else if (game.mermaidsHeld(seat ^ 1) == seasalt::kMermaidsToWin) {
-    std::snprintf(headline, sizeof(headline), "THEIR MERMAIDS");
+    std::snprintf(headline, sizeof(headline), "%s", tr(STR_SEASALT_THEIR_MERMAIDS));
   } else {
-    std::snprintf(headline, sizeof(headline), mine >= theirs ? "YOU WIN %d - %d" : "THEY WIN %d - %d", mine, theirs);
+    std::snprintf(headline, sizeof(headline), mine >= theirs ? tr(STR_SEASALT_YOU_WIN_FMT) : tr(STR_SEASALT_THEY_WIN_FMT),
+                  mine, theirs);
   }
   return headline;
 }
@@ -102,11 +104,9 @@ void SeaSaltActivity::onMatchStart(const bool goesFirst) {
 bool SeaSaltActivity::takeOpponentState() {
   seasalt::Game incoming;
   if (!link.takeOpponent(incoming)) return false;
-  static const char* kNames[seasalt::kKindCount] = {
-      "CRAB", "BOAT",   "FISH",    "SWIMMER",    "SHARK", "SHELL", "TURTLE",
-      "GULL", "SAILOR", "MERMAID", "LIGHTHOUSE", "SHOAL", "NEST",  "CAPTAIN",
-  };
-  seasalt::describeTheirTurn(game, incoming, seat, kNames, report, sizeof(report));
+  const char* names[seasalt::kKindCount];
+  for (int k = 0; k < seasalt::kKindCount; ++k) names[k] = seasaltui::kindName(k);
+  seasalt::describeTheirTurn(game, incoming, seat, names, report, sizeof(report));
   game = incoming;
   clearSelection();
   if (game.currentPhase() == seasalt::Phase::GameOver) countMatchEnd();
@@ -260,13 +260,13 @@ seasaltui::BoardModel SeaSaltActivity::boardModel() {
   if (tab == 0 && myTurn()) {
     switch (step) {
       case Step::ChooseKeep:
-        model.handTabLabel = "KEEP";
+        model.handTabLabel = tr(STR_SEASALT_TAB_KEEP);
         break;
       case Step::ChoosePile:
-        model.handTabLabel = "PLACE";
+        model.handTabLabel = tr(STR_SEASALT_TAB_PLACE);
         break;
       case Step::CrabPick:
-        model.handTabLabel = "DIG";
+        model.handTabLabel = tr(STR_SEASALT_TAB_DIG);
         break;
       default:
         break;
@@ -355,8 +355,8 @@ void SeaSaltActivity::composeHint() {
   primaryEnabled = false;
 
   if (!myTurn()) {
-    std::snprintf(hint, sizeof(hint), "%s", report[0] ? report : "THEIR TURN.");
-    std::snprintf(primaryLabel, sizeof(primaryLabel), "THEIR TURN");
+    std::snprintf(hint, sizeof(hint), "%s", report[0] ? report : tr(STR_SEASALT_THEIR_TURN_HINT));
+    std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_THEIR_TURN_BTN));
     return;
   }
 
@@ -365,27 +365,27 @@ void SeaSaltActivity::composeHint() {
       if (report[0] != '\0') {
         std::snprintf(hint, sizeof(hint), "%s", report);
       } else {
-        std::snprintf(hint, sizeof(hint), "TAKE A CARD. DECK DEALS TWO, PILES SHOW WHAT YOU GET.");
+        std::snprintf(hint, sizeof(hint), "%s", tr(STR_SEASALT_HINT_TAKE));
       }
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "TAKE A CARD");
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_BTN_TAKE));
       return;
     case Step::ChooseKeep:
-      std::snprintf(hint, sizeof(hint), "TWO FROM THE DECK. TAP THE ONE YOU KEEP.");
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "KEEP ONE");
+      std::snprintf(hint, sizeof(hint), "%s", tr(STR_SEASALT_HINT_KEEP));
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_BTN_KEEP));
       return;
     case Step::ChoosePile:
-      std::snprintf(
-          hint, sizeof(hint), "THE %s GOES FACE UP. TAP A PILE ABOVE.",
-          game.pendingDiscard != kNoCard ? seasaltui::kindName(static_cast<int>(kindOf(game.pendingDiscard))) : "CARD");
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "PLACE IT");
+      std::snprintf(hint, sizeof(hint), tr(STR_SEASALT_HINT_PLACE_FMT),
+                    game.pendingDiscard != kNoCard ? seasaltui::kindName(static_cast<int>(kindOf(game.pendingDiscard)))
+                                                   : tr(STR_SEASALT_CARD));
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_BTN_PLACE));
       return;
     case Step::CrabPile:
-      std::snprintf(hint, sizeof(hint), "THE CRABS DIG. TAP A PILE ABOVE TO SEARCH IT.");
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "DIG");
+      std::snprintf(hint, sizeof(hint), "%s", tr(STR_SEASALT_HINT_CRAB_PILE));
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_TAB_DIG));
       return;
     case Step::CrabPick:
-      std::snprintf(hint, sizeof(hint), "TAKE ANY ONE CARD FROM THIS PILE.");
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "TAKE ONE");
+      std::snprintf(hint, sizeof(hint), "%s", tr(STR_SEASALT_HINT_CRAB_PICK));
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_BTN_TAKE_ONE));
       return;
     case Step::Play:
       break;
@@ -397,29 +397,29 @@ void SeaSaltActivity::composeHint() {
     if (isPair(sel[0], sel[1])) {
       const int k = static_cast<int>(kindOf(sel[0]));
       std::snprintf(hint, sizeof(hint), "%s", seasaltui::pairHint(k <= 4 ? k : 0));
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "PLAY THE PAIR");
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_BTN_PLAY_PAIR));
       primaryEnabled = true;
     } else {
-      std::snprintf(hint, sizeof(hint), "THESE TWO DO NOT PAIR. A PAIR IS TWO ALIKE, OR SWIMMER AND SHARK.");
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "END TURN");
+      std::snprintf(hint, sizeof(hint), "%s", tr(STR_SEASALT_HINT_NO_PAIR));
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_BTN_END_TURN));
       primaryEnabled = true;
     }
     return;
   }
   if (selected == 1) {
     std::snprintf(hint, sizeof(hint), "%s", seasaltui::kindHint(static_cast<int>(kindOf(sel[0]))));
-    std::snprintf(primaryLabel, sizeof(primaryLabel), "END TURN");
+    std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_BTN_END_TURN));
     primaryEnabled = true;
     return;
   }
   if (tab != 0) {
-    std::snprintf(hint, sizeof(hint), "PAIRS LAID HERE ALREADY DID THEIR WORK. POINTS COUNT EITHER WAY.");
+    std::snprintf(hint, sizeof(hint), "%s", tr(STR_SEASALT_HINT_LAID_PAIRS));
   } else if (report[0] != '\0') {
     std::snprintf(hint, sizeof(hint), "%s", report);
   } else {
-    std::snprintf(hint, sizeof(hint), "TAP A CARD TO SEE WHAT IT DOES. END THE TURN WHEN DONE.");
+    std::snprintf(hint, sizeof(hint), "%s", tr(STR_SEASALT_HINT_PLAY_IDLE));
   }
-  std::snprintf(primaryLabel, sizeof(primaryLabel), "END TURN");
+  std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", tr(STR_SEASALT_BTN_END_TURN));
   primaryEnabled = true;
 }
 
@@ -684,18 +684,18 @@ void SeaSaltActivity::playOpponentTurn() {
 
   // Narrate the headline of what just happened, most important first.
   if (called) {
-    std::snprintf(report, sizeof(report),
-                  bet ? "THEY BET LAST CHANCE. ONE MORE TURN, MAKE IT COUNT." : "THEY CALLED STOP.");
+    std::snprintf(report, sizeof(report), "%s",
+                  bet ? tr(STR_SEASALT_OP_BET) : tr(STR_SEASALT_OP_STOP));
   } else if (stole) {
-    std::snprintf(report, sizeof(report), "SWIMMER AND SHARK. THEY STOLE FROM YOUR HAND.");
+    std::snprintf(report, sizeof(report), "%s", tr(STR_SEASALT_OP_STOLE));
   } else if (laid[1] > 0) {
-    std::snprintf(report, sizeof(report), "THEY PLAYED BOATS FOR EXTRA TURNS. YOUR MOVE NOW.");
+    std::snprintf(report, sizeof(report), "%s", tr(STR_SEASALT_OP_BOATS_MOVE));
   } else if (laid[0] > 0) {
-    std::snprintf(report, sizeof(report), "THEY PLAYED TWO CRABS AND DUG THROUGH A PILE.");
+    std::snprintf(report, sizeof(report), "%s", tr(STR_SEASALT_OP_CRABS));
   } else if (laid[2] > 0) {
-    std::snprintf(report, sizeof(report), "THEY PLAYED TWO FISH AND DREW A CARD.");
+    std::snprintf(report, sizeof(report), "%s", tr(STR_SEASALT_OP_FISH));
   } else {
-    std::snprintf(report, sizeof(report), "THEY TOOK A CARD. YOUR MOVE.");
+    std::snprintf(report, sizeof(report), "%s", tr(STR_SEASALT_OP_TOOK));
   }
 
   const seasalt::Phase phase = game.currentPhase();
@@ -1065,7 +1065,7 @@ uint32_t SeaSaltActivity::nextSeed() {
 }
 
 void SeaSaltActivity::refreshContinueDetail() {
-  std::snprintf(continueDetail, sizeof(continueDetail), "ROUND %d, %d-%d", game.round, game.score[seat],
+  std::snprintf(continueDetail, sizeof(continueDetail), tr(STR_SEASALT_ROUND_SCORE_FMT), game.round, game.score[seat],
                 game.score[seat ^ 1]);
 }
 

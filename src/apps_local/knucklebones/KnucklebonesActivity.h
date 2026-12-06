@@ -14,6 +14,7 @@
 // Back goes, whose turn it is, whether a tap is allowed -- is answered by
 // KnucklebonesFlow.h, so there is nowhere here for a second opinion to form.
 
+#include <I18n.h>
 #include <memory>
 
 #include "../link/LinkActivity.h"
@@ -35,7 +36,7 @@ class KnucklebonesActivity final : public linkplay::LinkActivity {
   // --- what LinkActivity asks of a game ------------------------------------
   linkplay::PlayBase& linkState() override { return play; }
   const linkplay::PlayBase& linkState() const override { return play; }
-  const char* linkGameTitle() const override { return "KNUCKLEBONES"; }
+  const char* linkGameTitle() const override { return tr(STR_KB_TITLE); }
   const char* linkHeadline() const override;
   void onMatchStart(bool goesFirst) override;
   bool takeOpponentState() override;

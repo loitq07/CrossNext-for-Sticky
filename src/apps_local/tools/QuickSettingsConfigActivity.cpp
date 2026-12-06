@@ -10,13 +10,6 @@
 #include "../ui/ExtraIcons.h"
 #include "../ui/PixelMenuTheme.h"
 
-namespace {
-bool isViLang() {
-  return I18N.getLanguage() == Language::VI ||
-         (!I18N.hasLanguagePack() && SETTINGS.language == static_cast<uint8_t>(Language::VI));
-}
-}  // namespace
-
 void QuickSettingsConfigActivity::onEnter() {
   UiListActivity::onEnter();
   app.on(ACTION_USER, &QuickSettingsConfigActivity::moveAction, this);
@@ -173,7 +166,7 @@ void QuickSettingsConfigActivity::activateIndex(const int index) {
     const auto existing = quickmenu::findAppShortcut(draft, folder, title);
     if (existing != quickui::Shortcut::Count) {
       if (quickmenu::visibleCount(draft, eligibleMask) <= 1) {
-        noticeText = isViLang() ? "Phải giữ ít nhất 1 mục." : "Keep at least 1 item visible.";
+        noticeText = tr(STR_QUICK_SETTINGS_MIN_ONE);
       } else {
         quickmenu::removeAppShortcut(draft, existing);
         noticeText = nullptr;
@@ -182,8 +175,8 @@ void QuickSettingsConfigActivity::activateIndex(const int index) {
     } else if (quickmenu::addAppShortcut(draft, folder, title, eligibleMask) == quickui::Shortcut::Count) {
       noticeText =
           quickmenu::visibleCount(draft, eligibleMask) >= quickmenu::kMaxVisible
-              ? (isViLang() ? "Tối đa 12 mục (3 hàng). Hãy ẩn bớt 1 mục." : "12 items maximum (3 rows). Hide one first.")
-              : (isViLang() ? "Tối đa 4 lối tắt game/app." : "4 app/game shortcuts maximum.");
+              ? tr(STR_QUICK_SETTINGS_MAX_TWELVE)
+              : tr(STR_QUICK_SETTINGS_MAX_SHORTCUTS);
     } else if (save()) {
       show(View::Visibility);
       const auto added = quickmenu::findAppShortcut(draft, folder, title);
@@ -206,7 +199,7 @@ void QuickSettingsConfigActivity::activateIndex(const int index) {
   if (id == quickui::Shortcut::Count) return;
   if (quickmenu::isAppShortcut(id)) {
     if (quickmenu::visibleCount(draft, eligibleMask) <= 1) {
-      noticeText = isViLang() ? "Phải giữ ít nhất 1 mục." : "Keep at least 1 item visible.";
+      noticeText = tr(STR_QUICK_SETTINGS_MIN_ONE);
     } else {
       quickmenu::removeAppShortcut(draft, id);
       noticeText = nullptr;
@@ -219,9 +212,7 @@ void QuickSettingsConfigActivity::activateIndex(const int index) {
 
   const bool shown = (draft.visible & (1u << static_cast<int>(id))) != 0;
   if (!quickmenu::setVisible(draft, id, !shown, eligibleMask)) {
-    noticeText = shown ? (isViLang() ? "Phải giữ ít nhất 1 mục." : "Keep at least 1 item visible.")
-                       : (isViLang() ? "Tối đa 12 mục (3 hàng). Hãy ẩn bớt 1 mục."
-                                     : "12 items maximum (3 rows). Hide one first.");
+    noticeText = shown ? tr(STR_QUICK_SETTINGS_MIN_ONE) : tr(STR_QUICK_SETTINGS_MAX_TWELVE);
   } else {
     noticeText = nullptr;
     save();
@@ -270,7 +261,7 @@ void QuickSettingsConfigActivity::provideRow(void* context, const uint16_t index
     else if (index == self.homeSectionStart && self.homeSectionStart < self.baseCount)
       row.sectionHeading = tr(STR_HOME_MENU);
     else if (index == self.baseCount)
-      row.sectionHeading = isViLang() ? "Lối tắt ứng dụng" : "Shortcuts";
+      row.sectionHeading = tr(STR_QUICK_SETTINGS_SHORTCUTS);
   }
   if (self.view == View::Visibility && index >= self.visibilityRows()) {
     row.label = index == self.visibilityRows() ? tr(STR_HOME_ADD_GAME) : tr(STR_HOME_ADD_APP);
@@ -285,7 +276,7 @@ void QuickSettingsConfigActivity::provideRow(void* context, const uint16_t index
   if (self.view == View::Order) {
     const int rowNum = index / 4 + 1;
     const int colNum = index % 4 + 1;
-    std::snprintf(self.subtitleBuf, sizeof(self.subtitleBuf), isViLang() ? "Hàng %d · Ô %d" : "Row %d · Slot %d",
+    std::snprintf(self.subtitleBuf, sizeof(self.subtitleBuf), tr(STR_QUICK_SETTINGS_ROW_SLOT_FORMAT),
                   rowNum, colNum);
     row.subtitle = self.subtitleBuf;
     const freeink::Icon* appIcon = nullptr;

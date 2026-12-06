@@ -1,5 +1,6 @@
 #include "ConnectionsScreens.h"
 
+#include <I18n.h>
 #include <cstdio>
 #include <cstring>
 #include <limits>
@@ -521,7 +522,9 @@ void drawSolvedRow(toybox::Screen& screen, const fui::Rect& row, const connectio
 }  // namespace
 
 void formatDate(const uint32_t date, char* out, const int cap) {
-  static const char* kMonths[12] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+  static constexpr StrId kMonths[12] = {StrId::STR_CONN_MON_1, StrId::STR_CONN_MON_2,  StrId::STR_CONN_MON_3,  StrId::STR_CONN_MON_4,
+                                        StrId::STR_CONN_MON_5, StrId::STR_CONN_MON_6,  StrId::STR_CONN_MON_7,  StrId::STR_CONN_MON_8,
+                                        StrId::STR_CONN_MON_9, StrId::STR_CONN_MON_10, StrId::STR_CONN_MON_11, StrId::STR_CONN_MON_12};
   const int year = static_cast<int>(date / 10000);
   const int month = static_cast<int>((date / 100) % 100);
   const int day = static_cast<int>(date % 100);
@@ -529,7 +532,7 @@ void formatDate(const uint32_t date, char* out, const int cap) {
     std::snprintf(out, static_cast<size_t>(cap), "%u", date);
     return;
   }
-  std::snprintf(out, static_cast<size_t>(cap), "%d %s %d", day, kMonths[month - 1], year);
+  std::snprintf(out, static_cast<size_t>(cap), "%d %s %d", day, I18N.get(kMonths[month - 1]), year);
 }
 
 namespace {
@@ -631,7 +634,7 @@ void buildBoardStatus(toybox::Screen& screen, const BoardModel& model, const fui
   fui::TextStyle statusText;
   statusText.font = toybox::kUiFont;
   statusText.align = fui::TextAlign::Left;
-  const char* label = model.toast != nullptr ? model.toast : "MISTAKES";
+  const char* label = model.toast != nullptr ? model.toast : tr(STR_CONN_MISTAKES);
   const int pip = 16;
   // Everything the pips do not need. Half the width truncated "ALREADY
   // GUESSED" to "ALREADY GUE", which is the kind of thing only a render shows.
@@ -652,27 +655,20 @@ void buildBoardStatus(toybox::Screen& screen, const BoardModel& model, const fui
   // One row of three actions while playing; one wide button once it is over.
   if (game.result() == connections::Result::Playing) {
     const int width = (actions.width - 2 * toybox::kGutter) / 3;
-    const char* labels[3] = {"SHUFFLE", "CLEAR", "SUBMIT"};
+    const char* labels[3] = {tr(STR_CONN_SHUFFLE), tr(STR_CONN_CLEAR), tr(STR_CONN_SUBMIT)};
     const fui::ActionId ids[3] = {ActionShuffle, ActionDeselect, ActionSubmit};
     for (int i = 0; i < 3; ++i) {
       fui::ButtonProps button;
       button.label = labels[i];
       button.action = ids[i];
       button.borderEdges = fui::EdgesNone;
-      // Submit is the only one that is ever unavailable, and it is unavailable
-      // most of the time: without this it would be a button that silently does
-      // nothing on three taps out of four.
-      // Off only when there is nothing to submit. A repeat deliberately stays
-      // pressable: disabling it would be a dead button with no explanation,
-      // and being told "ALREADY GUESSED" beats being left to wonder why the
-      // button stopped working.
       button.enabled = ids[i] != ActionSubmit || game.canSubmit();
       if (!button.enabled) button.styles = toybox::disabledButtonStyles();
       screen.button(button, fui::makeRect(actions.x + i * (width + toybox::kGutter), actions.y, width, actions.height));
     }
   } else {
     fui::ButtonProps done;
-    done.label = game.result() == connections::Result::Won ? "SOLVED - BACK TO LIST" : "BACK TO LIST";
+    done.label = game.result() == connections::Result::Won ? tr(STR_CONN_SOLVED_BACK) : tr(STR_CONN_BACK_LIST);
     done.action = ActionOpenMenu;
     done.borderEdges = fui::EdgesNone;
     screen.button(done, actions);
@@ -682,15 +678,14 @@ void buildBoardStatus(toybox::Screen& screen, const BoardModel& model, const fui
 }  // namespace
 
 void buildArchive(toybox::Screen& screen, const ArchiveModel& model) {
-  // "17-32 OF 1141" rather than a bare total: with sixteen rows on screen out of
-  // eleven hundred, the useful fact is where you are, not how many there are.
-  char count[kArchiveCountChars];
+  char count[64];
   if (model.count > 0) {
-    std::snprintf(count, sizeof(count), "%d-%d OF %d", model.topIndex + 1, model.topIndex + model.count, model.total);
+    std::snprintf(count, sizeof(count), tr(STR_CONN_RANGE_OF_FMT), model.topIndex + 1, model.topIndex + model.count,
+                  model.total);
   } else {
     std::snprintf(count, sizeof(count), "%d", model.total);
   }
-  toyboxChrome(screen, "ARCHIVE", count);
+  toyboxChrome(screen, tr(STR_CONN_ARCHIVE), count);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
   fui::ListItem items[16];
@@ -698,9 +693,7 @@ void buildArchive(toybox::Screen& screen, const ArchiveModel& model) {
   for (int i = 0; i < visible; ++i) {
     items[i] = fui::ListItem{};
     items[i].label = model.rows[i].label;
-    // The score is drawn as pips below rather than set as a value, so the value
-    // slot carries only what pips cannot say.
-    items[i].value = model.rows[i].lost ? "FAILED" : "";
+    items[i].value = model.rows[i].lost ? tr(STR_CONN_FAILED) : "";
     items[i].actionValue = static_cast<int16_t>(i);
   }
 
@@ -744,11 +737,11 @@ void buildArchive(toybox::Screen& screen, const ArchiveModel& model) {
 }
 
 void buildImport(toybox::Screen& screen, const ImportModel& model) {
-  toyboxChrome(screen, "GET PUZZLES", nullptr);
+  toyboxChrome(screen, tr(STR_CONN_GET_PUZZLES), nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter * 2, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
   fui::ButtonProps close;
-  close.label = model.done ? "PLAY" : (model.failed ? "BACK" : "WORKING");
+  close.label = model.done ? tr(STR_CONN_PLAY) : (model.failed ? tr(STR_UI_BACK_587EAC) : tr(STR_CONN_WORKING));
   close.enabled = model.done || model.failed;
   if (!close.enabled) close.styles = toybox::disabledButtonStyles();
   close.borderEdges = fui::EdgesNone;
@@ -800,7 +793,7 @@ void buildImport(toybox::Screen& screen, const ImportModel& model) {
     // air, and the rule at +96 keeps nine pixels of clearance.
     const fui::Rect waitBox = fui::makeRect(panel.x + toybox::kGutter, panel.y + 14, panel.width - 2 * toybox::kGutter,
                                             2 * toybox::kSerifTileCut.lineHeight);
-    screen.target().text(waitBox, "THIS TAKES A MINUTE. THE SCREEN WILL SIT STILL.", waiting);
+    screen.target().text(waitBox, tr(STR_CONN_TAKES_MINUTE), waiting);
   }
 
   // The doubled line, the header band's own motif, so the panel belongs to the
@@ -810,12 +803,9 @@ void buildImport(toybox::Screen& screen, const ImportModel& model) {
   screen.target().fill(fui::makeRect(panel.x + 70, panel.y + 104, panel.width - 140, toybox::kHairline),
                        fui::Paint::solid(ink));
 
-  // Under the rule: what the app is doing RIGHT NOW, in its own words. On a
-  // working frame that is the step ("JOINING WI-FI", "DOWNLOADING"); on a
-  // finished one it is what the number above it counts; on a failure it is why.
-  char caption[64];
+  char caption[96];
   if (model.done) {
-    std::snprintf(caption, sizeof(caption), "PUZZLES ON THE CARD");
+    std::snprintf(caption, sizeof(caption), "%s", tr(STR_CONN_PUZZLES_ON_CARD));
   } else {
     std::snprintf(caption, sizeof(caption), "%s", model.detail);
   }
@@ -917,34 +907,26 @@ bool dayCellAt(const CalendarLayout& layout, const int x, const int y, int& cell
 }
 
 CalendarLayout buildCalendar(toybox::Screen& screen, const CalendarModel& model) {
-  static const char* kMonthNames[12] = {"JANUARY", "FEBRUARY", "MARCH",     "APRIL",   "MAY",      "JUNE",
-                                        "JULY",    "AUGUST",   "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"};
+  static constexpr StrId kMonthNames[12] = {StrId::STR_CONN_MONTH_1,  StrId::STR_CONN_MONTH_2,  StrId::STR_CONN_MONTH_3,
+                                            StrId::STR_CONN_MONTH_4,  StrId::STR_CONN_MONTH_5,  StrId::STR_CONN_MONTH_6,
+                                            StrId::STR_CONN_MONTH_7,  StrId::STR_CONN_MONTH_8,  StrId::STR_CONN_MONTH_9,
+                                            StrId::STR_CONN_MONTH_10, StrId::STR_CONN_MONTH_11, StrId::STR_CONN_MONTH_12};
   const int m = model.month >= 1 && model.month <= 12 ? model.month : 1;
-  char played[kPlayedChars];
-  std::snprintf(played, sizeof(played), "%d PLAYED", model.playedThisMonth);
-  toyboxChrome(screen, "ARCHIVE", played);
+  char played[48];
+  std::snprintf(played, sizeof(played), tr(STR_CONN_PLAYED_COUNT_FMT), model.playedThisMonth);
+  toyboxChrome(screen, tr(STR_CONN_ARCHIVE), played);
   screen.insetContent(fui::Insets{toybox::kGutter, kGridMargin, toybox::kMargin, kGridMargin});
 
   fui::ButtonProps today;
-  today.label = "TODAY";
+  today.label = tr(STR_CONN_TODAY);
   today.action = ActionCalendarToday;
   today.borderEdges = fui::EdgesNone;
   screen.button(today, screen.takeBottom(toybox::kPillHeight));
 
-  // Two steppers, not a cursor that walks. Reaching June 2023 a week at a time
-  // is forty presses; picking the year and the month is two rows that say
-  // exactly where you are and go anywhere in the archive in a few taps.
-  // stepperRow is the SDK's own control for this, so the arrows register their
-  // own hit rects and the value slot is sized to its widest string rather than
-  // shifting as the number changes.
   char yearText[kYearChars];
   std::snprintf(yearText, sizeof(yearText), "%d", model.year);
-  const char* monthText = kMonthNames[m - 1];
+  const char* monthText = I18N.get(kMonthNames[m - 1]);
 
-  // Drawn here rather than with stepperRow, which takes a single StyleSet for
-  // both arrows and so cannot show one end spent while the other still works.
-  // The rects are computed once and used for drawing and for hit registration
-  // alike, so the two cannot drift.
   for (int i = 0; i < 2; ++i) {
     const bool isYear = i == 0;
     const fui::Rect row = screen.takeTop(toybox::kRowHeight, 4);
@@ -953,7 +935,8 @@ CalendarLayout buildCalendar(toybox::Screen& screen, const CalendarModel& model)
     fui::TextStyle label;
     label.font = toybox::kUiFont;
     label.align = fui::TextAlign::Left;
-    screen.target().text(row.inset(fui::Insets{0, 0, 0, toybox::kGutter}), isYear ? "YEAR" : "MONTH", label);
+    screen.target().text(row.inset(fui::Insets{0, 0, 0, toybox::kGutter}),
+                         isYear ? tr(STR_CONN_YEAR) : tr(STR_CONN_MONTH), label);
 
     const int buttonW = 52;
     const int valueW = 150;
@@ -999,13 +982,13 @@ CalendarLayout buildCalendar(toybox::Screen& screen, const CalendarModel& model)
   const int blockHeight = 28 + rows * cell + (rows - 1) * gap;
   const fui::Rect body = fui::makeRect(avail.x, avail.y + (avail.height - blockHeight) / 2, avail.width, blockHeight);
 
-  // Weekday initials, so the grid reads as a calendar before any date does.
-  static const char* kInitials[7] = {"S", "M", "T", "W", "T", "F", "S"};
+  static constexpr StrId kInitials[7] = {StrId::STR_CONN_WD_SUN, StrId::STR_CONN_WD_MON, StrId::STR_CONN_WD_TUE, StrId::STR_CONN_WD_WED,
+                                          StrId::STR_CONN_WD_THU, StrId::STR_CONN_WD_FRI, StrId::STR_CONN_WD_SAT};
   fui::TextStyle head;
   head.font = toybox::kTileFont;
   head.align = fui::TextAlign::Center;
   for (int c = 0; c < cols; ++c) {
-    screen.target().text(fui::makeRect(body.x + c * (cell + gap), body.y, cell, 22), kInitials[c], head);
+    screen.target().text(fui::makeRect(body.x + c * (cell + gap), body.y, cell, 22), I18N.get(kInitials[c]), head);
   }
 
   const int gridTop = body.y + 28;
@@ -1132,9 +1115,9 @@ void drawBrackets(toybox::Screen& screen, const fui::Rect& box, const int arm) {
 }
 
 const char* todayState(const MenuModel& model) {
-  if (model.todayDone) return "SOLVED";
-  if (model.inProgress) return "IN PROGRESS";
-  return "NOT STARTED";
+  if (model.todayDone) return tr(STR_CONN_SOLVED);
+  if (model.inProgress) return tr(STR_CONN_IN_PROGRESS);
+  return tr(STR_CONN_NOT_STARTED);
 }
 
 }  // namespace
@@ -1143,7 +1126,8 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   toyboxChrome(screen, "CONNECTIONS", nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
-  char date[16] = "NONE YET";
+  char date[32];
+  std::snprintf(date, sizeof(date), "%s", tr(STR_CONN_NONE_YET));
   if (model.hasPuzzles) formatDate(model.newestDate, date, sizeof(date));
   const fui::Rect body = screen.body();
 
@@ -1166,51 +1150,36 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   screen.target().fill(fui::makeRect(body.x, body.y + 108, body.width, toybox::kRule),
                        fui::Paint::solid(fui::Color::Black));
 
-  char stats[64];
-  std::snprintf(stats, sizeof(stats), "%d PLAYED   %d PERFECT   STREAK %d", model.played, model.perfect, model.streak);
+  char stats[96];
+  std::snprintf(stats, sizeof(stats), tr(STR_CONN_STATS_FMT), model.played, model.perfect, model.streak);
   fui::TextStyle statsStyle;
   statsStyle.font = toybox::kTileFont;
   statsStyle.align = fui::TextAlign::Left;
   screen.target().text(fui::makeRect(body.x, body.y + 122, body.width, 24), stats, statsStyle);
 
-  // 196 and 200, not 216 and 228. The third door below costs a row, and it is
-  // paid for out of the ornament rather than out of the masthead or the stats,
-  // both of which are text that would have to shrink to give it up. Chosen
-  // against two alternatives rendered side by side: one where the ornament kept
-  // its size and swallowed the ARCHIVE row, and one where the how-to moved into
-  // the header. Both of the tester's complaints here were discoverability, and
-  // this is the only arrangement that answers each with a label rather than
-  // with an inference.
   const int grid = 196;
   const fui::Rect gridBox = fui::makeRect(body.x + (body.width - grid) / 2, body.y + 200, grid, grid);
   drawBrackets(screen, fui::makeRect(gridBox.x - 22, gridBox.y - 22, grid + 38, grid + 38), 34);
   drawRecentGrid(screen, gridBox, model);
 
-  // The bracketed block is a control now, and it always looked like one.
-  //
-  // It is the largest object on the screen and it wears the same corner
-  // brackets as the chess board, so a tester tapped it and got nothing: "not
-  // sure what this is? ... touching the middle squares ... don't do anything".
-  // Sixteen days of your own record is a picture of the archive, so the archive
-  // is where it goes. No new control, no change to what is drawn -- the thing
-  // that looked tappable now is.
   screen.frame().hit(gridBox, ActionNewest, 1);
 
   fui::TextStyle caption;
   caption.font = toybox::kTileFont;
   caption.align = fui::TextAlign::Center;
-  screen.target().text(fui::makeRect(body.x, gridBox.bottom() + 26, body.width, 24), "LAST 16 DAYS", caption);
+  screen.target().text(fui::makeRect(body.x, gridBox.bottom() + 26, body.width, 24), tr(STR_CONN_LAST_16_DAYS),
+                       caption);
 
   fui::ListItem rows[3];
   for (auto& r : rows) r = fui::ListItem{};
   char total[16] = "";
   std::snprintf(total, sizeof(total), "%d", model.puzzleCount);
-  rows[0].label = "HOW TO PLAY";
+  rows[0].label = tr(STR_CONN_HOW_TO_PLAY);
   rows[0].actionValue = 3;
-  rows[1].label = "ARCHIVE";
+  rows[1].label = tr(STR_CONN_ARCHIVE);
   rows[1].value = total;
   rows[1].actionValue = 1;
-  rows[2].label = model.upToDate ? "ALL CAUGHT UP" : "GET PUZZLES";
+  rows[2].label = model.upToDate ? tr(STR_CONN_ALL_CAUGHT_UP) : tr(STR_CONN_GET_PUZZLES);
   rows[2].value = model.upToDate ? "" : "WI-FI";
   rows[2].enabled = !model.upToDate;
   rows[2].actionValue = 2;
@@ -1222,16 +1191,8 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   screen.list(list, 3 * (toybox::kRowHeight + 4), fui::LayoutAnchor::Bottom);
 }
 
-// One page, and it is mostly a board.
-//
-// Chosen against a page of prose and a numbered rules card, rendered side by
-// side. The problem this screen exists to solve is recognition -- a tester who
-// plays this shelf's other games could not tell what Connections was ("not sure
-// what this is?") -- and a picture of a real board with one group already taken
-// answers that faster than any paragraph. The prose that remains is only the
-// things the picture cannot say.
 void buildHowTo(toybox::Screen& screen) {
-  toyboxChrome(screen, "HOW TO PLAY", nullptr);
+  toyboxChrome(screen, tr(STR_CONN_HOW_TO_PLAY), nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   auto& target = screen.target();
   const fui::Rect body = screen.body();
@@ -1250,10 +1211,9 @@ void buildHowTo(toybox::Screen& screen) {
   lead.maxLines = 2;
 
   int16_t y = body.y;
-  target.text(fui::makeRect(body.x, y, body.width, headH), "SIXTEEN WORDS, FOUR GROUPS", heading);
+  target.text(fui::makeRect(body.x, y, body.width, headH), tr(STR_CONN_HOW_HEAD), heading);
   y = static_cast<int16_t>(y + headH + 6);
-  target.text(fui::makeRect(body.x, y, body.width, static_cast<int16_t>(proseH * 2)),
-              "Tap four that share something, then SUBMIT. Four wrong guesses and it is over.", lead);
+  target.text(fui::makeRect(body.x, y, body.width, static_cast<int16_t>(proseH * 2)), tr(STR_CONN_HOW_LEAD), lead);
   y = static_cast<int16_t>(y + proseH * 2 + 20);
 
   const int16_t tileH = 54;
@@ -1299,14 +1259,10 @@ void buildHowTo(toybox::Screen& screen) {
   note.font = toybox::kTileFont;
   note.align = fui::TextAlign::Left;
   note.maxLines = 2;
-  target.text(fui::makeRect(body.x, y, body.width, static_cast<int16_t>(proseH * 2)),
-              "WET WEATHER is solved and has closed up. ONE AWAY means three of your four were right.", note);
+  target.text(fui::makeRect(body.x, y, body.width, static_cast<int16_t>(proseH * 2)), tr(STR_CONN_HOW_NOTE1),
+              note);
   y = static_cast<int16_t>(y + proseH * 2 + 14);
 
-  // The pips are drawn, not described, for the same reason the board above is:
-  // this is the variant that shows things. Four filled dots is what a fresh
-  // puzzle's mistake budget actually looks like at the foot of the board, so
-  // the reader recognises it there rather than having to decode a sentence.
   const int16_t pip = 16;
   for (int i = 0; i < connections::kMaxMistakes; ++i) {
     target.fill(fui::makeRect(static_cast<int16_t>(body.x + i * (pip + 8)), y, pip, pip), ink,
@@ -1318,11 +1274,11 @@ void buildHowTo(toybox::Screen& screen) {
   const int16_t pipBand = static_cast<int16_t>(connections::kMaxMistakes * (pip + 8) + 8);
   target.text(fui::makeRect(static_cast<int16_t>(body.x + pipBand), static_cast<int16_t>(y - 4),
                             static_cast<int16_t>(body.width - pipBand), proseH),
-              "wrong guesses left", pipLabel);
+              tr(STR_CONN_HOW_PIPS), pipLabel);
   y = static_cast<int16_t>(y + pip + 16);
 
-  target.text(fui::makeRect(body.x, y, body.width, static_cast<int16_t>(proseH * 2)),
-              "SHUFFLE only moves the tiles. It never changes the answer.", note);
+  target.text(fui::makeRect(body.x, y, body.width, static_cast<int16_t>(proseH * 2)), tr(STR_CONN_HOW_NOTE2),
+              note);
 
   // Tap anywhere to leave, the same contract Murdle's how-to uses. Registered
   // last so it sits under everything above rather than over it.

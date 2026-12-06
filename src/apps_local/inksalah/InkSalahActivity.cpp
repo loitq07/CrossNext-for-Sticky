@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <HalClock.h>
 #include <HalStorage.h>
+#include <I18n.h>
 
 #include <algorithm>
 #include <cmath>
@@ -254,7 +255,7 @@ void InkSalahActivity::loop() {
 void InkSalahActivity::render(RenderLock&&) {
   if (!impl_) return;
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "INKSALAH PRAYER", false);
+  pixelui::drawHeader(renderer, tr(STR_INKSALAH_TITLE), false);
 
   // City selector
   renderer.drawRoundedRect(20, 76, 68, 56, 2, 8, true);
@@ -286,13 +287,13 @@ void InkSalahActivity::render(RenderLock&&) {
   const char* kNames[5] = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
 
   renderer.fillRoundedRect(20, 148, kW - 40, 118, 12, Black);
-  char nextTitle[48];
-  std::snprintf(nextTitle, sizeof(nextTitle), "NEXT: %s  %02u:%02u", kNames[nextIdx],
+  char nextTitle[64];
+  std::snprintf(nextTitle, sizeof(nextTitle), tr(STR_INKSALAH_NEXT_FORMAT), kNames[nextIdx],
                 static_cast<unsigned>((nextMin % 1440) / 60), static_cast<unsigned>(nextMin % 60));
   renderer.drawText(toybox::kDisplayFontId, 38, 166, nextTitle, false);
 
-  char sub[64];
-  std::snprintf(sub, sizeof(sub), "In %dh %dm   |   Qibla %d deg", diff / 60, diff % 60,
+  char sub[80];
+  std::snprintf(sub, sizeof(sub), tr(STR_INKSALAH_IN_QIBLA_FORMAT), diff / 60, diff % 60,
                 qiblaBearingDeg(impl_->settings.latitude, impl_->settings.longitude));
   renderer.drawText(toybox::kUiFontId, 38, 218, sub, false);
 
@@ -310,7 +311,7 @@ void InkSalahActivity::render(RenderLock&&) {
     bool highlight;
   } rows[6] = {
       {"Fajr", PrayerTimeSlot::Fajr, nextIdx == 0},
-      {"Sunrise", PrayerTimeSlot::Sunrise, false},
+      {tr(STR_INKSALAH_SUNRISE), PrayerTimeSlot::Sunrise, false},
       {"Dhuhr", PrayerTimeSlot::Dhuhr, nextIdx == 1},
       {"Asr", PrayerTimeSlot::Asr, nextIdx == 2},
       {"Maghrib", PrayerTimeSlot::Maghrib, nextIdx == 3},
@@ -333,17 +334,18 @@ void InkSalahActivity::render(RenderLock&&) {
 
   // Method & Asr buttons at bottom
   renderer.drawRoundedRect(20, 650, 290, 62, 2, 10, true);
-  char mbuf[40];
-  std::snprintf(mbuf, sizeof(mbuf), "METHOD: %s", settings_method_short_name(impl_->settings.calculation_method));
+  char mbuf[64];
+  std::snprintf(mbuf, sizeof(mbuf), tr(STR_INKSALAH_METHOD_FORMAT),
+                settings_method_short_name(impl_->settings.calculation_method));
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
                            20 + (290 - renderer.getTextWidth(toybox::kButtonFontId, mbuf)) / 2, 650, 62, mbuf, true);
 
   renderer.drawRoundedRect(322, 650, 138, 62, 2, 10, true);
-  const char* albl = impl_->settings.asr_school ? "HANAFI" : "STD ASR";
+  const char* albl = impl_->settings.asr_school ? "HANAFI" : tr(STR_INKSALAH_STD_ASR);
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
                            322 + (138 - renderer.getTextWidth(toybox::kButtonFontId, albl)) / 2, 650, 62, albl, true);
 
-  const char* foot = "From limengdu/inksalah (MIT)";
+  const char* foot = tr(STR_INKSALAH_CREDIT);
   renderer.drawText(toybox::kTileFontId, (kW - renderer.getTextWidth(toybox::kTileFontId, foot)) / 2, 744, foot, true);
 
   if (impl_->fullRefresh) {

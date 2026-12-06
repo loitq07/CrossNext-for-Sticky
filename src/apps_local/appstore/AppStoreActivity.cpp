@@ -35,9 +35,14 @@ static const char* TAG = "AppStore";
 
 // FORK CHANGE: also Vietnamese while the saved language is Vietnamese but its
 // pack is not loaded yet (first boot after an OTA, before the store fetches it).
-bool isVi() {
-  return I18N.getLanguage() == Language::VI ||
-         (!I18N.hasLanguagePack() && SETTINGS.language == static_cast<uint8_t>(Language::VI));
+bool isViFallback() {
+  return !I18N.hasLanguagePack() && SETTINGS.language == static_cast<uint8_t>(Language::VI);
+}
+
+bool isVi() { return I18N.getLanguage() == Language::VI || isViFallback(); }
+
+const char* storeTr(const StrId id, const char* viFallback) {
+  return isViFallback() ? viFallback : I18N.get(id);
 }
 
 // --- resource packs ------------------------------------------------------------
@@ -185,14 +190,14 @@ void AppStoreActivity::leave() {
 }
 
 void AppStoreActivity::showUpdatePrompt() {
-  static const char* const kVi[] = {"Cập nhật ngay", "Để sau"};
-  static const char* const kEn[] = {"Update now", "Later"};
+  const char* btns[] = {storeTr(StrId::STR_APPSTORE_UPDATE_NOW, "Cập nhật ngay"),
+                        storeTr(StrId::STR_APPSTORE_LATER, "Để sau")};
   char msg[192];
   snprintf(msg, sizeof(msg),
-           isVi() ? "Firmware vừa được cập nhật. %d trò chơi/ứng dụng cần tải bản mới để chạy được."
-                  : "The firmware was updated. %d games/apps need a new download to keep working.",
+           storeTr(StrId::STR_APPSTORE_UPDATE_PROMPT_FORMAT,
+                   "Firmware vừa được cập nhật. %d trò chơi/ứng dụng cần tải bản mới để chạy được."),
            outdatedCount());
-  optionPopup.showMessage(isVi() ? "Cập nhật ứng dụng" : "Update apps", msg, isVi() ? kVi : kEn, 2, 0,
+  optionPopup.showMessage(storeTr(StrId::STR_APPSTORE_UPDATE_APPS, "Cập nhật ứng dụng"), msg, btns, 2, 0,
                           [this](const int choice) {
                             pendingAction = choice == 0 ? PendingAction::UpdateAll : PendingAction::Finish;
                           });
@@ -262,9 +267,9 @@ void AppStoreActivity::rebuildRows() {
       if (rows_[i].catalogIndex == -2) {
         const bool online = WiFi.status() == WL_CONNECTED;
         rowItems_[i].label = dictCatalog_.loaded
-                                 ? (isVi() ? "Cập nhật danh sách" : "Refresh catalog")
-                                 : (online ? (isVi() ? "Tải danh sách từ điển" : "Load dictionary catalog")
-                                           : (isVi() ? "Kết nối Wi-Fi để tải" : "Connect Wi-Fi to load"));
+                                 ? storeTr(StrId::STR_APPSTORE_REFRESH_CATALOG, "Cập nhật danh sách")
+                                 : (online ? storeTr(StrId::STR_APPSTORE_LOAD_DICT_CATALOG, "Tải danh sách từ điển")
+                                           : storeTr(StrId::STR_APPSTORE_CONNECT_WIFI_TO_LOAD, "Kết nối Wi-Fi để tải"));
         rowItems_[i].value = ">";
         rowItems_[i].labelBold = true;
         rowItems_[i].icon = fui::bitmapFromIcon(online || dictCatalog_.loaded ? extra_rotate_cw_32 : navicons::Wifi32);
@@ -274,7 +279,8 @@ void AppStoreActivity::rebuildRows() {
       rowItems_[i].label = dictDisplayName(entry);
       rowItems_[i].subtitle =
           (isVi() && !entry.subtitleVi.empty()) ? entry.subtitleVi.c_str() : entry.subtitleEn.c_str();
-      rowItems_[i].value = rows_[i].installed ? (isVi() ? "ĐÃ CÀI" : "INSTALLED") : (isVi() ? "TẢI VỀ" : "GET");
+      rowItems_[i].value = rows_[i].installed ? storeTr(StrId::STR_APPSTORE_BADGE_INSTALLED, "ĐÃ CÀI")
+                                              : storeTr(StrId::STR_APPSTORE_BADGE_GET, "TẢI VỀ");
       rowItems_[i].icon = fui::bitmapFromIcon(extra_dictionary_32);
     }
     return;
@@ -286,7 +292,7 @@ void AppStoreActivity::rebuildRows() {
     all.catalogIndex = -1;
     rows_.push_back(all);
     char label[64];
-    snprintf(label, sizeof(label), isVi() ? "Cập nhật tất cả (%d)" : "Update all (%d)", outdated);
+    snprintf(label, sizeof(label), storeTr(StrId::STR_APPSTORE_UPDATE_ALL_FORMAT, "Cập nhật tất cả (%d)"), outdated);
     updateAllLabel_ = label;
   }
   for (size_t i = 0; i < kStoreItemCount; ++i) {
@@ -308,7 +314,8 @@ void AppStoreActivity::rebuildRows() {
   }
   if (downloadAllCount_ > 0) {
     char label[64];
-    snprintf(label, sizeof(label), isVi() ? "Tải tất cả (%d)" : "Download all (%d)", downloadAllCount_);
+    snprintf(label, sizeof(label), storeTr(StrId::STR_APPSTORE_DOWNLOAD_ALL_FORMAT, "Tải tất cả (%d)"),
+             downloadAllCount_);
     downloadAllLabel_ = label;
   } else if (focusZone_ == FocusZone::DownloadAll) {
     focusZone_ = listCount() > 0 ? FocusZone::List : FocusZone::Dropdown;
@@ -326,9 +333,9 @@ void AppStoreActivity::rebuildRows() {
     }
     const StoreItem& item = kStoreItems[rows_[i].catalogIndex];
     rowItems_[i].label = displayName(item);
-    rowItems_[i].value = rows_[i].outdated    ? (isVi() ? "CẬP NHẬT" : "UPDATE")
-                         : rows_[i].installed ? (isVi() ? "ĐÃ CÀI" : "INSTALLED")
-                                              : (isVi() ? "TẢI VỀ" : "GET");
+    rowItems_[i].value = rows_[i].outdated    ? storeTr(StrId::STR_APPSTORE_BADGE_UPDATE, "CẬP NHẬT")
+                         : rows_[i].installed ? storeTr(StrId::STR_APPSTORE_BADGE_INSTALLED, "ĐÃ CÀI")
+                                              : storeTr(StrId::STR_APPSTORE_BADGE_GET, "TẢI VỀ");
     if (item.category == StoreCategory::Languages) {
       rowItems_[i].icon = fui::bitmapFromIcon(navicons::Translate32);
     } else if (const freeink::Icon* icon = shelf::iconForStoreItem(item.id, item.name, item.filename)) {
@@ -343,17 +350,17 @@ void AppStoreActivity::rebuildRows() {
 const char* AppStoreActivity::categoryLabel(const StoreCategory category) const {
   switch (category) {
     case StoreCategory::All:
-      return isVi() ? "Tất cả" : "All";
+      return storeTr(StrId::STR_RT_ALL, "Tất cả");
     case StoreCategory::Games:
-      return isVi() ? "Trò chơi" : "Games";
+      return storeTr(StrId::STR_HOME_GAMES, "Trò chơi");
     case StoreCategory::Apps:
-      return isVi() ? "Ứng dụng" : "Apps";
+      return storeTr(StrId::STR_HOME_APPS, "Ứng dụng");
     case StoreCategory::Languages:
-      return isVi() ? "Ngôn ngữ" : "Languages";
+      return storeTr(StrId::STR_WORDS_TRANSLATIONS, "Ngôn ngữ");
     case StoreCategory::Dictionaries:
-      return isVi() ? "Từ điển" : "Dictionaries";
+      return storeTr(StrId::STR_SETTINGS_DICTIONARIES, "Từ điển");
     default:
-      return isVi() ? "Tài nguyên" : "Resources";
+      return storeTr(StrId::STR_APPSTORE_CAT_RESOURCES, "Tài nguyên");
   }
 }
 
@@ -376,7 +383,8 @@ void AppStoreActivity::openCategoryPicker() {
   if (optionPopup.isActive()) return;
   const char* labels[kCategoryCount];
   for (int i = 0; i < kCategoryCount; ++i) labels[i] = categoryLabel(static_cast<StoreCategory>(i));
-  optionPopup.show(isVi() ? "Danh mục" : "Category", labels, kCategoryCount, static_cast<int>(currentCategory),
+  optionPopup.show(storeTr(StrId::STR_APPSTORE_CATEGORY, "Danh mục"), labels, kCategoryCount,
+                   static_cast<int>(currentCategory),
                    [this](const int choice) {
                      if (choice >= 0 && choice < kCategoryCount) {
                        const auto next = static_cast<StoreCategory>(choice);
@@ -404,7 +412,7 @@ void AppStoreActivity::updateDictLangLabel() {
   for (const auto& e : dictCatalog_.entries) {
     if (DictionaryCatalog::matchesLang(e, selectedDictLang_)) ++count;
   }
-  const char* baseName = isVi() ? "Tất cả" : "All";
+  const char* baseName = storeTr(StrId::STR_RT_ALL, "Tất cả");
   if (!selectedDictLang_.empty()) {
     for (const auto& l : dictCatalog_.languages) {
       if (l.code == selectedDictLang_) {
@@ -423,7 +431,7 @@ void AppStoreActivity::openDictLangPicker() {
   std::vector<std::string> options;
   options.reserve(1 + dictCatalog_.languages.size());
   char buf[64];
-  snprintf(buf, sizeof(buf), "%s (%zu)", isVi() ? "Tất cả" : "All", dictCatalog_.entries.size());
+  snprintf(buf, sizeof(buf), "%s (%zu)", storeTr(StrId::STR_RT_ALL, "Tất cả"), dictCatalog_.entries.size());
   options.emplace_back(buf);
 
   int currentIdx = 0;
@@ -439,7 +447,7 @@ void AppStoreActivity::openDictLangPicker() {
     if (l.code == selectedDictLang_) currentIdx = static_cast<int>(i + 1);
   }
 
-  optionPopup.show(isVi() ? "Chọn ngôn ngữ" : "Filter language", "", options, currentIdx,
+  optionPopup.show(storeTr(StrId::STR_APPSTORE_FILTER_LANGUAGE, "Chọn ngôn ngữ"), "", options, currentIdx,
                    [this](const int choice) {
                      if (choice < 0 || choice > static_cast<int>(dictCatalog_.languages.size())) return;
                      const std::string next = choice == 0 ? std::string() : dictCatalog_.languages[choice - 1].code;
@@ -467,7 +475,9 @@ void AppStoreActivity::dictLangActionTrampoline(const fui::ActionEvent&, void* u
 
 // --- screen ------------------------------------------------------------------
 
-void AppStoreActivity::drawChrome() { pixelui::drawHeader(renderer, isVi() ? "Cửa hàng ứng dụng" : "App Store", true); }
+void AppStoreActivity::drawChrome() {
+  pixelui::drawHeader(renderer, storeTr(StrId::STR_APPSTORE_TITLE, "Cửa hàng ứng dụng"), true);
+}
 
 void AppStoreActivity::buildScreen(UiScreen& screen) {
   pixelui::FontScope fonts(uiTarget, renderer, isVi() || I18N.getLanguage() != Language::EN);
@@ -500,13 +510,13 @@ void AppStoreActivity::buildScreen(UiScreen& screen) {
   const bool showLangFilter = hasDictLangFilter();
   const auto dropBand = screen.takeTop(46, showLangFilter ? 6 : 10);
   fui::dropdown(screen.frame(), dropBand,
-                makeDropProps(isVi() ? "Danh mục" : "Category", categoryLabel(currentCategory), ACTION_CATEGORY,
-                              focusZone_ == FocusZone::Dropdown && buttonFocus));
+                makeDropProps(storeTr(StrId::STR_APPSTORE_CATEGORY, "Danh mục"), categoryLabel(currentCategory),
+                              ACTION_CATEGORY, focusZone_ == FocusZone::Dropdown && buttonFocus));
 
   if (showLangFilter) {
     const auto langBand = screen.takeTop(44, 10);
     fui::dropdown(screen.frame(), langBand,
-                  makeDropProps(isVi() ? "Ngôn ngữ" : "Language", dictLangLabelBuf_.c_str(), ACTION_DICT_LANG,
+                  makeDropProps(storeTr(StrId::STR_LANGUAGE, "Ngôn ngữ"), dictLangLabelBuf_.c_str(), ACTION_DICT_LANG,
                                 focusZone_ == FocusZone::LangFilter && buttonFocus));
   }
 
@@ -563,13 +573,13 @@ void AppStoreActivity::drawDownloadPopup() {
     name = displayName(kStoreItems[selectedCatalogIndex]);
   }
   if (batchKind == BatchKind::UpdateAll)
-    snprintf(msg, sizeof(msg), isVi() ? "Cập nhật %s (%d/%d)... %d%%" : "Updating %s (%d/%d)... %d%%", name,
+    snprintf(msg, sizeof(msg), storeTr(StrId::STR_APPSTORE_UPDATING_FORMAT, "Cập nhật %s (%d/%d)... %d%%"), name,
              updateOk + updateFailed + 1, updateTotal, percent);
   else if (batchKind == BatchKind::DownloadAll)
-    snprintf(msg, sizeof(msg), isVi() ? "Đang tải %s (%d/%d)... %d%%" : "Downloading %s (%d/%d)... %d%%", name,
-             updateOk + updateFailed + 1, updateTotal, percent);
+    snprintf(msg, sizeof(msg), storeTr(StrId::STR_APPSTORE_DOWNLOADING_BATCH_FORMAT, "Đang tải %s (%d/%d)... %d%%"),
+             name, updateOk + updateFailed + 1, updateTotal, percent);
   else
-    snprintf(msg, sizeof(msg), isVi() ? "Đang tải %s... %d%%" : "Downloading %s... %d%%", name, percent);
+    snprintf(msg, sizeof(msg), storeTr(StrId::STR_APPSTORE_DOWNLOADING_FORMAT, "Đang tải %s... %d%%"), name, percent);
   const Rect box = GUI.drawPopup(renderer, msg);
   GUI.fillPopupProgress(renderer, box, percent);
 }
@@ -777,12 +787,12 @@ void AppStoreActivity::promptDownloadAll() {
   }
   char msg[192];
   snprintf(msg, sizeof(msg),
-           isVi() ? "Tải %d mục (%s) qua Wi-Fi? Chạm hoặc bấm Back khi đang tải để huỷ."
-                  : "Download %d items (%s) over Wi-Fi? Tap or press Back while downloading to cancel.",
+           storeTr(StrId::STR_APPSTORE_DOWNLOAD_ALL_PROMPT_FORMAT,
+                   "Tải %d mục (%s) qua Wi-Fi? Chạm hoặc bấm Back khi đang tải để huỷ."),
            downloadAllCount_, sizeStr);
-  static const char* const kVi[] = {"Tải tất cả", "Huỷ"};
-  static const char* const kEn[] = {"Download all", "Cancel"};
-  optionPopup.showMessage(isVi() ? "Tải tất cả" : "Download all", msg, isVi() ? kVi : kEn, 2, 0,
+  const char* btns[] = {storeTr(StrId::STR_APPSTORE_DOWNLOAD_ALL, "Tải tất cả"),
+                        storeTr(StrId::STR_CANCEL, "Hủy")};
+  optionPopup.showMessage(storeTr(StrId::STR_APPSTORE_DOWNLOAD_ALL, "Tải tất cả"), msg, btns, 2, 0,
                           [this](const int choice) {
                             if (choice == 0) pendingAction = PendingAction::DownloadAll;
                           });
@@ -823,9 +833,9 @@ void AppStoreActivity::showDictActions(const int dictIndex) {
   if (dictIndex < 0 || dictIndex >= static_cast<int>(dictCatalog_.entries.size())) return;
   selectedCatalogIndex = dictIndex;
   selectedIsDict_ = true;
-  static const char* const kVi[] = {"Tải lại", "Xoá", "Huỷ"};
-  static const char* const kEn[] = {"Download again", "Delete", "Cancel"};
-  optionPopup.show(dictDisplayName(dictCatalog_.entries[dictIndex]), isVi() ? kVi : kEn, 3, 2,
+  const char* btns[] = {storeTr(StrId::STR_APPSTORE_DOWNLOAD_AGAIN, "Tải lại"),
+                        storeTr(StrId::STR_DELETE, "Xóa"), storeTr(StrId::STR_CANCEL, "Hủy")};
+  optionPopup.show(dictDisplayName(dictCatalog_.entries[dictIndex]), btns, 3, 2,
                    [this](const int choice) {
                      if (choice == 0) pendingAction = PendingAction::Reinstall;
                      if (choice == 1) pendingAction = PendingAction::ConfirmDelete;
@@ -838,9 +848,9 @@ void AppStoreActivity::showItemActions(const int catalogIndex) {
   selectedIsDict_ = false;
   if (kStoreItems[catalogIndex].resources || kStoreItems[catalogIndex].languagePack) {
     // Nothing to open: resource packs serve shelf apps and language packs are selected in Settings.
-    static const char* const kResVi[] = {"Tải lại", "Xoá", "Huỷ"};
-    static const char* const kResEn[] = {"Download again", "Delete", "Cancel"};
-    optionPopup.show(displayName(kStoreItems[catalogIndex]), isVi() ? kResVi : kResEn, 3, 2,
+    const char* resBtns[] = {storeTr(StrId::STR_APPSTORE_DOWNLOAD_AGAIN, "Tải lại"),
+                             storeTr(StrId::STR_DELETE, "Xóa"), storeTr(StrId::STR_CANCEL, "Hủy")};
+    optionPopup.show(displayName(kStoreItems[catalogIndex]), resBtns, 3, 2,
                      [this](const int choice) {
                        if (choice == 0) pendingAction = PendingAction::Reinstall;
                        if (choice == 1) pendingAction = PendingAction::ConfirmDelete;
@@ -848,10 +858,10 @@ void AppStoreActivity::showItemActions(const int catalogIndex) {
     requestUpdate();
     return;
   }
-  static const char* const kVi[] = {"Mở", "Xoá", "Huỷ"};
-  static const char* const kEn[] = {"Open", "Delete", "Cancel"};
+  const char* btns[] = {storeTr(StrId::STR_OPEN, "Mở"), storeTr(StrId::STR_DELETE, "Xóa"),
+                        storeTr(StrId::STR_CANCEL, "Hủy")};
   const StoreItem& item = kStoreItems[catalogIndex];
-  optionPopup.show(displayName(item), isVi() ? kVi : kEn, 3, 0,
+  optionPopup.show(displayName(item), btns, 3, 0,
                    [this](const int choice) {
                      if (choice == 0) pendingAction = PendingAction::Open;
                      if (choice == 1) pendingAction = PendingAction::ConfirmDelete;
@@ -860,9 +870,8 @@ void AppStoreActivity::showItemActions(const int catalogIndex) {
 }
 
 void AppStoreActivity::showNotice(const char* title, const char* message) {
-  static const char* const kVi[] = {"Đóng"};
-  static const char* const kEn[] = {"Close"};
-  optionPopup.showMessage(title, message, isVi() ? kVi : kEn, 1, 0, nullptr);
+  const char* btns[] = {storeTr(StrId::STR_CLOSE, "Đóng")};
+  optionPopup.showMessage(title, message, btns, 1, 0, nullptr);
   requestUpdate(true);
 }
 
@@ -890,12 +899,11 @@ void AppStoreActivity::runPendingAction() {
     const RemoteDictEntry& entry = dictCatalog_.entries[selectedCatalogIndex];
     switch (action) {
       case PendingAction::ConfirmDelete: {
-        static const char* const kVi[] = {"Xoá", "Huỷ"};
-        static const char* const kEn[] = {"Delete", "Cancel"};
+        const char* btns[] = {storeTr(StrId::STR_DELETE, "Xóa"), storeTr(StrId::STR_CANCEL, "Hủy")};
         char msg[128];
-        snprintf(msg, sizeof(msg), isVi() ? "Xoá từ điển %s khỏi thẻ nhớ?" : "Remove %s from the SD card?",
+        snprintf(msg, sizeof(msg), storeTr(StrId::STR_APPSTORE_REMOVE_FROM_SD_FORMAT, "Xoá %s khỏi thẻ nhớ?"),
                  dictDisplayName(entry));
-        optionPopup.showMessage(isVi() ? "Xoá từ điển" : "Delete dictionary", msg, isVi() ? kVi : kEn, 2, 1,
+        optionPopup.showMessage(storeTr(StrId::STR_APPSTORE_DELETE_DICT, "Xoá từ điển"), msg, btns, 2, 1,
                                 [this](const int choice) {
                                   if (choice == 0) pendingAction = PendingAction::Delete;
                                 });
@@ -923,13 +931,13 @@ void AppStoreActivity::runPendingAction() {
       activityManager.pushActivity(DynamicAppActivity::create(getInstalledPath(item), renderer, mappedInput));
       break;
     case PendingAction::ConfirmDelete: {
-      static const char* const kVi[] = {"Xoá", "Huỷ"};
-      static const char* const kEn[] = {"Delete", "Cancel"};
+      const char* btns[] = {storeTr(StrId::STR_DELETE, "Xóa"), storeTr(StrId::STR_CANCEL, "Hủy")};
       char msg[128];
-      snprintf(msg, sizeof(msg), isVi() ? "Xoá %s khỏi thẻ nhớ?" : "Remove %s from the SD card?", displayName(item));
-      const char* title = item.languagePack ? (isVi() ? "Xoá ngôn ngữ" : "Delete language")
-                                            : (isVi() ? "Xoá ứng dụng" : "Delete app");
-      optionPopup.showMessage(title, msg, isVi() ? kVi : kEn, 2, 1,
+      snprintf(msg, sizeof(msg), storeTr(StrId::STR_APPSTORE_REMOVE_FROM_SD_FORMAT, "Xoá %s khỏi thẻ nhớ?"),
+               displayName(item));
+      const char* title = item.languagePack ? storeTr(StrId::STR_APPSTORE_DELETE_LANG, "Xoá ngôn ngữ")
+                                            : storeTr(StrId::STR_APPSTORE_DELETE_APP, "Xoá ứng dụng");
+      optionPopup.showMessage(title, msg, btns, 2, 1,
                               [this](const int choice) {
                                 if (choice == 0) pendingAction = PendingAction::Delete;
                               });
@@ -1016,12 +1024,10 @@ void AppStoreActivity::checkWifiAndDownload(const int catalogIndex) {
     beginDownload(catalogIndex);
     return;
   }
-  static const char* const kVi[] = {"Kết nối", "Huỷ"};
-  static const char* const kEn[] = {"Connect", "Cancel"};
-  optionPopup.showMessage(isVi() ? "Chưa kết nối Wi-Fi" : "Wi-Fi not connected",
-                          isVi() ? "Cần Wi-Fi để tải ứng dụng. Chọn mạng ngay?"
-                                 : "Wi-Fi is required to download apps. Connect now?",
-                          isVi() ? kVi : kEn, 2, 0, [this](const int choice) {
+  const char* btns[] = {storeTr(StrId::STR_CONNECT, "Kết nối"), storeTr(StrId::STR_CANCEL, "Hủy")};
+  optionPopup.showMessage(storeTr(StrId::STR_APPSTORE_WIFI_NOT_CONNECTED, "Chưa kết nối Wi-Fi"),
+                          storeTr(StrId::STR_APPSTORE_WIFI_NEEDED_APPS, "Cần Wi-Fi để tải ứng dụng. Chọn mạng ngay?"),
+                          btns, 2, 0, [this](const int choice) {
                             if (choice == 0) pendingAction = PendingAction::WifiSetup;
                           });
   requestUpdate();
@@ -1037,12 +1043,10 @@ void AppStoreActivity::checkWifiAndDownloadDict(const int dictIndex) {
       beginDictDownload(dictIndex);
     return;
   }
-  static const char* const kVi[] = {"Kết nối", "Huỷ"};
-  static const char* const kEn[] = {"Connect", "Cancel"};
-  optionPopup.showMessage(isVi() ? "Chưa kết nối Wi-Fi" : "Wi-Fi not connected",
-                          isVi() ? "Cần Wi-Fi để tải từ điển. Chọn mạng ngay?"
-                                 : "Wi-Fi is required to download dictionaries. Connect now?",
-                          isVi() ? kVi : kEn, 2, 0, [this](const int choice) {
+  const char* btns[] = {storeTr(StrId::STR_CONNECT, "Kết nối"), storeTr(StrId::STR_CANCEL, "Hủy")};
+  optionPopup.showMessage(storeTr(StrId::STR_APPSTORE_WIFI_NOT_CONNECTED, "Chưa kết nối Wi-Fi"),
+                          storeTr(StrId::STR_APPSTORE_WIFI_NEEDED_DICTS, "Cần Wi-Fi để tải từ điển. Chọn mạng ngay?"),
+                          btns, 2, 0, [this](const int choice) {
                             if (choice == 0) pendingAction = PendingAction::WifiSetup;
                           });
   requestUpdate();
@@ -1051,7 +1055,8 @@ void AppStoreActivity::checkWifiAndDownloadDict(const int dictIndex) {
 void AppStoreActivity::launchWifiSetup() {
   auto wifi = makeUniqueNoThrow<WifiSelectionActivity>(renderer, mappedInput);
   if (!wifi) {
-    showNotice(isVi() ? "Lỗi" : "Error", isVi() ? "Không đủ bộ nhớ để mở Wi-Fi." : "Not enough memory for Wi-Fi.");
+    showNotice(storeTr(StrId::STR_ERROR, "Lỗi"),
+               storeTr(StrId::STR_APPSTORE_WIFI_LOW_MEMORY, "Không đủ bộ nhớ để mở Wi-Fi."));
     return;
   }
   startActivityForResult(std::move(wifi), [this](const ActivityResult& res) {
@@ -1082,7 +1087,7 @@ void AppStoreActivity::launchWifiSetup() {
 
 void AppStoreActivity::refreshDictCatalog(const bool silentIfCached) {
   std::string err;
-  if (dictCatalog_.fetchAndSave(isVi(), &err)) {
+  if (dictCatalog_.fetchAndSave(isViFallback(), &err)) {
     rebuildRows();
     auto& n = activeNav();
     if (n.selected < 0 && listCount() > 0) n.selected = 0;
@@ -1094,7 +1099,7 @@ void AppStoreActivity::refreshDictCatalog(const bool silentIfCached) {
     return;
   }
   rebuildRows();
-  showNotice(isVi() ? "Tải về thất bại" : "Load failed", err.c_str());
+  showNotice(storeTr(StrId::STR_APPSTORE_LOAD_FAILED, "Tải về thất bại"), err.c_str());
 }
 
 // --- batch download / update all ---------------------------------------------
@@ -1129,10 +1134,10 @@ void AppStoreActivity::startDownloadAll() {
   if (Storage.freeBytes(freeBytes) && freeBytes < neededBytes + 512ULL * 1024ULL) {
     char msg[160];
     snprintf(msg, sizeof(msg),
-             isVi() ? "Thẻ nhớ cần thêm khoảng %u MB trống." : "The card needs about %u MB more free space.",
+             storeTr(StrId::STR_APPSTORE_CARD_SPACE_FORMAT, "Thẻ nhớ cần thêm khoảng %u MB trống."),
              static_cast<unsigned>((neededBytes - freeBytes + 1048575ULL) / 1048576ULL + 1));
     updateQueue.clear();
-    showNotice(isVi() ? "Thẻ nhớ đầy" : "Card full", msg);
+    showNotice(storeTr(StrId::STR_APPSTORE_CARD_FULL, "Thẻ nhớ đầy"), msg);
     return;
   }
 
@@ -1161,29 +1166,30 @@ void AppStoreActivity::finishUpdates() {
   shelf::refreshApps();
   rebuildRows();
   char msg[160];
-  const char* title =
-      finishedKind == BatchKind::DownloadAll ? (isVi() ? "Tải tất cả" : "Download all")
-                                             : (isVi() ? "Cập nhật ứng dụng" : "Update apps");
+  const char* title = finishedKind == BatchKind::DownloadAll
+                          ? storeTr(StrId::STR_APPSTORE_DOWNLOAD_ALL, "Tải tất cả")
+                          : storeTr(StrId::STR_APPSTORE_UPDATE_APPS, "Cập nhật ứng dụng");
   if (finishedKind == BatchKind::DownloadAll) {
     if (updateFailed == 0)
-      snprintf(msg, sizeof(msg), isVi() ? "Đã tải %d trò chơi/ứng dụng." : "Downloaded %d items.", updateOk);
+      snprintf(msg, sizeof(msg), storeTr(StrId::STR_APPSTORE_DOWNLOADED_ONE_FORMAT, "Đã tải %d trò chơi/ứng dụng."),
+               updateOk);
     else
       snprintf(msg, sizeof(msg),
-               isVi() ? "Đã tải %d/%d. %d mục chưa tải được, thử lại trong Cửa hàng."
-                      : "Downloaded %d of %d. %d could not be downloaded; retry from the store.",
+               storeTr(StrId::STR_APPSTORE_DOWNLOADED_PARTIAL_FORMAT,
+                       "Đã tải %d/%d. %d mục chưa tải được, thử lại trong Cửa hàng."),
                updateOk, updateTotal, updateFailed);
   } else {
     if (updateFailed == 0)
-      snprintf(msg, sizeof(msg), isVi() ? "Đã cập nhật %d trò chơi/ứng dụng." : "Updated %d games/apps.", updateOk);
+      snprintf(msg, sizeof(msg), storeTr(StrId::STR_APPSTORE_UPDATED_ONE_FORMAT, "Đã cập nhật %d trò chơi/ứng dụng."),
+               updateOk);
     else
       snprintf(msg, sizeof(msg),
-               isVi() ? "Đã cập nhật %d/%d. %d mục chưa cập nhật được, thử lại trong Cửa hàng."
-                      : "Updated %d of %d. %d could not be updated; retry from the store.",
+               storeTr(StrId::STR_APPSTORE_UPDATED_PARTIAL_FORMAT,
+                       "Đã cập nhật %d/%d. %d mục chưa cập nhật được, thử lại trong Cửa hàng."),
                updateOk, updateTotal, updateFailed);
   }
-  static const char* const kVi[] = {"Đóng"};
-  static const char* const kEn[] = {"Close"};
-  optionPopup.showMessage(title, msg, isVi() ? kVi : kEn, 1, 0,
+  const char* btns[] = {storeTr(StrId::STR_CLOSE, "Đóng")};
+  optionPopup.showMessage(title, msg, btns, 1, 0,
                           [this](int) {
                             if (updaterMode) pendingAction = PendingAction::Finish;
                           });
@@ -1231,9 +1237,9 @@ void AppStoreActivity::executeDownload() {
       startNextUpdate();
       return;
     }
-    showNotice(isVi() ? "Bộ nhớ quá thấp" : "Low memory",
-               isVi() ? "Thiết bị thiếu RAM để mở kết nối bảo mật. Vui lòng thử lại sau."
-                      : "Device RAM is low for a secure transfer. Please retry.");
+    showNotice(storeTr(StrId::STR_APPSTORE_LOW_MEMORY_TITLE, "Bộ nhớ quá thấp"),
+               storeTr(StrId::STR_APPSTORE_LOW_MEMORY_TLS,
+                       "Thiết bị thiếu RAM để mở kết nối bảo mật. Vui lòng thử lại sau."));
     return;
   }
 
@@ -1298,25 +1304,25 @@ void AppStoreActivity::executeDownload() {
   if (err == HttpDownloader::OK && item.languagePack) {
     haptic_feedback::touchAction();
     rebuildRows();
-    showNotice(isVi() ? "Đã cài đặt" : "Installed",
-               languageActivated ? (isVi() ? "Giao diện đã chuyển sang ngôn ngữ vừa tải."
-                                           : "The interface now uses the downloaded language.")
-                                 : (isVi() ? "Chọn ngôn ngữ này trong Cài đặt > Hệ thống > Ngôn ngữ."
-                                           : "Choose it in Settings > System > Language."));
+    showNotice(storeTr(StrId::STR_INSTALLED, "Đã cài đặt"),
+               languageActivated ? storeTr(StrId::STR_APPSTORE_LANG_ACTIVATED,
+                                           "Giao diện đã chuyển sang ngôn ngữ vừa tải.")
+                                 : storeTr(StrId::STR_APPSTORE_LANG_HINT,
+                                           "Chọn ngôn ngữ này trong Cài đặt > Hệ thống > Ngôn ngữ."));
   } else if (err == HttpDownloader::OK) {
     haptic_feedback::touchAction();
     shelf::refreshApps();
     rebuildRows();
     char msg[128];
-    snprintf(msg, sizeof(msg), isVi() ? "%s đã sẵn sàng trên kệ Shelf." : "%s is ready on the Shelf.",
+    snprintf(msg, sizeof(msg), storeTr(StrId::STR_APPSTORE_READY_ON_SHELF_FORMAT, "%s đã sẵn sàng trên kệ Shelf."),
              displayName(item));
-    showNotice(isVi() ? "Đã cài đặt" : "Installed", msg);
+    showNotice(storeTr(StrId::STR_INSTALLED, "Đã cài đặt"), msg);
   } else if (err == HttpDownloader::ABORTED) {
     requestUpdate(true);
   } else {
-    showNotice(isVi() ? "Tải về thất bại" : "Download failed",
-               isVi() ? "Không thể tải ứng dụng. Kiểm tra Wi-Fi rồi thử lại."
-                      : "Could not download the app. Check Wi-Fi and retry.");
+    showNotice(storeTr(StrId::STR_DOWNLOAD_FAILED, "Tải về thất bại"),
+               storeTr(StrId::STR_APPSTORE_DOWNLOAD_APP_FAILED,
+                       "Không thể tải ứng dụng. Kiểm tra Wi-Fi rồi thử lại."));
   }
 }
 
@@ -1324,22 +1330,22 @@ void AppStoreActivity::executeDownload() {
 // size, streams to "<destPath>.part", verifies SHA-256, and atomically replaces
 // the target. Used by both ResourcePack and remote StarDict dictionaries.
 bool AppStoreActivity::downloadPackFiles(const std::vector<PackFileSpec>& files, const uint64_t totalBytes) {
-  auto fail = [this](const char* viMsg, const char* enMsg) {
+  auto fail = [this](const StrId id, const char* viMsg) {
     downloading = false;
     if (isBatchActive()) {
       ++updateFailed;
       startNextUpdate();
       return;
     }
-    showNotice(isVi() ? "Tải về thất bại" : "Download failed", isVi() ? viMsg : enMsg);
+    showNotice(storeTr(StrId::STR_DOWNLOAD_FAILED, "Tải về thất bại"), storeTr(id, viMsg));
   };
 
   if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP ||
       ESP.getMaxAllocHeap() < HttpDownloader::MIN_TLS_MAX_ALLOC) {
     LOG_ERR(TAG, "Low heap before pack download: %u free, %u max block", ESP.getFreeHeap(),
             ESP.getMaxAllocHeap());
-    fail("Thiết bị thiếu RAM để mở kết nối bảo mật. Vui lòng thử lại sau.",
-         "Device RAM is low for a secure transfer. Please retry.");
+    fail(StrId::STR_APPSTORE_LOW_MEMORY_TLS,
+         "Thiết bị thiếu RAM để mở kết nối bảo mật. Vui lòng thử lại sau.");
     return false;
   }
 
@@ -1350,7 +1356,7 @@ bool AppStoreActivity::downloadPackFiles(const std::vector<PackFileSpec>& files,
   if (needed && Storage.freeBytes(freeBytes) && freeBytes < needed + needed / 20 + 512 * 1024) {
     char msg[160];
     snprintf(msg, sizeof(msg),
-             isVi() ? "Thẻ nhớ cần thêm khoảng %u MB trống." : "The card needs about %u MB more free space.",
+             storeTr(StrId::STR_APPSTORE_CARD_SPACE_FORMAT, "Thẻ nhớ cần thêm khoảng %u MB trống."),
              static_cast<unsigned>((needed - freeBytes + 1048575) / 1048576 + 1));
     downloading = false;
     if (isBatchActive()) {
@@ -1359,7 +1365,7 @@ bool AppStoreActivity::downloadPackFiles(const std::vector<PackFileSpec>& files,
       startNextUpdate();
       return false;
     }
-    showNotice(isVi() ? "Thẻ nhớ đầy" : "Card full", msg);
+    showNotice(storeTr(StrId::STR_APPSTORE_CARD_FULL, "Thẻ nhớ đầy"), msg);
     return false;
   }
 
@@ -1413,24 +1419,24 @@ bool AppStoreActivity::downloadPackFiles(const std::vector<PackFileSpec>& files,
     if (err != HttpDownloader::OK) {
       Storage.remove(part.c_str());
       rebuildRows();
-      fail("Không tải được tài nguyên. Kiểm tra Wi-Fi rồi thử lại; phần đã tải được giữ lại.",
-           "Could not download the files. Check Wi-Fi and retry; finished files are kept.");
+      fail(StrId::STR_APPSTORE_PACK_DOWNLOAD_FAILED,
+           "Không tải được tài nguyên. Kiểm tra Wi-Fi rồi thử lại; phần đã tải được giữ lại.");
       return false;
     }
     if (file.sha256 && !fileMatchesSha256(part.c_str(), file.sha256)) {
       LOG_ERR(TAG, "Checksum mismatch: %s", file.destPath.c_str());
       Storage.remove(part.c_str());
       rebuildRows();
-      fail("Tệp tải về bị lỗi (sai mã kiểm tra). Vui lòng thử lại.",
-           "A downloaded file was damaged (checksum mismatch). Please retry.");
+      fail(StrId::STR_APPSTORE_PACK_CHECKSUM_FAILED,
+           "Tệp tải về bị lỗi (sai mã kiểm tra). Vui lòng thử lại.");
       return false;
     }
     Storage.remove(file.destPath.c_str());
     if (!Storage.rename(part.c_str(), file.destPath.c_str())) {
       Storage.remove(part.c_str());
       rebuildRows();
-      fail("Không ghi được tệp lên thẻ nhớ. Kiểm tra thẻ rồi thử lại.",
-           "Could not write to the card. Check it and retry.");
+      fail(StrId::STR_APPSTORE_PACK_WRITE_FAILED,
+           "Không ghi được tệp lên thẻ nhớ. Kiểm tra thẻ rồi thử lại.");
       return false;
     }
     done += file.size;
@@ -1459,9 +1465,9 @@ void AppStoreActivity::executeResourceDownload(const StoreItem& item) {
   haptic_feedback::touchAction();
   rebuildRows();
   char msg[160];
-  snprintf(msg, sizeof(msg),
-           isVi() ? "Đã cài %s vào %s." : "%s installed in %s.", displayName(item), pack.folder);
-  showNotice(isVi() ? "Đã cài đặt" : "Installed", msg);
+  snprintf(msg, sizeof(msg), storeTr(StrId::STR_APPSTORE_RESOURCE_INSTALLED_FORMAT, "Đã cài %s vào %s."),
+           displayName(item), pack.folder);
+  showNotice(storeTr(StrId::STR_INSTALLED, "Đã cài đặt"), msg);
 }
 
 void AppStoreActivity::executeDictDownload() {
@@ -1484,8 +1490,8 @@ void AppStoreActivity::executeDictDownload() {
   rebuildRows();
   char msg[192];
   snprintf(msg, sizeof(msg),
-           isVi() ? "Đã cài %s. Chọn trong Cài đặt > Đọc sách > Định nghĩa từ / Dịch từ."
-                  : "Installed %s. Select it in Settings > Reader > Define words / Translate words.",
+           storeTr(StrId::STR_APPSTORE_DICT_INSTALLED_FORMAT,
+                   "Đã cài %s. Chọn trong Cài đặt > Đọc sách > Định nghĩa từ / Dịch từ."),
            dictDisplayName(entry));
-  showNotice(isVi() ? "Đã cài đặt" : "Installed", msg);
+  showNotice(storeTr(StrId::STR_INSTALLED, "Đã cài đặt"), msg);
 }

@@ -1,5 +1,7 @@
 #include "handwrite_brush.h"
 
+#include <I18n.h>
+
 #include <algorithm>
 #include <cstdlib>
 
@@ -39,13 +41,13 @@ const char *pen_style_label(PenStyle style)
 {
     switch (style) {
     case PenStyle::Round:
-        return "ROUND";
+        return tr(STR_HW_PEN_ROUND);
     case PenStyle::Calligraphy:
-        return "CALLI";
+        return tr(STR_HW_PEN_CALLI);
     case PenStyle::Pencil:
-        return "PENCIL";
+        return tr(STR_HW_PEN_PENCIL);
     case PenStyle::Brush:
-        return "BRUSH";
+        return tr(STR_HW_PEN_BRUSH);
     }
     return "?";
 }

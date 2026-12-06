@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <WiFi.h>
 
 #include <algorithm>
@@ -74,9 +75,11 @@ bool inRect(int px, int py, int x, int y, int w, int h) {
 struct BusEtaActivity::Impl {
   int presetIdx = 0;
   std::vector<BusRow> rows;
-  char statusMsg[64] = "Tap Refresh or connect Wi-Fi";
+  char statusMsg[96]{};
   bool fullRefresh = true;
   uint32_t lastRefreshMs = 0;
+
+  Impl() { std::snprintf(statusMsg, sizeof(statusMsg), "%s", tr(STR_BUSETA_TAP_REFRESH)); }
 
   void load() {
     HalFile f;
@@ -101,7 +104,7 @@ struct BusEtaActivity::Impl {
 
   bool fetchLive() {
     if (WiFi.status() != WL_CONNECTED) {
-      std::snprintf(statusMsg, sizeof(statusMsg), "Wi-Fi offline - tap Wi-Fi to connect");
+      std::snprintf(statusMsg, sizeof(statusMsg), "%s", tr(STR_BUSETA_WIFI_OFFLINE));
       return false;
     }
     const auto& p = kPresets[presetIdx];
@@ -113,13 +116,13 @@ struct BusEtaActivity::Impl {
     }
     std::string body;
     if (!HttpDownloader::fetchUrl(url, body)) {
-      std::snprintf(statusMsg, sizeof(statusMsg), "Fetch failed (HTTP %d)", HttpDownloader::lastStatus());
+      std::snprintf(statusMsg, sizeof(statusMsg), tr(STR_BUSETA_FETCH_FAILED), HttpDownloader::lastStatus());
       return false;
     }
 
     JsonDocument doc;
     if (deserializeJson(doc, body) != DeserializationError::Ok) {
-      std::snprintf(statusMsg, sizeof(statusMsg), "Invalid JSON response");
+      std::snprintf(statusMsg, sizeof(statusMsg), "%s", tr(STR_BUSETA_BAD_JSON));
       return false;
     }
 
@@ -133,13 +136,17 @@ struct BusEtaActivity::Impl {
         int32_t dur = svc["next"]["duration_ms"] | -1;
         if (dur >= 0) {
           const int m = static_cast<int>(dur / 60000);
-          std::snprintf(r.nextMin, sizeof(r.nextMin), m <= 0 ? "Arr" : "%d min", m);
+          if (m <= 0) {
+            std::snprintf(r.nextMin, sizeof(r.nextMin), "%s", tr(STR_BUSETA_ARRIVING));
+          } else {
+            std::snprintf(r.nextMin, sizeof(r.nextMin), tr(STR_BUSETA_MIN_FORMAT), m);
+          }
         } else {
           std::snprintf(r.nextMin, sizeof(r.nextMin), "-");
         }
         int32_t dur2 = svc["subsequent"]["duration_ms"] | -1;
         if (dur2 >= 0) {
-          std::snprintf(r.subMin, sizeof(r.subMin), "%d min", static_cast<int>(dur2 / 60000));
+          std::snprintf(r.subMin, sizeof(r.subMin), tr(STR_BUSETA_MIN_FORMAT), static_cast<int>(dur2 / 60000));
         } else {
           std::snprintf(r.subMin, sizeof(r.subMin), "-");
         }
@@ -154,7 +161,11 @@ struct BusEtaActivity::Impl {
         const char* eta = entry["eta"] | "";
         const int dm = parseIsoMinutesDiff(eta);
         if (dm >= 0) {
-          std::snprintf(r.nextMin, sizeof(r.nextMin), dm == 0 ? "Arr" : "%d min", dm);
+          if (dm == 0) {
+            std::snprintf(r.nextMin, sizeof(r.nextMin), "%s", tr(STR_BUSETA_ARRIVING));
+          } else {
+            std::snprintf(r.nextMin, sizeof(r.nextMin), tr(STR_BUSETA_MIN_FORMAT), dm);
+          }
         } else {
           std::snprintf(r.nextMin, sizeof(r.nextMin), std::strlen(eta) >= 16 ? eta + 11 : "--:--");
           r.nextMin[5] = 0;
@@ -164,7 +175,7 @@ struct BusEtaActivity::Impl {
       }
     }
 
-    std::snprintf(statusMsg, sizeof(statusMsg), "%u services loaded", static_cast<unsigned>(rows.size()));
+    std::snprintf(statusMsg, sizeof(statusMsg), tr(STR_BUSETA_LOADED_FORMAT), static_cast<unsigned>(rows.size()));
     lastRefreshMs = millis();
     return true;
   }
@@ -263,7 +274,7 @@ void BusEtaActivity::loop() {
 void BusEtaActivity::render(RenderLock&&) {
   if (!impl_) return;
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "BUS ETA (SG / HK)", false);
+  pixelui::drawHeader(renderer, tr(STR_BUSETA_TITLE), false);
 
   renderer.drawRoundedRect(20, 78, 68, 54, 2, 8, true);
   toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, 46, 78, 54, "<", true);
@@ -277,7 +288,7 @@ void BusEtaActivity::render(RenderLock&&) {
 
   if (impl_->rows.empty()) {
     renderer.drawRoundedRect(20, 184, kW - 40, 140, 2, 10, true);
-    renderer.drawText(toybox::kUiFontId, 38, 236, "No ETA data yet. Connect Wi-Fi & tap Refresh.", true);
+    renderer.drawText(toybox::kUiFontId, 38, 236, tr(STR_BUSETA_NO_DATA), true);
   } else {
     for (int i = 0; i < static_cast<int>(impl_->rows.size()) && i < 8; ++i) {
       const int ry = 176 + i * 64;
@@ -298,9 +309,10 @@ void BusEtaActivity::render(RenderLock&&) {
                            20 + (210 - renderer.getTextWidth(toybox::kButtonFontId, "WI-FI")) / 2, 712, 64, "WI-FI",
                            true);
   renderer.fillRoundedRect(250, 712, 210, 64, 10, Black);
+  const char* refreshLbl = tr(STR_REFRESH_CAPS);
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
-                           250 + (210 - renderer.getTextWidth(toybox::kButtonFontId, "REFRESH")) / 2, 712, 64,
-                           "REFRESH", false);
+                           250 + (210 - renderer.getTextWidth(toybox::kButtonFontId, refreshLbl)) / 2, 712, 64,
+                           refreshLbl, false);
 
   if (impl_->fullRefresh) {
     impl_->fullRefresh = false;

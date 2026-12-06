@@ -56,7 +56,7 @@ void VoiceNotesActivity::onEnter() {
   loadConfig(config_);
 
   state_ = State::READY;
-  statusMessage_ = "Sẵn sàng ghi âm";
+  statusMessage_ = tr(STR_VOICE_READY_MSG);
   requestUpdate();
 }
 
@@ -69,7 +69,7 @@ void VoiceNotesActivity::handleReloadConfig() {
   HalBuzzer::click(SETTINGS.buzzerVolume);
   loadConfig(config_);
   if (config_.apiKey.empty()) {
-    errorMessage_ = "Chưa tìm thấy API Key! Vui lòng kiểm tra file /settings/voice_ai.json trên thẻ nhớ.";
+    errorMessage_ = tr(STR_VOICE_ERR_NO_KEY);
     state_ = State::ERROR_STATE;
   } else {
     state_ = State::READY;
@@ -91,7 +91,7 @@ void VoiceNotesActivity::startRecording() {
 
   if (!recorder_.startRecording()) {
     state_ = State::ERROR_STATE;
-    errorMessage_ = "Không thể khởi động microphone (lỗi phần cứng I2S).";
+    errorMessage_ = tr(STR_VOICE_ERR_MIC_HW);
     requestUpdate();
     return;
   }
@@ -112,7 +112,7 @@ void VoiceNotesActivity::finishRecordingAndTranscribe() {
   if (dur < 1200) {
     LOG_ERR("VOICE", "Recording too short: %u ms", static_cast<unsigned>(dur));
     state_ = State::ERROR_STATE;
-    errorMessage_ = "Thời gian ghi âm quá ngắn (< 1.2s)! Vui lòng nói trọn vẹn câu rồi mới bấm dừng.";
+    errorMessage_ = tr(STR_VOICE_ERR_TOO_SHORT);
     requestUpdate();
     return;
   }
@@ -121,13 +121,13 @@ void VoiceNotesActivity::finishRecordingAndTranscribe() {
     LOG_ERR("VOICE", "Audio silence detected (maxPeak=%ld, samples=%u)",
             static_cast<long>(recorder_.maxPeak()), static_cast<unsigned>(recorder_.recordedSamples()));
     state_ = State::ERROR_STATE;
-    errorMessage_ = "Không thu được âm thanh từ micro (quá im lặng). Vui lòng thử nói to hơn hoặc đưa máy lại gần!";
+    errorMessage_ = tr(STR_VOICE_ERR_SILENCE);
     requestUpdate();
     return;
   }
 
   state_ = State::TRANSCRIBING;
-  statusMessage_ = "Đang gửi dữ liệu tới Groq Whisper AI...";
+  statusMessage_ = tr(STR_VOICE_SENDING);
   requestUpdateAndWait();
 
   if (WiFi.status() != WL_CONNECTED) {
@@ -147,7 +147,7 @@ void VoiceNotesActivity::finishRecordingAndTranscribe() {
 
   if (WiFi.status() != WL_CONNECTED) {
     state_ = State::ERROR_STATE;
-    errorMessage_ = "Chưa kết nối Wi-Fi! Vui lòng kết nối Wi-Fi trong Cài đặt trước khi ghi âm.";
+    errorMessage_ = tr(STR_VOICE_ERR_NO_WIFI);
     requestUpdate();
     return;
   }
@@ -177,7 +177,7 @@ void VoiceNotesActivity::finishRecordingAndTranscribe() {
     if (isHallucination) {
       LOG_ERR("VOICE", "Filtered Whisper hallucination: %s", res.text.c_str());
       state_ = State::ERROR_STATE;
-      errorMessage_ = "Không phát hiện được giọng nói rõ ràng. Vui lòng thử nói to hơn gần micro!";
+      errorMessage_ = tr(STR_VOICE_ERR_UNCLEAR);
     } else {
       transcribedText_ = res.text;
       state_ = State::RESULT;
@@ -194,7 +194,7 @@ void VoiceNotesActivity::finishRecordingAndTranscribe() {
 void VoiceNotesActivity::cancelRecording() {
   recorder_.stopRecording();
   state_ = State::READY;
-  statusMessage_ = "Đã hủy ghi âm";
+  statusMessage_ = tr(STR_VOICE_CANCELED);
   requestUpdate();
 }
 
@@ -213,9 +213,9 @@ void VoiceNotesActivity::saveTranscribedNote() {
     std::snprintf(filename, sizeof(filename), "/notes/Voice_Note_%lu.md", static_cast<unsigned long>(millis() / 1000));
   }
 
-  std::string content = "# Ghi chú thoại (Voice Note)\n\n";
+  std::string content = tr(STR_VOICE_MD_HEADING);
   content += transcribedText_;
-  content += "\n\n---\n*Chuyển ngữ bởi Groq Whisper trên reTerminal Sticky*\n";
+  content += tr(STR_VOICE_MD_FOOTER);
 
   if (Storage.writeFile(filename, String(content.c_str()))) {
     lastSavedPath_ = filename;
@@ -351,11 +351,9 @@ void VoiceNotesActivity::render(RenderLock&&) {
   toybox::Frame frame(target, target.deviceContext(), noInput, interactions_);
   toybox::Screen screen(frame);
 
-  const bool isVi = (I18N.getLanguage() == Language::VI);
-
   // Chrome Header
   pixelui::Header header;
-  header.title = isVi ? "GHI CHÚ THOẠI" : "VOICE NOTES";
+  header.title = tr(STR_VOICE_TITLE);
   header.back = screen.device().hasTouch;
   header.wifi = (WiFi.status() == WL_CONNECTED);
   if (state_ == State::RECORDING) {
@@ -373,8 +371,7 @@ void VoiceNotesActivity::render(RenderLock&&) {
       if (config_.apiKey.empty()) {
         // --- SETUP GUIDE SCREEN ---
         const auto noticeRect = fui::makeRect(startX, body.y + 4, contentW, 44);
-        dashboard::button(screen, noticeRect, isVi ? "CHƯA CÀI ĐẶT GROQ API KEY" : "GROQ API KEY REQUIRED",
-                          ActionReload, 0, true);
+        dashboard::button(screen, noticeRect, tr(STR_VOICE_KEY_REQ), ActionReload, 0, true);
 
         const int guideH = std::min(400, static_cast<int>(body.height) - 180);
         const auto guideBox = fui::makeRect(startX, noticeRect.bottom() + 12, contentW, guideH);
@@ -385,87 +382,71 @@ void VoiceNotesActivity::render(RenderLock&&) {
         const int innerX = guideBox.x + 12;
 
         // Step 1
-        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 24),
-                        isVi ? "1. Lấy Groq API Key miễn phí (30s):" : "1. Get free Groq API Key (30s):",
-                        pixelui::kSmall, fui::TextAlign::Left);
+        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 24), tr(STR_VOICE_STEP1_TITLE), pixelui::kSmall,
+                        fui::TextAlign::Left);
         textY += 26;
-        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 54),
-                         isVi ? "Vào console.groq.com/keys trên máy tính/điện thoại để tạo API key miễn phí (dạng gsk_...)."
-                              : "Visit console.groq.com/keys in browser to create a free API key (gsk_...).",
+        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 54), tr(STR_VOICE_STEP1_BODY),
                          fui::TextAlign::Left, 3);
         textY += 62;
 
         // Step 2
-        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 24),
-                        isVi ? "2. Mở thẻ nhớ microSD trên máy tính:" : "2. Open microSD card on PC:",
-                        pixelui::kSmall, fui::TextAlign::Left);
+        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 24), tr(STR_VOICE_STEP2_TITLE), pixelui::kSmall,
+                        fui::TextAlign::Left);
         textY += 26;
-        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 54),
-                         isVi ? "Mở file /settings/voice_ai.json (hoặc /notes/voice_ai.json) trên thẻ nhớ microSD."
-                              : "Open /settings/voice_ai.json (or /notes/voice_ai.json) on the microSD card.",
+        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 54), tr(STR_VOICE_STEP2_BODY),
                          fui::TextAlign::Left, 3);
         textY += 62;
 
         // Step 3
-        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 24),
-                        isVi ? "3. Dán Key và lưu file:" : "3. Paste key and save file:",
-                        pixelui::kSmall, fui::TextAlign::Left);
+        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 24), tr(STR_VOICE_STEP3_TITLE), pixelui::kSmall,
+                        fui::TextAlign::Left);
         textY += 26;
-        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 54),
-                         isVi ? "Điền chuỗi key vào mục \"api_key\": \"gsk_...\" rồi cắm thẻ nhớ lại vào Sticky."
-                              : "Paste key string into \"api_key\": \"gsk_...\" and insert card into Sticky.",
+        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 54), tr(STR_VOICE_STEP3_BODY),
                          fui::TextAlign::Left, 3);
 
         // Action Reload Button
         const auto reloadRect = fui::makeRect(startX, guideBox.bottom() + 16, contentW, 58);
-        dashboard::action(screen, reloadRect, isVi ? "ĐÃ THÊM KEY -> TẢI LẠI" : "KEY ADDED -> RELOAD",
-                          ActionReload, nullptr, true);
+        dashboard::action(screen, reloadRect, tr(STR_VOICE_KEY_RELOAD), ActionReload, nullptr, true);
 
         // Back to Menu Button
         const auto backRect = fui::makeRect(startX, reloadRect.bottom() + 12, contentW, 46);
-        dashboard::button(screen, backRect, isVi ? "QUAY LẠI MENU" : "BACK TO MENU", ActionBack, 0, false);
+        dashboard::button(screen, backRect, tr(STR_VOICE_BACK_MENU), ActionBack, 0, false);
       } else {
         // --- READY SCREEN ---
         const auto infoBox = fui::makeRect(startX, body.y + 8, contentW, 200);
         dashboard::frame(screen, infoBox, 2);
 
         dashboard::text(screen, fui::makeRect(infoBox.x + 12, infoBox.y + 14, infoBox.width - 24, 28),
-                        isVi ? "CHUYỂN ĐỔI GIỌNG NÓI (GROQ AI)" : "VOICE TRANSCRIBING",
-                        pixelui::kBody, fui::TextAlign::Left);
+                        tr(STR_VOICE_CARD_TITLE), pixelui::kBody, fui::TextAlign::Left);
         screen.target().line({int16_t(infoBox.x + 12), int16_t(infoBox.y + 46)},
                              {int16_t(infoBox.right() - 12), int16_t(infoBox.y + 46)}, 1,
                              fui::Paint::solid(fui::Color::Black));
 
         dashboard::text(screen, fui::makeRect(infoBox.x + 14, infoBox.y + 56, infoBox.width - 28, 22),
-                        isVi ? "• Mô hình: Whisper Large v3 Turbo (Cloud AI)" : "• Model: Whisper Large v3 Turbo",
-                        pixelui::kSmall, fui::TextAlign::Left);
+                        tr(STR_VOICE_INFO_MODEL), pixelui::kSmall, fui::TextAlign::Left);
         dashboard::text(screen, fui::makeRect(infoBox.x + 14, infoBox.y + 84, infoBox.width - 28, 22),
-                        isVi ? "• Ngôn ngữ: Tiếng Việt (vi) / Tự động" : "• Language: Vietnamese (vi) / Auto",
-                        pixelui::kSmall, fui::TextAlign::Left);
+                        tr(STR_VOICE_INFO_LANG), pixelui::kSmall, fui::TextAlign::Left);
         dashboard::text(screen, fui::makeRect(infoBox.x + 14, infoBox.y + 112, infoBox.width - 28, 22),
-                        isVi ? "• Lưu file: Tự động ghi vào /notes/*.md" : "• Storage: Auto-saved to /notes/*.md",
-                        pixelui::kSmall, fui::TextAlign::Left);
+                        tr(STR_VOICE_INFO_SAVE), pixelui::kSmall, fui::TextAlign::Left);
 
         if (!lastSavedPath_.empty()) {
           dashboard::text(screen, fui::makeRect(infoBox.x + 14, infoBox.y + 148, infoBox.width - 28, 20),
-                          isVi ? "Ghi chú vừa tạo:" : "Last saved note:", pixelui::kSmall, fui::TextAlign::Left);
+                          tr(STR_VOICE_LAST_SAVED), pixelui::kSmall, fui::TextAlign::Left);
           dashboard::text(screen, fui::makeRect(infoBox.x + 14, infoBox.y + 170, infoBox.width - 28, 20),
                           lastSavedPath_.c_str(), pixelui::kSmall, fui::TextAlign::Left);
         }
 
         // Prominent Record Action Button
         const auto recBox = fui::makeRect(startX, infoBox.bottom() + 28, contentW, 80);
-        dashboard::action(screen, recBox, isVi ? "BẮT ĐẦU GHI ÂM" : "START RECORDING",
-                          ActionRecord, &extra_mic_32, true);
+        dashboard::action(screen, recBox, tr(STR_VOICE_START_REC), ActionRecord, &extra_mic_32, true);
 
         // Subtext hint
-        dashboard::text(screen, fui::makeRect(startX, recBox.bottom() + 10, contentW, 26),
-                        isVi ? "Chạm nút trên hoặc bấm nút Nguồn để thu âm" : "Tap above or press Power to record",
+        dashboard::text(screen, fui::makeRect(startX, recBox.bottom() + 10, contentW, 26), tr(STR_VOICE_TAP_HINT),
                         pixelui::kSmall, fui::TextAlign::Center);
 
         // Back button at bottom
         const auto backRect = fui::makeRect(startX, body.bottom() - 56, contentW, 48);
-        dashboard::button(screen, backRect, isVi ? "QUAY LẠI MENU" : "BACK TO MENU", ActionBack, 0, false);
+        dashboard::button(screen, backRect, tr(STR_VOICE_BACK_MENU), ActionBack, 0, false);
       }
       break;
     }
@@ -477,7 +458,7 @@ void VoiceNotesActivity::render(RenderLock&&) {
 
       // Title
       dashboard::text(screen, fui::makeRect(cardBox.x + 12, cardBox.y + 18, cardBox.width - 24, 28),
-                      isVi ? "ĐANG GHI ÂM..." : "RECORDING...", pixelui::kBody, fui::TextAlign::Center);
+                      tr(STR_VOICE_RECORDING), pixelui::kBody, fui::TextAlign::Center);
 
       // Big Timer
       const int sec = static_cast<int>(recorder_.durationMs() / 1000);
@@ -499,20 +480,17 @@ void VoiceNotesActivity::render(RenderLock&&) {
       }
 
       dashboard::text(screen, fui::makeRect(cardBox.x + 12, cardBox.y + 165, cardBox.width - 24, 22),
-                      isVi ? "Nói rõ vào micro ở cạnh máy..." : "Speak into the microphone...",
-                      pixelui::kSmall, fui::TextAlign::Center);
+                      tr(STR_VOICE_SPEAK_HINT), pixelui::kSmall, fui::TextAlign::Center);
       dashboard::text(screen, fui::makeRect(cardBox.x + 12, cardBox.y + 195, cardBox.width - 24, 22),
-                      isVi ? "Bấm Nguồn hoặc chạm Hoàn tất để kết thúc" : "Press Power or Stop to finish",
-                      pixelui::kSmall, fui::TextAlign::Center);
+                      tr(STR_VOICE_STOP_HINT), pixelui::kSmall, fui::TextAlign::Center);
 
       // Stop & Transcribe Button
       const auto stopBox = fui::makeRect(startX, cardBox.bottom() + 24, contentW, 68);
-      dashboard::button(screen, stopBox, isVi ? "HOÀN TẤT & CHUYỂN VĂN BẢN" : "FINISH & TRANSCRIBE",
-                        ActionStop, 0, true);
+      dashboard::button(screen, stopBox, tr(STR_VOICE_FINISH_BTN), ActionStop, 0, true);
 
       // Cancel Button
       const auto cancelBox = fui::makeRect(startX, stopBox.bottom() + 14, contentW, 50);
-      dashboard::button(screen, cancelBox, isVi ? "HỦY GHI ÂM" : "CANCEL", ActionCancel, 0, false);
+      dashboard::button(screen, cancelBox, tr(STR_VOICE_CANCEL_BTN), ActionCancel, 0, false);
       break;
     }
 
@@ -522,13 +500,11 @@ void VoiceNotesActivity::render(RenderLock&&) {
       dashboard::frame(screen, cardBox, 2);
 
       dashboard::text(screen, fui::makeRect(cardBox.x + 12, cardBox.y + 30, cardBox.width - 24, 32),
-                      isVi ? "ĐANG XỬ LÝ..." : "TRANSCRIBING...", pixelui::kTitle, fui::TextAlign::Center);
+                      tr(STR_VOICE_TRANSCRIBING), pixelui::kTitle, fui::TextAlign::Center);
       dashboard::text(screen, fui::makeRect(cardBox.x + 12, cardBox.y + 80, cardBox.width - 24, 26),
-                      isVi ? "Đang gửi âm thanh tới Groq Whisper AI..." : "Sending audio to Groq Whisper AI...",
-                      pixelui::kBody, fui::TextAlign::Center);
+                      tr(STR_VOICE_SENDING), pixelui::kBody, fui::TextAlign::Center);
       dashboard::text(screen, fui::makeRect(cardBox.x + 12, cardBox.y + 120, cardBox.width - 24, 22),
-                      isVi ? "Vui lòng đợi trong giây lát" : "Please wait a moment",
-                      pixelui::kSmall, fui::TextAlign::Center);
+                      tr(STR_VOICE_WAIT_HINT), pixelui::kSmall, fui::TextAlign::Center);
       break;
     }
 
@@ -538,8 +514,7 @@ void VoiceNotesActivity::render(RenderLock&&) {
       dashboard::frame(screen, cardBox, 2);
 
       dashboard::text(screen, fui::makeRect(cardBox.x + 12, cardBox.y + 12, cardBox.width - 24, 26),
-                      isVi ? "KẾT QUẢ CHUYỂN VĂN BẢN" : "TRANSCRIBED RESULT",
-                      pixelui::kBody, fui::TextAlign::Left);
+                      tr(STR_VOICE_RESULT_TITLE), pixelui::kBody, fui::TextAlign::Left);
       screen.target().line({int16_t(cardBox.x + 12), int16_t(cardBox.y + 42)},
                            {int16_t(cardBox.right() - 12), int16_t(cardBox.y + 42)}, 1,
                            fui::Paint::solid(fui::Color::Black));
@@ -550,19 +525,17 @@ void VoiceNotesActivity::render(RenderLock&&) {
 
       // Note path at bottom of card
       if (!lastSavedPath_.empty()) {
-        std::string savedLabel = (isVi ? "Đã lưu vào: " : "Saved to: ") + lastSavedPath_;
+        std::string savedLabel = std::string(tr(STR_VOICE_SAVED_TO)) + lastSavedPath_;
         dashboard::text(screen, fui::makeRect(cardBox.x + 12, cardBox.bottom() - 32, cardBox.width - 24, 22),
                         savedLabel.c_str(), pixelui::kSmall, fui::TextAlign::Left);
       }
 
       // Next Action buttons
       const auto newRecBox = fui::makeRect(startX, cardBox.bottom() + 18, contentW, 60);
-      dashboard::button(screen, newRecBox, isVi ? "GHI ÂM TIẾP" : "RECORD AGAIN",
-                        ActionRecord, 0, true, &extra_mic_32);
+      dashboard::button(screen, newRecBox, tr(STR_VOICE_REC_AGAIN), ActionRecord, 0, true, &extra_mic_32);
 
       const auto doneBox = fui::makeRect(startX, newRecBox.bottom() + 12, contentW, 48);
-      dashboard::button(screen, doneBox, isVi ? "XONG - VỀ MENU" : "DONE - MENU",
-                        ActionBack, 0, false);
+      dashboard::button(screen, doneBox, tr(STR_VOICE_DONE_MENU), ActionBack, 0, false);
       break;
     }
 
@@ -572,7 +545,7 @@ void VoiceNotesActivity::render(RenderLock&&) {
       dashboard::frame(screen, cardBox, 2);
 
       dashboard::text(screen, fui::makeRect(cardBox.x + 12, cardBox.y + 20, cardBox.width - 24, 30),
-                      isVi ? "CÓ LỖI XẢY RA" : "ERROR OCCURRED", pixelui::kBody, fui::TextAlign::Center);
+                      tr(STR_VOICE_ERROR_TITLE), pixelui::kBody, fui::TextAlign::Center);
       screen.target().line({int16_t(cardBox.x + 20), int16_t(cardBox.y + 54)},
                            {int16_t(cardBox.right() - 20), int16_t(cardBox.y + 54)}, 1,
                            fui::Paint::solid(fui::Color::Black));
@@ -581,7 +554,7 @@ void VoiceNotesActivity::render(RenderLock&&) {
       dashboard::prose(screen, errBox, errorMessage_.c_str(), fui::TextAlign::Center, 5);
 
       const auto okBox = fui::makeRect(startX, cardBox.bottom() + 24, contentW, 56);
-      dashboard::button(screen, okBox, isVi ? "QUAY LẠI" : "GO BACK", ActionReset, 0, true);
+      dashboard::button(screen, okBox, tr(STR_VOICE_GO_BACK), ActionReset, 0, true);
       break;
     }
   }

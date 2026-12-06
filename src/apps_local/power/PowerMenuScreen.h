@@ -9,20 +9,21 @@ inline void style(freeink::ui::ListProps& props) {
       props.rowStyles.active.borderWidth = 0;
   props.separatorPaint = freeink::ui::Paint::solid(freeink::ui::Color::Transparent);
 }
-inline void rows(freeink::ui::ListItem* items) {
-  static constexpr StrId labels[] = {StrId::STR_POWER_SLEEP, StrId::STR_POWER_OFF, StrId::STR_POWER_RESTART};
-  for (int n = 0; n < 3; ++n) {
+inline void rows(freeink::ui::ListItem* items, const int count) {
+  static constexpr StrId labels[] = {StrId::STR_POWER_SLEEP, StrId::STR_POWER_OFF, StrId::STR_POWER_RESTART,
+                                     StrId::STR_PROFILE_SWITCH};
+  for (int n = 0; n < count; ++n) {
     items[n] = {};
     items[n].label = I18N.get(labels[n]);
     items[n].actionValue = n;
   }
 }
 template <class Screen>
-void place(Screen& s, freeink::ui::ListProps& p) {
+void place(Screen& s, freeink::ui::ListProps& p, const int count) {
   pixelui::begin(s);
   pixelui::styleList(p);
   const auto area = s.body();
-  const int height = 3 * p.rowHeight;
+  const int height = count * p.rowHeight;
   const auto device = s.device();
   const int y = area.y + std::max(0, (int(area.height) - height) / 2);
   s.setContentMarginAbsolute(freeink::ui::Insets{int16_t(y), int16_t(device.width - area.right()),

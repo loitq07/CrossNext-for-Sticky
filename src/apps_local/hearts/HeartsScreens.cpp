@@ -256,7 +256,7 @@ void buildBoard(toybox::Screen& s, const BoardModel& m, Layout& l) {
     std::snprintf(label, sizeof(label), tr(STR_HEARTS_ROUND), int(g.handNumber) + 1);
     dashboard::text(s, fui::makeRect(felt.x + 18, felt.y + 8, 170, 26), label, 0, fui::TextAlign::Left);
     const int shown = g.trickNumber >= kTricks ? int(kTricks) : int(g.trickNumber) + 1;
-    std::snprintf(label, sizeof(label), I18N.getLanguage() == Language::VI ? "LƯỢT %d/%d" : "TRICK %d/%d", shown, int(kTricks));
+    std::snprintf(label, sizeof(label), tr(STR_HEARTS_TRICK_FORMAT), shown, int(kTricks));
     dashboard::text(s, fui::makeRect(felt.x + 18, felt.y + 34, 170, 26), label, 0, fui::TextAlign::Left);
 
     // Sized so the diamond FITS: two rows of cards plus the gaps, derived from

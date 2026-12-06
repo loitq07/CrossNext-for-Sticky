@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 
 #include <cstdlib>
@@ -46,7 +47,7 @@ bool readMintedCode(const int status, const std::string& response, PairStart& ou
   }
   JsonDocument doc;
   if (deserializeJson(doc, response) != DeserializationError::Ok || !doc["code"].is<const char*>()) {
-    message = "Live answered something unexpected.";
+    message = tr(STR_LIVE_ERR_UNEXPECTED);
     return false;
   }
   out.code = doc["code"].as<const char*>();
@@ -64,7 +65,7 @@ bool readMintedCode(const int status, const std::string& response, PairStart& ou
 bool pairStart(PairStart& out, std::string& message) {
   std::string response;
   const int status = bridge::request(kEndpoint, "POST", "/api/pair/start", "", nullptr, 0, response, message);
-  return readMintedCode(status, response, out, message, "Live would not answer. Try again in a few minutes.");
+  return readMintedCode(status, response, out, message, tr(STR_LIVE_ERR_NO_ANSWER));
 }
 
 bool pairJoin(const std::string& deviceToken, PairStart& out, std::string& message) {
@@ -74,7 +75,7 @@ bool pairJoin(const std::string& deviceToken, PairStart& out, std::string& messa
   // names its own cap. Nothing in this file counts the senders to decide
   // whether to ask: the service is the one that decides, and a device that
   // pre-empted the refusal would be a second copy of the cap to keep in step.
-  return readMintedCode(status, response, out, message, "Live would not answer. Try again in a few minutes.");
+  return readMintedCode(status, response, out, message, tr(STR_LIVE_ERR_NO_ANSWER));
 }
 
 bool listSenders(const std::string& deviceToken, SenderList& out, std::string& message) {
@@ -83,19 +84,19 @@ bool listSenders(const std::string& deviceToken, SenderList& out, std::string& m
   const int status = bridge::request(kEndpoint, "GET", "/api/senders", deviceToken, nullptr, 0, response, message);
   if (status == 0) return false;
   if (status != 200) {
-    if (!bridge::takeServerError(response, message)) message = "Live would not say who can send.";
+    if (!bridge::takeServerError(response, message)) message = tr(STR_LIVE_ERR_LIST_SENDERS);
     return false;
   }
   JsonDocument doc;
   if (deserializeJson(doc, response) != DeserializationError::Ok || !doc["senders"].is<JsonArray>()) {
-    message = "Live answered something unexpected.";
+    message = tr(STR_LIVE_ERR_UNEXPECTED);
     return false;
   }
   out.max = doc["max"] | kMaxSenders;
   for (JsonObject s : doc["senders"].as<JsonArray>()) {
     if (out.count >= kMaxSenders) break;
     Sender& sender = out.items[out.count];
-    sender.name = s["name"] | "A phone";
+    sender.name = s["name"] | tr(STR_LIVE_DEFAULT_PHONE);
     sender.id = s["id"] | "";
     sender.pairedAt = s["pairedAt"] | static_cast<int64_t>(0);
     // An entry with no id cannot be revoked, and a row that cannot be revoked
@@ -128,13 +129,13 @@ bool revokeSender(const std::string& deviceToken, const std::string& id, int& re
                                      reinterpret_cast<const uint8_t*>(body.data()), body.size(), response, message);
   if (status == 0) return false;
   if (status != 200) {
-    if (!bridge::takeServerError(response, message)) message = "Live would not remove that phone.";
+    if (!bridge::takeServerError(response, message)) message = tr(STR_LIVE_ERR_REMOVE_PHONE);
     LOG_ERR("LIVE", "revoke %s: %d", id.c_str(), status);
     return false;
   }
   JsonDocument doc;
   if (deserializeJson(doc, response) != DeserializationError::Ok || !(doc["ok"] | false)) {
-    message = "Live answered something unexpected.";
+    message = tr(STR_LIVE_ERR_UNEXPECTED);
     return false;
   }
   remaining = doc["remaining"] | -1;
@@ -148,12 +149,12 @@ int pairPoll(const std::string& pollToken, std::string& deviceToken, std::string
       bridge::request(kEndpoint, "GET", "/api/pair/poll?pollToken=" + pollToken, "", nullptr, 0, response, message);
   if (status == 0) return -1;
   if (status != 200) {
-    if (!bridge::takeServerError(response, message)) message = "That code expired. Press Back and start again.";
+    if (!bridge::takeServerError(response, message)) message = tr(STR_LIVE_ERR_CODE_EXPIRED);
     return -1;
   }
   JsonDocument doc;
   if (deserializeJson(doc, response) != DeserializationError::Ok) {
-    message = "Live answered something unexpected.";
+    message = tr(STR_LIVE_ERR_UNEXPECTED);
     return -1;
   }
   // `paired` false is the ordinary answer and sets NO message: a poll that is
@@ -161,7 +162,7 @@ int pairPoll(const std::string& pollToken, std::string& deviceToken, std::string
   // a sentence here would put an error on a screen that is working correctly.
   if (!(doc["paired"] | false)) return 0;
   if (!doc["deviceToken"].is<const char*>()) {
-    message = "Live answered something unexpected.";
+    message = tr(STR_LIVE_ERR_UNEXPECTED);
     return -1;
   }
   deviceToken = doc["deviceToken"].as<const char*>();
@@ -180,7 +181,7 @@ bool reportOff(const std::string& deviceToken, std::string& message) {
   // toggle to the card; this call is a courtesy to the website and the page
   // has an answer for its absence.
   if (status != 0 && !bridge::takeServerError(response, message)) {
-    message = "Live did not answer, so the website will not know for a while.";
+    message = tr(STR_LIVE_ERR_REPORT_OFF);
   }
   LOG_ERR("LIVE", "could not tell Live this reader is off: %d", status);
   return false;
@@ -239,14 +240,14 @@ bool pull(const std::string& deviceToken, const std::string& knownEtag, const bo
       // The phone let this reader go. Clearing the token is the CALLER's job,
       // the way Study does it, because only the caller knows whether a screen
       // is open that has to say so.
-      out.message = "This reader was disconnected. Set Live up again.";
+      out.message = tr(STR_LIVE_ERR_DISCONNECTED);
       LOG_ERR("LIVE", "401: the device token is no longer good");
       return false;
     case 0:
       LOG_ERR("LIVE", "could not reach Live");
       return false;
     default:
-      if (out.message.empty()) out.message = "Live answered something unexpected.";
+      if (out.message.empty()) out.message = tr(STR_LIVE_ERR_UNEXPECTED);
       LOG_ERR("LIVE", "unexpected status %d", out.status);
       return false;
   }

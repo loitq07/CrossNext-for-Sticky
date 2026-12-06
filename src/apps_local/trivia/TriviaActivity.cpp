@@ -1,6 +1,7 @@
 #include "TriviaActivity.h"
 
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 #include <WiFi.h>
@@ -148,27 +149,22 @@ FileSource g_reportSource;
 // not a defect. `giveaway` only appears in solo, because quizmaster draws no
 // options for it to be about.
 struct ReasonRow {
-  const char* label;
+  StrId labelId;
   trivia::Reason reason;
   bool soloOnly;
   bool usOnly;
 };
-// LABELS ARE MEASURED, NOT COUNTED. Two of these overran the row and were cut
-// mid-word ("ONLY A LOCAL COULD KN...") in the first render. Character count
-// does not predict it: "THE OPTIONS GIVE IT AWAY" is 24 characters and fits,
-// while "ONLY A LOCAL COULD KNOW" is 23 and did not -- the wide round glyphs
-// cost more than the count suggests. Re-render after changing any of these.
 constexpr ReasonRow kReasonRows[] = {
-    {"WRONG ANSWER", trivia::Reason::Wrong, false, false},
-    {"MAKES NO SENSE", trivia::Reason::Nonsense, false, false},
-    {"THE OPTIONS GIVE IT AWAY", trivia::Reason::Giveaway, true, false},
-    {"MORE THAN ONE FITS", trivia::Reason::Ambiguous, false, false},
-    {"OUT OF DATE", trivia::Reason::Outdated, false, false},
-    {"BROKEN TEXT", trivia::Reason::Broken, false, false},
-    {"ONLY LOCALS KNOW", trivia::Reason::Regional, false, false},
-    {"THIS IS A US QUESTION", trivia::Reason::Us, false, true},
-    {"TOO HARD", trivia::Reason::Hard, false, false},
-    {"TOO EASY", trivia::Reason::Easy, false, false},
+    {StrId::STR_TRIVIA_R_WRONG, trivia::Reason::Wrong, false, false},
+    {StrId::STR_TRIVIA_R_NONSENSE, trivia::Reason::Nonsense, false, false},
+    {StrId::STR_TRIVIA_R_GIVEAWAY, trivia::Reason::Giveaway, true, false},
+    {StrId::STR_TRIVIA_R_AMBIGUOUS, trivia::Reason::Ambiguous, false, false},
+    {StrId::STR_TRIVIA_R_OUTDATED, trivia::Reason::Outdated, false, false},
+    {StrId::STR_TRIVIA_R_BROKEN, trivia::Reason::Broken, false, false},
+    {StrId::STR_TRIVIA_R_REGIONAL, trivia::Reason::Regional, false, false},
+    {StrId::STR_TRIVIA_R_US, trivia::Reason::Us, false, true},
+    {StrId::STR_TRIVIA_R_HARD, trivia::Reason::Hard, false, false},
+    {StrId::STR_TRIVIA_R_EASY, trivia::Reason::Easy, false, false},
 };
 
 }  // namespace
@@ -290,35 +286,26 @@ void TriviaActivity::openReports(const uint32_t count, const uint32_t packBytes)
   }
 }
 
-// One line for the SETTINGS row, saying what the card holds. Written here
-// rather than in the screen because only the activity knows the pack.
 void TriviaActivity::describePack(char* out, const size_t capacity) const {
   if (!pack_.isOpen()) {
-    std::snprintf(out, capacity, "%s", "NO PACK ON THIS CARD YET");
+    std::snprintf(out, capacity, "%s", tr(STR_TRIVIA_NO_PACK));
     return;
   }
   if (!meta_.valid) {
-    // Said plainly rather than hidden: an unknown build is why reports are not
-    // being queued, and a player who is told nothing would report into a void.
     if (pack_.count() == 1) {
-      std::snprintf(out, capacity, "1 QUESTION. BUILD UNKNOWN UNTIL YOU SYNC");
+      std::snprintf(out, capacity, "%s", tr(STR_TRIVIA_ONE_Q_UNKNOWN));
     } else {
-      std::snprintf(out, capacity, "%u QUESTIONS. BUILD UNKNOWN UNTIL YOU SYNC", static_cast<unsigned>(pack_.count()));
+      std::snprintf(out, capacity, tr(STR_TRIVIA_MANY_Q_UNKNOWN_FMT), static_cast<unsigned>(pack_.count()));
     }
     return;
   }
-  // Singular spelled out, like questionCount() in TriviaScreens.cpp -- whose own
-  // comment says the one-question seed pack is exactly the case that exposes
-  // this, and which is the screenshot this line was caught in.
   if (pack_.count() == 1) {
-    std::snprintf(out, capacity, "1 QUESTION, BUILD %s", meta_.id);
+    std::snprintf(out, capacity, tr(STR_TRIVIA_ONE_Q_BUILD_FMT), meta_.id);
   } else {
-    std::snprintf(out, capacity, "%u QUESTIONS, BUILD %s", static_cast<unsigned>(pack_.count()), meta_.id);
+    std::snprintf(out, capacity, tr(STR_TRIVIA_MANY_Q_BUILD_FMT), static_cast<unsigned>(pack_.count()), meta_.id);
   }
 }
 
-// Fills the WHY? list, skipping the two rows that cannot apply. Returns how
-// many rows were written.
 int TriviaActivity::reasonRows(triviaui::ReasonModel& model) const {
   const bool solo = view_ == View::Solo || flagReturn_ == View::Solo;
   const bool usHidden = SETTINGS.triviaShowUsCentric == 0;
@@ -327,7 +314,7 @@ int TriviaActivity::reasonRows(triviaui::ReasonModel& model) const {
     if (count >= triviaui::ReasonModel::kMax) break;
     if (row.soloOnly && !solo) continue;
     if (row.usOnly && !usHidden) continue;
-    model.label[count] = row.label;
+    model.label[count] = I18N.get(row.labelId);
     model.value[count] = static_cast<int>(row.reason);
     ++count;
   }
@@ -396,9 +383,8 @@ void TriviaActivity::onEnter() {
     view_ = View::Menu;
     LOG_INF("TRIVIA", "Pack open: %u questions", static_cast<unsigned>(pack_.count()));
   } else {
-    showNotice("NO QUESTIONS",
-               "There is no question pack on this card yet. Connect to WiFi and fetch one; it is about 6MB.",
-               "GET THE QUESTIONS", triviaui::ActionGetPack);
+    showNotice(tr(STR_TRIVIA_NO_QUESTIONS), tr(STR_TRIVIA_NO_PACK_BODY), tr(STR_TRIVIA_GET_QUESTIONS),
+               triviaui::ActionGetPack);
   }
 
   flashOnNextPaint_ = true;
@@ -450,29 +436,16 @@ void TriviaActivity::showNotice(const char* headline, const char* body, const ch
 // this blocks, and without it Back could not cancel a multi-minute download.
 void TriviaActivity::onWifiChosen(const bool connected) {
   if (!connected) {
-    // Cancelling the picker is a decision, not a failure: say what did not
-    // happen and leave the button that starts it again.
-    showNotice("NO WIFI", "The pack needs WiFi to download. The card is unchanged.", "TRY AGAIN",
+    showNotice(tr(STR_CONN_NO_WIFI), tr(STR_TRIVIA_WIFI_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
                triviaui::ActionGetPack);
     return;
   }
-  // Queued rather than run here: the download blocks for minutes, and this is
-  // the result handler of the activity that is still unwinding.
   downloadQueued_ = true;
 }
 
 void TriviaActivity::runPackDownload() {
-  // exists() first, because SdFat's mkdir returns FALSE for a directory that
-  // is already there. Treating that as failure meant the second attempt at a
-  // download could never succeed: the first one creates /trivia, and every run
-  // after it reports NO ROOM on a card with gigabytes free.
-  //
-  // Found on hardware and invisible in the simulator, whose SD is an ordinary
-  // host directory where mkdir on an existing path succeeds. Every other
-  // caller in this fork already does it this way -- StudyActivity, ScreenshotUtil,
-  // BookmarkFile -- and this was the one that invented its own.
   if (!Storage.exists(kDir) && !Storage.mkdir(kDir)) {
-    showNotice("NO ROOM", "Could not create /trivia on the card. Is the card in, and writable?", "TRY AGAIN",
+    showNotice(tr(STR_XKCD_NO_ROOM), tr(STR_TRIVIA_NO_MKDIR), tr(STR_UI_TRY_AGAIN_B2CA91),
                triviaui::ActionGetPack);
     return;
   }
@@ -498,24 +471,14 @@ void TriviaActivity::runPackDownload() {
       // and it sent people to fiddle with hardware for a fault that is usually
       // transient. Not asserting anything about the physical slot, which this
       // code cannot know and nobody has checked.
-      showNotice("CAN'T TELL",
-                 "The card did not answer when asked how much room is left, so nothing was written. "
-                 "Trying again usually works.",
-                 "TRY AGAIN", triviaui::ActionGetPack);
+      showNotice(tr(STR_TRIVIA_CANT_TELL), tr(STR_TRIVIA_CANT_TELL_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
+                 triviaui::ActionGetPack);
       return;
     case trivia::Room::TooSmall: {
-      // Local buffer: showNotice snprintf()s body INTO noticeBody_, so passing
-      // noticeBody_ as the body argument would be an overlapping self-copy.
-      char body[160];
-      // Says what would make the retry succeed. Reporting both numbers and then
-      // offering only TRY AGAIN told the user they were stuck while implying
-      // the button might help; it is the only action on screen, so the sentence
-      // has to name the thing that makes it work.
-      std::snprintf(body, sizeof(body),
-                    "The questions need about %u MB free and the card has %u MB. "
-                    "Delete something from the card, then try again. Nothing was written.",
+      char body[224];
+      std::snprintf(body, sizeof(body), tr(STR_TRIVIA_TOO_SMALL_FMT),
                     static_cast<unsigned>(trivia::kPackFreeFloorBytes >> 20), static_cast<unsigned>(freeNow >> 20));
-      showNotice("NO ROOM", body, "TRY AGAIN", triviaui::ActionGetPack);
+      showNotice(tr(STR_XKCD_NO_ROOM), body, tr(STR_UI_TRY_AGAIN_B2CA91), triviaui::ActionGetPack);
       return;
     }
     case trivia::Room::Ok:
@@ -528,15 +491,13 @@ void TriviaActivity::runPackDownload() {
 
   size_t lastPainted = 0;
   const auto progress = [this, &lastPainted](const size_t got, const size_t total) {
-    // Every ~1MB: each paint is an e-ink refresh, and finer steps would spend
-    // more time refreshing than downloading.
     if (got - lastPainted >= 1024u * 1024u || (total > 0 && got == total)) {
       lastPainted = got;
       if (total > 0) {
-        std::snprintf(noticeBody_, sizeof(noticeBody_), "Fetching the questions: %u of %u MB. Back stops it.",
+        std::snprintf(noticeBody_, sizeof(noticeBody_), tr(STR_TRIVIA_FETCH_TOTAL_FMT),
                       static_cast<unsigned>(got >> 20), static_cast<unsigned>(total >> 20));
       } else {
-        std::snprintf(noticeBody_, sizeof(noticeBody_), "Fetching the questions: %u MB so far. Back stops it.",
+        std::snprintf(noticeBody_, sizeof(noticeBody_), tr(STR_TRIVIA_FETCH_SO_FAR_FMT),
                       static_cast<unsigned>(got >> 20));
       }
       requestUpdateAndWait();
@@ -546,25 +507,21 @@ void TriviaActivity::runPackDownload() {
     if (mappedInput.wasHomeGesture()) downloadCancel_ = true;
   };
 
-  std::snprintf(noticeHead_, sizeof(noticeHead_), "%s", "FETCHING");
-  std::snprintf(noticeBody_, sizeof(noticeBody_), "%s", "Starting. Back stops it.");
+  std::snprintf(noticeHead_, sizeof(noticeHead_), "%s", tr(STR_TRIVIA_FETCHING));
+  std::snprintf(noticeBody_, sizeof(noticeBody_), "%s", tr(STR_TRIVIA_STARTING));
   noticeAction_ = nullptr;
   requestUpdateAndWait();
 
   const auto err = HttpDownloader::downloadToFile(kPackUrl, kPartPath, progress, &downloadCancel_);
   if (err != HttpDownloader::OK) {
     Storage.remove(kPartPath);
-    // Every one of these offers TRY AGAIN. A screen that reports a failure and
-    // gives you nothing to press is a dead end -- the user's only way out is to
-    // leave the app, and nothing on screen says so. Get Books shipped exactly
-    // that and Mario found it on the device.
     if (err == HttpDownloader::ABORTED) {
-      showNotice("STOPPED", "Download stopped. Nothing was kept.", "TRY AGAIN", triviaui::ActionGetPack);
+      showNotice(tr(STR_XKCD_STOPPED), tr(STR_XKCD_DL_STOPPED), tr(STR_UI_TRY_AGAIN_B2CA91), triviaui::ActionGetPack);
     } else if (err == HttpDownloader::FILE_ERROR) {
-      showNotice("CARD TROUBLE", "The card would not take the file. Nothing was kept.", "TRY AGAIN",
+      showNotice(tr(STR_XKCD_CARD_TROUBLE), tr(STR_XKCD_CARD_REFUSED), tr(STR_UI_TRY_AGAIN_B2CA91),
                  triviaui::ActionGetPack);
     } else {
-      showNotice("NO ANSWER", "The download did not answer. The card is unchanged.", "TRY AGAIN",
+      showNotice(tr(STR_XKCD_NO_ANSWER), tr(STR_TRIVIA_DL_NO_ANSWER), tr(STR_UI_TRY_AGAIN_B2CA91),
                  triviaui::ActionGetPack);
     }
     return;
@@ -572,33 +529,24 @@ void TriviaActivity::runPackDownload() {
 
   Storage.remove(kPackPath);  // a half pack from an earlier era must not block the rename
   if (!Storage.rename(kPartPath, kPackPath)) {
-    showNotice("CARD TROUBLE", "Downloaded, but the card refused the final rename.", "TRY AGAIN",
+    showNotice(tr(STR_XKCD_CARD_TROUBLE), tr(STR_TRIVIA_RENAME_FAIL), tr(STR_UI_TRY_AGAIN_B2CA91),
                triviaui::ActionGetPack);
     return;
   }
 
-  // The state file describes the OLD pack. openPack rewrites it when the
-  // question count no longer matches, which loses which questions have been
-  // seen -- the right trade against reading a stale byte for a question it
-  // does not describe.
   if (!openPack()) {
-    showNotice("BAD PACK", "Downloaded, but the pack did not open.", "TRY AGAIN", triviaui::ActionGetPack);
+    showNotice(tr(STR_XKCD_BAD_PACK), tr(STR_TRIVIA_PACK_NOT_OPEN), tr(STR_UI_TRY_AGAIN_B2CA91),
+               triviaui::ActionGetPack);
     return;
   }
-  // The manifest, in the same breath as the pack. Without it the card holds a
-  // pack whose build it cannot name, which switches reporting off entirely --
-  // and the natural moment to learn the id is the moment the bytes arrive.
-  // A failure here is not a failed download: the pack is good, only the id is
-  // unknown, and the next SYNC will settle it.
   if (!adoptManifest(fetchManifest())) {
     LOG_INF("TRIVIA", "Pack downloaded but its build is unknown; SYNC will settle it");
   }
   describePack(packLine_, sizeof(packLine_));
 
-  char body[96];
-  std::snprintf(body, sizeof(body), "%u questions on the card. Ready when you are.",
-                static_cast<unsigned>(pack_.count()));
-  showNotice("READY", body, "PLAY", triviaui::ActionMenuRow);
+  char body[128];
+  std::snprintf(body, sizeof(body), tr(STR_TRIVIA_READY_FMT), static_cast<unsigned>(pack_.count()));
+  showNotice(tr(STR_TRIVIA_READY), body, tr(STR_CONN_PLAY), triviaui::ActionMenuRow);
   selected_ = -1;
 }
 
@@ -670,7 +618,7 @@ void TriviaActivity::compactReports() {
 // XkcdActivity's pattern rather than a re-derivation of it: the panel is never
 // blank while the radio is up.
 void TriviaActivity::runSync() {
-  showNotice("SYNCING", "Sending what you reported.", nullptr, 0);
+  showNotice(tr(STR_INSTA_SYNCING), tr(STR_TRIVIA_SENDING_REPORTS), nullptr, 0);
   requestUpdateAndWait();
 
   uint32_t delivered = 0;
@@ -745,61 +693,40 @@ void TriviaActivity::runSync() {
     }
   }
 
-  showNotice("SYNCING", "Checking for a newer pack.", nullptr, 0);
+  showNotice(tr(STR_INSTA_SYNCING), tr(STR_TRIVIA_CHECKING_NEWER), nullptr, 0);
   requestUpdateAndWait();
 
   const trivia::PackManifest published = fetchManifest();
-  // If this card does not know its build yet, and the published manifest
-  // describes exactly the pack it holds, that IS the answer -- adopt it. This
-  // is how "I do not know which build I hold" resolves without a download, and
-  // it is what turns reporting on for a card that already had a pack.
   if (!meta_.valid && adoptManifest(published)) {
     LOG_INF("TRIVIA", "Adopted the published build for the pack already on the card");
   }
 
-  char body[192];
+  char body[256];
   switch (trivia::compare(meta_, published)) {
     case trivia::Freshness::Current:
-      // Spelled out per branch rather than with a %s plural: a %s is an
-      // unbounded argument into a fixed buffer as far as host-tests/fmtwidth is
-      // concerned, and it is right that it cannot tell "" from a runaway
-      // pointer. Two literals cost nothing and make the width readable.
       if (delivered == 1) {
-        std::snprintf(body, sizeof(body), "You have the newest questions. 1 report sent.");
+        std::snprintf(body, sizeof(body), "%s", tr(STR_TRIVIA_NEWEST_ONE));
       } else {
-        std::snprintf(body, sizeof(body), "You have the newest questions. %u reports sent.",
-                      static_cast<unsigned>(delivered));
+        std::snprintf(body, sizeof(body), tr(STR_TRIVIA_NEWEST_MANY_FMT), static_cast<unsigned>(delivered));
       }
-      showNotice("UP TO DATE", body, "BACK", triviaui::ActionCloseSettings);
+      showNotice(tr(STR_XKCD_UP_TO_DATE), body, tr(STR_UI_BACK_587EAC), triviaui::ActionCloseSettings);
       break;
     case trivia::Freshness::Newer:
-      // Says what it will cost BEFORE spending it. A sync that only spins is
-      // what card #253 calls honest and useless, and this pack is minutes over
-      // WiFi -- the size is the whole reason a player would rather not.
-      std::snprintf(body, sizeof(body), "A newer pack is ready: %u questions, %u MB. This takes a few minutes.",
-                    static_cast<unsigned>(published.count), static_cast<unsigned>(published.bytes / 1000000u));
-      showNotice("NEWER PACK", body, "GET IT", triviaui::ActionGetPack);
+      std::snprintf(body, sizeof(body), tr(STR_TRIVIA_NEWER_PACK_FMT), static_cast<unsigned>(published.count),
+                    static_cast<unsigned>(published.bytes / 1000000u));
+      showNotice(tr(STR_TRIVIA_NEWER_PACK), body, tr(STR_TRIVIA_GET_IT), triviaui::ActionGetPack);
       break;
     case trivia::Freshness::Unknown:
-      // NOT "a newer pack is ready", which is a claim the device cannot make.
-      // Unknown means adoptManifest refused: the published pack is a different
-      // size from the one on this card, so it IS different -- but this card's
-      // own build is still unidentified, and saying so is the only honest line.
-      // Sharing the Newer arm made SYNC offer a download that changed nothing
-      // and left the build unknown afterwards, forever.
-      std::snprintf(body, sizeof(body),
-                    "This card holds %u questions and a different pack is published. Fetching it will settle it.",
-                    static_cast<unsigned>(pack_.count()));
-      showNotice("DIFFERENT PACK", body, "GET IT", triviaui::ActionGetPack);
+      std::snprintf(body, sizeof(body), tr(STR_TRIVIA_DIFF_PACK_FMT), static_cast<unsigned>(pack_.count()));
+      showNotice(tr(STR_TRIVIA_DIFF_PACK), body, tr(STR_TRIVIA_GET_IT), triviaui::ActionGetPack);
       break;
     case trivia::Freshness::NoManifest:
       if (delivered == 1) {
-        std::snprintf(body, sizeof(body), "Could not check for a newer pack. 1 report sent.");
+        std::snprintf(body, sizeof(body), "%s", tr(STR_TRIVIA_NOT_CHECKED_ONE));
       } else {
-        std::snprintf(body, sizeof(body), "Could not check for a newer pack. %u reports sent.",
-                      static_cast<unsigned>(delivered));
+        std::snprintf(body, sizeof(body), tr(STR_TRIVIA_NOT_CHECKED_MANY_FMT), static_cast<unsigned>(delivered));
       }
-      showNotice("NOT CHECKED", body, "BACK", triviaui::ActionCloseSettings);
+      showNotice(tr(STR_TRIVIA_NOT_CHECKED), body, tr(STR_UI_BACK_587EAC), triviaui::ActionCloseSettings);
       break;
   }
   requestUpdate();
@@ -965,11 +892,11 @@ void TriviaActivity::routeAction(const int action, const int value) {
       // menu from a Notice, rather than adding a fifth View for one screen.
       char body[160];
       if (score_.asked == 0) {
-        std::snprintf(body, sizeof(body), "%s", "No questions answered, so nothing to score.");
+        std::snprintf(body, sizeof(body), "%s", tr(STR_TRIVIA_NO_ANSWERS));
       } else {
-        std::snprintf(body, sizeof(body), "You got %d of %d.", score_.right, score_.asked);
+        std::snprintf(body, sizeof(body), tr(STR_TRIVIA_GOT_SCORE_FMT), score_.right, score_.asked);
       }
-      showNotice("ROUND OVER", body, "BACK TO MENU", triviaui::ActionMenuRow);
+      showNotice(tr(STR_TRIVIA_ROUND_OVER), body, tr(STR_INSIDER_BACK_MENU), triviaui::ActionMenuRow);
       break;
     }
     case triviaui::ActionReveal:
@@ -1005,14 +932,14 @@ void TriviaActivity::routeAction(const int action, const int value) {
         // had any effect at all and stopped pressing it.
         flagReturn_ = view_;
         char body[160];
-        std::snprintf(body, sizeof(body), "That question will not come back. %u hidden so far.",
+        std::snprintf(body, sizeof(body), tr(STR_TRIVIA_HIDDEN_SO_FAR_FMT),
                       static_cast<unsigned>(state_.flaggedCount()));
-        showNotice("HIDDEN", body, "NEXT QUESTION", triviaui::ActionNext);
+        showNotice(tr(STR_TRIVIA_HIDDEN), body, tr(STR_TRIVIA_NEXT_QUESTION), triviaui::ActionNext);
         // Both on their own row, so NEXT QUESTION keeps the rect and the centre
         // it has on every other notice.
-        noticeSecond_ = "WHY?";
+        noticeSecond_ = tr(STR_TRIVIA_WHY_Q);
         noticeSecondId_ = triviaui::ActionWhy;
-        noticeThird_ = "UNDO";
+        noticeThird_ = tr(STR_TRIVIA_UNDO);
         noticeThirdId_ = triviaui::ActionUnhide;
       }
       break;
@@ -1181,7 +1108,7 @@ void TriviaActivity::render(RenderLock&&) {
         model.difficulty = question_.difficulty();
         if (revealed_) model.answer = question_.answer();
       } else {
-        model.clue = "No question available. Try another difficulty.";
+        model.clue = tr(STR_TRIVIA_NONE_AVAIL);
       }
       triviaui::buildQuestion(screen, model);
       break;
@@ -1197,7 +1124,7 @@ void TriviaActivity::render(RenderLock&&) {
         model.correct = choices_.correct;
         for (int i = 0; i < trivia::kOptions; ++i) model.option[i] = choices_.option[i];
       } else {
-        model.clue = "No multiple-choice question available at this difficulty.";
+        model.clue = tr(STR_TRIVIA_NONE_MC_AVAIL);
       }
       triviaui::buildChoice(screen, model);
       break;
@@ -1207,7 +1134,7 @@ void TriviaActivity::render(RenderLock&&) {
   interactionsReady_ = true;
   toybox::reportOverflow(interactions_, "Trivia", &renderer);
 
-  const auto labels = mappedInput.mapLabels("Back", "", "", "");
+  const auto labels = mappedInput.mapLabels(tr(STR_QUEST_BACK), "", "", "");
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   renderer.displayBuffer(flashOnNextPaint_ ? HalDisplay::FULL_REFRESH : HalDisplay::FAST_REFRESH);

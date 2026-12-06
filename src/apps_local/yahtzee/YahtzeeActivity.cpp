@@ -1,6 +1,7 @@
 #include "YahtzeeActivity.h"
 
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 
@@ -122,12 +123,12 @@ void YahtzeeActivity::takeOpponentTurn() {
 }
 
 const char* YahtzeeActivity::linkHeadline() const {
-  if (linkPhase() == linkplay::PlayBase::Phase::Searching) return "LOOKING FOR A PLAYER";
-  if (!yz::over(game)) return "YAHTZEE";
+  if (linkPhase() == linkplay::PlayBase::Phase::Searching) return tr(STR_UI_LOOKING_FOR_A_PLAYER_FB4C43);
+  if (!yz::over(game)) return tr(STR_YZ_TITLE);
   const int mine = yz::total(game.card[seat]);
   const int theirs = yz::total(game.card[1 - seat]);
-  if (mine == theirs) return "A TIE";
-  return mine > theirs ? "YOU WIN" : "THEY WIN";
+  if (mine == theirs) return tr(STR_YZ_TIE);
+  return mine > theirs ? tr(STR_UI_YOU_WIN_3DB6AC) : tr(STR_UI_THEY_WIN_2A4FCA);
 }
 
 void YahtzeeActivity::onMatchStart(const bool goesFirst) {

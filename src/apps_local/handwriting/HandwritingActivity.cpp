@@ -4,6 +4,7 @@
 
 #include <Arduino.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <esp_heap_caps.h>
 
 #include <algorithm>
@@ -335,7 +336,9 @@ void HandwritingActivity::render(RenderLock&&) {
   renderer.fillRect(0, 0, kW, kTopBarH, false);
   renderer.drawLine(0, kTopBarH - 1, kW, kTopBarH - 1, true);
   renderer.drawRect(10, 10, 68, 36, true);
-  toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 20, 10, 36, "BACK", true);
+  const char* backLbl = tr(STR_HW_BACK);
+  toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                           10 + (68 - renderer.getTextWidth(toybox::kButtonFontId, backLbl)) / 2, 10, 36, backLbl, true);
 
   renderer.drawRect(86, 10, 44, 36, true);
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 102, 10, 36, "<", true);
@@ -351,9 +354,15 @@ void HandwritingActivity::render(RenderLock&&) {
   const bool canUndo = !impl_->undoStack.empty();
   const bool canRedo = !impl_->redoStack.empty();
   renderer.drawRect(270, 10, 96, 36, canUndo);
-  toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 290, 10, 36, "UNDO", canUndo);
+  const char* undoLbl = tr(STR_HW_UNDO);
+  toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                           270 + (96 - renderer.getTextWidth(toybox::kButtonFontId, undoLbl)) / 2, 10, 36, undoLbl,
+                           canUndo);
   renderer.drawRect(374, 10, 96, 36, canRedo);
-  toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 396, 10, 36, "REDO", canRedo);
+  const char* redoLbl = tr(STR_HW_REDO);
+  toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                           374 + (96 - renderer.getTextWidth(toybox::kButtonFontId, redoLbl)) / 2, 10, 36, redoLbl,
+                           canRedo);
 
   // Bottom dock toolbar
   renderer.fillRect(0, kDockY, kW, kDockH, false);
@@ -365,25 +374,29 @@ void HandwritingActivity::render(RenderLock&&) {
                            kDockY + 10, 54, slbl, true);
 
   renderer.drawRoundedRect(142, kDockY + 10, 114, 54, 2, 8, true);
-  char szBuf[16];
-  std::snprintf(szBuf, sizeof(szBuf), "SZ %d", static_cast<int>(impl_->pen.size) + 1);
+  char szBuf[24];
+  std::snprintf(szBuf, sizeof(szBuf), tr(STR_HW_SIZE_FORMAT), static_cast<int>(impl_->pen.size) + 1);
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 142 + (114 - renderer.getTextWidth(toybox::kButtonFontId, szBuf)) / 2,
                            kDockY + 10, 54, szBuf, true);
 
   const bool isGray = (impl_->pen.color != GrayLevel::Black);
   renderer.drawRoundedRect(264, kDockY + 10, 96, 54, 2, 8, true);
-  const char* clbl = isGray ? "GRAY" : "INK";
+  const char* clbl = isGray ? tr(STR_HW_GRAY) : tr(STR_HW_INK);
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 264 + (96 - renderer.getTextWidth(toybox::kButtonFontId, clbl)) / 2,
                            kDockY + 10, 54, clbl, true);
 
   if (impl_->clearArmed) {
     renderer.fillRoundedRect(368, kDockY + 10, 102, 54, 8, Black);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 368 + (102 - renderer.getTextWidth(toybox::kButtonFontId, "SURE?")) / 2,
-                             kDockY + 10, 54, "SURE?", false);
+    const char* sureLbl = tr(STR_HW_SURE);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             368 + (102 - renderer.getTextWidth(toybox::kButtonFontId, sureLbl)) / 2, kDockY + 10, 54,
+                             sureLbl, false);
   } else {
     renderer.drawRoundedRect(368, kDockY + 10, 102, 54, 2, 8, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 368 + (102 - renderer.getTextWidth(toybox::kButtonFontId, "CLEAR")) / 2,
-                             kDockY + 10, 54, "CLEAR", true);
+    const char* clrLbl = tr(STR_HW_CLEAR);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             368 + (102 - renderer.getTextWidth(toybox::kButtonFontId, clrLbl)) / 2, kDockY + 10, 54,
+                             clrLbl, true);
   }
 
   if (impl_->fullRefresh) {

@@ -112,7 +112,7 @@ class XkcdActivity final : public Activity {
   // second one was not. 96 bytes across the eight rows.
   static constexpr int kRowLabelCap = toybox::kUIntChars + toybox::literalChars("  ") + kRowTextCap;
   char rowLabels_[kPageRows][kRowLabelCap] = {};
-  char rowValues_[kPageRows][16] = {};
+  char rowValues_[kPageRows][24] = {};
   freeink::ui::ListItem rowItems_[kPageRows] = {};
   int rowCount_ = 0;
   // "%d OF %d" -- which page of the archive the list is showing.
@@ -133,7 +133,7 @@ class XkcdActivity final : public Activity {
   int typedLen_ = 0;
 
   // The notice screen's text, owned here because the model only borrows it.
-  char noticeHead_[48] = {0};
+  char noticeHead_[96] = {0};
   char noticeBody_[256] = {0};
   const char* noticeAction_ = nullptr;
   freeink::ui::ActionId noticeActionId_ = freeink::ui::NO_ACTION;

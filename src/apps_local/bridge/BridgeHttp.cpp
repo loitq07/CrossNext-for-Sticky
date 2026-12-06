@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 
 #include <cctype>
@@ -78,7 +79,7 @@ bool insufficientHeap(const Endpoint& endpoint, std::string& message) {
   const uint32_t maxBlock = ESP.getMaxAllocHeap();
   if (freeHeap < 35000 || maxBlock < 20000) {
     LOG_ERR(endpoint.tag, "heap too low for TLS: free=%u block=%u", freeHeap, maxBlock);
-    message = "Not enough memory free to sync right now. Leave the app and open it again.";
+    message = tr(STR_BRIDGE_ERR_LOW_HEAP);
     return true;
   }
   return false;
@@ -165,7 +166,7 @@ int request(const Endpoint& endpoint, const char* method, const std::string& pat
   http.setFollowRedirects(2);
   const std::string url = base(endpoint) + path;
   if (!http.begin(url)) {
-    message = "The sync service address did not make sense. Update the firmware.";
+    message = tr(STR_BRIDGE_ERR_BAD_SYNC_URL);
     return 0;
   }
   if (!token.empty()) http.addHeader("Authorization", std::string("Bearer ") + token);
@@ -178,7 +179,7 @@ int request(const Endpoint& endpoint, const char* method, const std::string& pat
   devreport::delivered(url.c_str(), status);
   if (status <= 0) {
     LOG_ERR(endpoint.tag, "%s %s failed: %d", method, path.c_str(), status);
-    message = "Could not reach the sync service. Check Wi-Fi and try again.";
+    message = tr(STR_BRIDGE_ERR_UNREACHABLE);
     http.end();
 #if defined(CROSSPOINT_DEV_SERIAL_BRIDGE)
     // Dev-build self-diagnosis, never a fallback: retry the same request
@@ -193,7 +194,7 @@ int request(const Endpoint& endpoint, const char* method, const std::string& pat
       probe.end();
       if (ps > 0) {
         LOG_ERR(endpoint.tag, "DIAGNOSIS: insecure probe got HTTP %d -- certificate VERIFICATION is the failure", ps);
-        message = "The bridge answered but its certificate was refused. This build logged the details.";
+        message = tr(STR_BRIDGE_ERR_CERT_REFUSED);
       } else {
         LOG_ERR(endpoint.tag, "DIAGNOSIS: insecure probe also failed (%d) -- network/DNS level, not certificates", ps);
       }
@@ -217,7 +218,7 @@ int getToFile(const Endpoint& endpoint, const std::string& path, const std::stri
   http.setFollowRedirects(2);
   const std::string url = base(endpoint) + path;
   if (!http.begin(url)) {
-    message = "The Live address did not make sense. Update the firmware.";
+    message = tr(STR_BRIDGE_ERR_BAD_LIVE_URL);
     return 0;
   }
   if (!token.empty()) http.addHeader("Authorization", std::string("Bearer ") + token);
@@ -262,13 +263,13 @@ int getToFile(const Endpoint& endpoint, const std::string& path, const std::stri
 
   if (writeFailed) {
     LOG_ERR(endpoint.tag, "could not write %s", destPart.c_str());
-    message = "Could not write to the card.";
+    message = tr(STR_BRIDGE_ERR_CARD_WRITE);
     Storage.remove(destPart.c_str());
     return 0;
   }
   if (status == 200 && written == 0) {
     LOG_ERR(endpoint.tag, "%s: a 200 with no body", path.c_str());
-    message = "Live sent an image this reader could not use.";
+    message = tr(STR_LIVE_ERR_BAD_IMAGE);
     Storage.remove(destPart.c_str());
     return 0;
   }
@@ -282,7 +283,7 @@ bool streamToFile(const Endpoint& endpoint, const std::string& path, const std::
   if (insufficientHeap(endpoint, message)) return false;
   HalFile out;
   if (!Storage.openFileForWrite(endpoint.tag, destPart.c_str(), out)) {
-    message = "Could not write to the card.";
+    message = tr(STR_BRIDGE_ERR_CARD_WRITE);
     return false;
   }
   freeink::SecureHttpClient http;
@@ -291,7 +292,7 @@ bool streamToFile(const Endpoint& endpoint, const std::string& path, const std::
   http.setFollowRedirects(2);
   const std::string url = base(endpoint) + path;
   if (!http.begin(url)) {
-    message = "The sync service address did not make sense.";
+    message = tr(STR_BRIDGE_ERR_BAD_URL_SHORT);
     return false;
   }
   http.addHeader("Authorization", std::string("Bearer ") + token);
@@ -308,7 +309,7 @@ bool streamToFile(const Endpoint& endpoint, const std::string& path, const std::
   out.close();
   devreport::delivered(url.c_str(), status);
   if (cancel && *cancel) {
-    message = "Stopped.";
+    message = tr(STR_BRIDGE_ERR_STOPPED);
     return false;
   }
   if (status != 200 || written != expectedSize) {
@@ -414,7 +415,7 @@ int request(const Endpoint& endpoint, const char* method, const std::string& pat
   remove(bodyPath);
   remove(outPath);
   remove(dumpPath);
-  if (status == 0) message = "Could not reach the sync service. Check Wi-Fi and try again.";
+  if (status == 0) message = tr(STR_BRIDGE_ERR_UNREACHABLE);
   return status;
 }
 
@@ -423,21 +424,16 @@ int getToFile(const Endpoint& endpoint, const std::string& path, const std::stri
   if (received != nullptr) *received = 0;
   std::string response;
   const int status = request(endpoint, "GET", path, token, nullptr, 0, response, message, headers);
-  // The card is touched on a 200 and on nothing else, which is the same
-  // contract the device path gets from its lazy open. Written the other way
-  // round here because curl has already buffered the body by the time we know
-  // the status, and a simulator that wrote an empty file on a 304 would make
-  // the one behaviour this feature is built on untestable on a laptop.
   if (status != 200) return status;
   if (response.empty() || response.size() > maxBytes) {
     LOG_ERR(endpoint.tag, "%s: %u bytes, ceiling %u", path.c_str(), static_cast<unsigned>(response.size()),
             static_cast<unsigned>(maxBytes));
-    message = "Live sent an image this reader could not use.";
+    message = tr(STR_LIVE_ERR_BAD_IMAGE);
     return 0;
   }
   HalFile out;
   if (!Storage.openFileForWrite(endpoint.tag, destPart.c_str(), out)) {
-    message = "Could not write to the card.";
+    message = tr(STR_BRIDGE_ERR_CARD_WRITE);
     return 0;
   }
   out.write(reinterpret_cast<const uint8_t*>(response.data()), response.size());
@@ -458,7 +454,7 @@ bool streamToFile(const Endpoint& endpoint, const std::string& path, const std::
   }
   HalFile out;
   if (!Storage.openFileForWrite(endpoint.tag, destPart.c_str(), out)) {
-    message = "Could not write to the card.";
+    message = tr(STR_BRIDGE_ERR_CARD_WRITE);
     return false;
   }
   out.write(reinterpret_cast<const uint8_t*>(response.data()), response.size());

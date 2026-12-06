@@ -1,6 +1,7 @@
 #include "LiveEngine.h"
 
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 
 #include <ctime>
@@ -108,19 +109,19 @@ bool joinWifi(std::string& message) {
     // one that should win -- somebody is waiting on it to flash a build -- and
     // if it cannot reach the network right now then neither can this.
     LOG_INF("LIVE", "Developer Mode holds the radio; not joining");
-    message = "Wi-Fi is busy. Live will try again later.";
+    message = tr(STR_LIVE_ERR_WIFI_BUSY);
     return false;
   }
 
   WIFI_STORE.loadFromFile();
   const std::string ssid = WIFI_STORE.getLastConnectedSsid();
   if (ssid.empty()) {
-    message = "This reader has no Wi-Fi network saved. Connect it once from Settings.";
+    message = tr(STR_LIVE_ERR_NO_SAVED_WIFI);
     return false;
   }
   const auto credential = WIFI_STORE.findCredential(ssid);
   if (!credential.has_value()) {
-    message = "The saved Wi-Fi password for this network is gone. Connect it again from Settings.";
+    message = tr(STR_LIVE_ERR_NO_WIFI_PW);
     return false;
   }
 
@@ -142,7 +143,7 @@ bool joinWifi(std::string& message) {
     delay(100);
   }
   LOG_ERR("LIVE", "could not join '%s' in %ums", ssid.c_str(), static_cast<unsigned>(kJoinTimeoutMs));
-  message = "Could not reach Wi-Fi. Live will try again later.";
+  message = tr(STR_LIVE_ERR_WIFI_UNREACHABLE);
   return false;
 }
 
@@ -216,7 +217,7 @@ bool checkNow(State& state, bool& imageArrived, std::string& message) {
   imageArrived = false;
   message.clear();
   if (!state.paired()) {
-    message = "This reader is not connected to a phone yet.";
+    message = tr(STR_LIVE_ERR_NOT_PAIRED);
     return false;
   }
 
@@ -261,7 +262,7 @@ bool checkNow(State& state, bool& imageArrived, std::string& message) {
     ++state.consecutiveFailures;
     save(state);
     releaseWifi();
-    message = result.message.empty() ? "Could not reach Live. It will try again later." : result.message;
+    message = result.message.empty() ? tr(STR_LIVE_ERR_UNREACHABLE) : result.message;
     return false;
   }
 
@@ -283,7 +284,7 @@ bool checkNow(State& state, bool& imageArrived, std::string& message) {
       ++state.consecutiveFailures;
       save(state);
       releaseWifi();
-      message = "Live sent an image this reader could not use.";
+      message = tr(STR_LIVE_ERR_BAD_IMAGE);
       return false;
     }
     if (commitImage()) {
@@ -296,7 +297,7 @@ bool checkNow(State& state, bool& imageArrived, std::string& message) {
       imageArrived = true;
     } else {
       ++state.consecutiveFailures;
-      message = "Live sent a new message but it could not be saved to the card.";
+      message = tr(STR_LIVE_ERR_SAVE_FAILED);
       save(state);
       releaseWifi();
       return false;

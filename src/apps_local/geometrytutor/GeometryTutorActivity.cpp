@@ -4,6 +4,7 @@
 
 #include <Arduino.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <esp_heap_caps.h>
 #include <esp_random.h>
 
@@ -311,7 +312,12 @@ void GeometryTutorActivity::loop() {
 void GeometryTutorActivity::render(RenderLock&&) {
   if (!impl_) return;
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "GEOMETRY TUTOR", false);
+  pixelui::drawHeader(renderer, tr(STR_GEOM_TITLE), false);
+
+  auto drawBtnLabel = [&](int bx, int by, int bw, int bh, const char* lbl, bool blackOnWhite) {
+    const int tw = renderer.getTextWidth(toybox::kButtonFontId, lbl);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, bx + (bw - tw) / 2, by, bh, lbl, blackOnWhite);
+  };
 
   auto drawWrapped = [&](int x, int y, int maxW, int maxY, const char* txt, int fontId) -> int {
     if (!txt || !txt[0]) return y;
@@ -356,8 +362,8 @@ void GeometryTutorActivity::render(RenderLock&&) {
   };
 
   if (impl_->screen == Screen::List) {
-    char pg[32];
-    std::snprintf(pg, sizeof(pg), "Unit 4-7 Geometry (%d lessons)", t7::LESSON_COUNT);
+    char pg[48];
+    std::snprintf(pg, sizeof(pg), tr(STR_GEOM_HEADER_FMT), t7::LESSON_COUNT);
     renderer.drawText(toybox::kButtonFontId, 18, 66, pg, true);
     for (int i = 0; i < kListRows && impl_->scroll + i < t7::LESSON_COUNT; ++i) {
       const auto& les = t7::lesson(impl_->scroll + i);
@@ -368,20 +374,20 @@ void GeometryTutorActivity::render(RenderLock&&) {
       std::snprintf(hdr, sizeof(hdr), "%s  %s", t7::lessonNumber(les.slot), txt.name);
       renderer.drawText(toybox::kUiFontId, 28, y + 12, hdr, true);
       if (les.slot < 32 && impl_->scores.best[les.slot] > 0) {
-        char best[24];
-        std::snprintf(best, sizeof(best), "Best: %u%%", static_cast<unsigned>(impl_->scores.best[les.slot]));
+        char best[32];
+        std::snprintf(best, sizeof(best), tr(STR_GEOM_BEST_FMT), static_cast<unsigned>(impl_->scores.best[les.slot]));
         renderer.drawText(toybox::kTileFontId, 28, y + 46, best, true);
       } else {
-        renderer.drawText(toybox::kTileFontId, 28, y + 46, "Summary + Practice", true);
+        renderer.drawText(toybox::kTileFontId, 28, y + 46, tr(STR_GEOM_SUMMARY_PRACTICE), true);
       }
     }
     if (impl_->scroll > 0) {
       renderer.drawRoundedRect(16, 720, 140, 60, 2, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 52, 720, 60, "PREV", true);
+      drawBtnLabel(16, 720, 140, 60, tr(STR_UI_PREV_B231DB), true);
     }
     if (impl_->scroll + kListRows < t7::LESSON_COUNT) {
       renderer.drawRoundedRect(kW - 156, 720, 140, 60, 2, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, kW - 116, 720, 60, "NEXT", true);
+      drawBtnLabel(kW - 156, 720, 140, 60, tr(STR_UI_NEXT_1992D5), true);
     }
   } else if (impl_->screen == Screen::LessonSummary || impl_->screen == Screen::LessonExample) {
     const auto& les = t7::lesson(impl_->lessonIdx);
@@ -389,31 +395,33 @@ void GeometryTutorActivity::render(RenderLock&&) {
     const bool isEx = (impl_->screen == Screen::LessonExample);
     const auto& page = isEx ? txt.example[impl_->pageIdx] : txt.summary[impl_->pageIdx];
 
-    char sub[64];
+    char sub[80];
     std::snprintf(sub, sizeof(sub), "%s %s (%s %d/%d)", t7::lessonNumber(les.slot), txt.name,
-                  isEx ? "Example" : "Theory", impl_->pageIdx + 1, isEx ? les.nExample : les.nSummary);
+                  isEx ? tr(STR_GEOM_EXAMPLE) : tr(STR_GEOM_THEORY), impl_->pageIdx + 1,
+                  isEx ? les.nExample : les.nSummary);
     renderer.drawText(toybox::kButtonFontId, 20, 74, sub, true);
     renderer.drawText(toybox::kDisplayFontId, 20, 108, page.title ? page.title : txt.name, true);
     renderer.drawLine(20, 152, kW - 20, 152, true);
     drawWrapped(20, 170, kW - 40, 690, page.body, toybox::kUiFontId);
 
     renderer.drawRoundedRect(20, 718, 130, 62, 2, 8, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 54, 718, 62, "BACK", true);
+    drawBtnLabel(20, 718, 130, 62, tr(STR_UI_BACK_587EAC), true);
     if (!isEx) {
       renderer.drawRoundedRect(164, 718, 152, 62, 2, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 186, 718, 62, "EXAMPLES", true);
+      drawBtnLabel(164, 718, 152, 62, tr(STR_GEOM_EXAMPLES), true);
       renderer.fillRoundedRect(330, 718, 130, 62, 8, Black);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 348, 718, 62,
-                               (impl_->pageIdx + 1 < les.nSummary) ? "NEXT" : "PRACTICE", false);
+      drawBtnLabel(330, 718, 130, 62,
+                   (impl_->pageIdx + 1 < les.nSummary) ? tr(STR_UI_NEXT_1992D5) : tr(STR_GEOM_PRACTICE), false);
     } else {
       renderer.fillRoundedRect(164, 718, 296, 62, 8, Black);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 224, 718, 62,
-                               (impl_->pageIdx + 1 < les.nExample) ? "NEXT EXAMPLE" : "START PRACTICE", false);
+      drawBtnLabel(164, 718, 296, 62,
+                   (impl_->pageIdx + 1 < les.nExample) ? tr(STR_GEOM_NEXT_EXAMPLE) : tr(STR_GEOM_START_PRACTICE),
+                   false);
     }
   } else {
     const auto& les = t7::lesson(impl_->lessonIdx);
-    char hdr[48];
-    std::snprintf(hdr, sizeof(hdr), "Question %d of %d   Score %d", impl_->stepIdx + 1, les.nSteps, impl_->rightCount);
+    char hdr[64];
+    std::snprintf(hdr, sizeof(hdr), tr(STR_GEOM_Q_SCORE_FMT), impl_->stepIdx + 1, les.nSteps, impl_->rightCount);
     renderer.drawText(toybox::kButtonFontId, 20, 74, hdr, true);
 
     drawWrapped(20, 112, kW - 40, 320, impl_->ex->text, toybox::kUiFontId);
@@ -448,15 +456,15 @@ void GeometryTutorActivity::render(RenderLock&&) {
 
     if (!impl_->answered) {
       renderer.drawRoundedRect(20, 718, 210, 62, 2, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 86, 718, 62, "HINT", true);
+      drawBtnLabel(20, 718, 210, 62, tr(STR_GEOM_HINT), true);
       renderer.drawRoundedRect(250, 718, 210, 62, 2, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 304, 718, 62, "GIVE UP", true);
+      drawBtnLabel(250, 718, 210, 62, tr(STR_GEOM_GIVE_UP), true);
     } else {
       renderer.drawRoundedRect(20, 718, 210, 62, 2, 8, true);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 68, 718, 62, "SOLUTION", true);
+      drawBtnLabel(20, 718, 210, 62, tr(STR_GEOM_SOLUTION), true);
       renderer.fillRoundedRect(250, 718, 210, 62, 8, Black);
-      toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 304, 718, 62,
-                               (impl_->stepIdx + 1 < les.nSteps) ? "NEXT Q" : "FINISH", false);
+      drawBtnLabel(250, 718, 210, 62,
+                   (impl_->stepIdx + 1 < les.nSteps) ? tr(STR_GEOM_NEXT_Q) : tr(STR_GEOM_FINISH), false);
     }
   }
 

@@ -43,6 +43,7 @@ enum class SettingAction {
   RebuildLibrary,
   LibraryFormats,
   Manga,
+  Profiles,
 };
 
 struct SettingInfo {

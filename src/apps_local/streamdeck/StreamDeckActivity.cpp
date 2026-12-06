@@ -2,6 +2,7 @@
 #include "StreamDeckActivity.h"
 
 #include <Arduino.h>
+#include <I18n.h>
 
 #include <cstdio>
 
@@ -27,24 +28,26 @@ struct DeckKey {
   const char* label;
   const char* shortCode;
   const char* serialCmd;
+  bool useI18n;
+  StrId labelId;
 };
 
 constexpr DeckKey kKeys[15] = {
-    {"Discord", "DSC", "DECK:0:Discord"},
-    {"WhatsApp", "WA", "DECK:1:WhatsApp"},
-    {"CAD", "CAD", "DECK:2:Autodesk"},
-    {"Chrome", "CHR", "DECK:3:Chrome"},
-    {"Brave", "BRV", "DECK:4:Brave"},
-    {"Inkscape", "INK", "DECK:5:Inkscape"},
-    {"VS Code", "VSC", "DECK:6:VSCode"},
-    {"DaVinci", "DVR", "DECK:7:DaVinci"},
-    {"KiCad", "KIC", "DECK:8:KiCad"},
-    {"WeChat", "WCH", "DECK:9:WeChat"},
-    {"Prev Track", "<<", "DECK:10:PrevTrack"},
-    {"Play/Pause", ">||", "DECK:11:PlayPause"},
-    {"Next Track", ">>", "DECK:12:NextTrack"},
-    {"Vol Down", "VOL-", "DECK:13:VolDown"},
-    {"Vol Up", "VOL+", "DECK:14:VolUp"},
+    {"Discord", "DSC", "DECK:0:Discord", false, StrId::STR_DECK_PREV},
+    {"WhatsApp", "WA", "DECK:1:WhatsApp", false, StrId::STR_DECK_PREV},
+    {"CAD", "CAD", "DECK:2:Autodesk", false, StrId::STR_DECK_PREV},
+    {"Chrome", "CHR", "DECK:3:Chrome", false, StrId::STR_DECK_PREV},
+    {"Brave", "BRV", "DECK:4:Brave", false, StrId::STR_DECK_PREV},
+    {"Inkscape", "INK", "DECK:5:Inkscape", false, StrId::STR_DECK_PREV},
+    {"VS Code", "VSC", "DECK:6:VSCode", false, StrId::STR_DECK_PREV},
+    {"DaVinci", "DVR", "DECK:7:DaVinci", false, StrId::STR_DECK_PREV},
+    {"KiCad", "KIC", "DECK:8:KiCad", false, StrId::STR_DECK_PREV},
+    {"WeChat", "WCH", "DECK:9:WeChat", false, StrId::STR_DECK_PREV},
+    {"Prev Track", "<<", "DECK:10:PrevTrack", true, StrId::STR_DECK_PREV},
+    {"Play/Pause", ">||", "DECK:11:PlayPause", true, StrId::STR_DECK_PLAY},
+    {"Next Track", ">>", "DECK:12:NextTrack", true, StrId::STR_DECK_NEXT},
+    {"Vol Down", "VOL-", "DECK:13:VolDown", true, StrId::STR_DECK_VOLDN},
+    {"Vol Up", "VOL+", "DECK:14:VolUp", true, StrId::STR_DECK_VOLUP},
 };
 
 bool inRect(int px, int py, int x, int y, int w, int h) {
@@ -133,7 +136,7 @@ void StreamDeckActivity::loop() {
 
 void StreamDeckActivity::render(RenderLock&&) {
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "USB STREAM DECK (115200)", false);
+  pixelui::drawHeader(renderer, tr(STR_DECK_TITLE), false);
 
   for (int i = 0; i < 15; ++i) {
     const int r = i / kCols;
@@ -148,8 +151,9 @@ void StreamDeckActivity::render(RenderLock&&) {
     }
     const int cw = renderer.getTextWidth(toybox::kDisplayFontId, kKeys[i].shortCode);
     renderer.drawText(toybox::kDisplayFontId, x + (kCellW - cw) / 2, y + 28, kKeys[i].shortCode, !active);
-    const int lw = renderer.getTextWidth(toybox::kButtonFontId, kKeys[i].label);
-    renderer.drawText(toybox::kButtonFontId, x + (kCellW - lw) / 2, y + 84, kKeys[i].label, !active);
+    const char* lbl = kKeys[i].useI18n ? I18N.get(kKeys[i].labelId) : kKeys[i].label;
+    const int lw = renderer.getTextWidth(toybox::kButtonFontId, lbl);
+    renderer.drawText(toybox::kButtonFontId, x + (kCellW - lw) / 2, y + 84, lbl, !active);
   }
 
   if (fullRefresh_) {

@@ -38,7 +38,9 @@ inline TRect delRect(int i) { return TRect{480 - 16 - DEL_W, LIST_Y0 + i * LIST_
 // rows of 66 ran straight off the bottom of. Everything here is measured from
 // the canvas that is live at the time.
 inline constexpr int SIZES = 3;
-inline const char* sizeName(int i) { return i <= 0 ? "normal" : (i == 1 ? "large" : "largest"); }
+inline const char* sizeName(int i) {
+  return i <= 0 ? tr(STR_TB_SIZE_NORMAL) : (i == 1 ? tr(STR_TB_SIZE_LARGE) : tr(STR_TB_SIZE_LARGEST));
+}
 // The ingredient list and the step page do not want the same jump: a step is
 // already set large because it is read from arm's length, so its top size is
 // the panel's biggest, while an ingredient starts one below.
@@ -55,7 +57,7 @@ inline constexpr TRect DONE_BTN = importui::DONE_BTN;
 
 class RecipeTool : public ToolApp {
  public:
-  const char* title() const override { return "RECIPES"; }
+  const char* title() const override { return tr(STR_TB_RCP_TITLE); }
   int fontSlot() const override { return ToolsHost::FONT_RECIPES; }
   bool enterTouchesCard() const override { return true; }  // the list reads /recipes
 
@@ -84,7 +86,7 @@ class RecipeTool : public ToolApp {
     // list it double-exposes with whatever is underneath, which on glass
     // reads as two screens fighting.
     if (_help && _screen == Screen::List) {
-      host().topBar(tmTitle("RECIPES"), true);
+      host().topBar(tmTitle(tr(STR_TB_RCP_TITLE)), true);
       renderHelp(c);
       return;
     }
@@ -106,21 +108,22 @@ class RecipeTool : public ToolApp {
   bool _leaveAsk = false;
   TRect _leaveStay{}, _leaveGo{};
   void renderLeaveAsk(ToolsCanvas& c) {
-    char left[48];
+    char left[64];
     const uint32_t s = (tmRemain() + 999) / 1000;
-    if (s >= 60) snprintf(left, sizeof(left), "%lu min left - leaving stops it", (unsigned long)((s + 59) / 60));
-    else snprintf(left, sizeof(left), "%lu s left - leaving stops it", (unsigned long)s);
+    if (s >= 60) snprintf(left, sizeof(left), tr(STR_TB_RCP_TIMER_MIN_LEFT), (unsigned long)((s + 59) / 60));
+    else snprintf(left, sizeof(left), tr(STR_TB_RCP_TIMER_SEC_LEFT), (unsigned long)s);
     c.fade();
     const int extra = c.textHeight(TS_SMALL) + 16 + 56;
-    const int bottom = chrome2::banner(c, c.height() / 2, chrome2::BI_NONE, "RECIPES", "A timer is running", nullptr, extra);
+    const int bottom = chrome2::banner(c, c.height() / 2, chrome2::BI_NONE, tr(STR_TB_RCP_TITLE),
+                                       tr(STR_TB_RCP_TIMER_RUNNING), nullptr, extra);
     int y = bottom - 28 - extra + 6;
     c.textClipped(28, y, c.width() - 56, left, TS_SMALL, true);
     y += c.textHeight(TS_SMALL) + 16;
     const int bw = (c.width() - 56 - 16) / 2;
     _leaveStay = TRect{28, y, bw, 56};
     _leaveGo = TRect{28 + bw + 16, y, bw, 56};
-    c.button(_leaveStay.x, _leaveStay.y, _leaveStay.w, _leaveStay.h, "Stay", false, TS_MED);
-    c.button(_leaveGo.x, _leaveGo.y, _leaveGo.w, _leaveGo.h, "Leave", true, TS_MED);
+    c.button(_leaveStay.x, _leaveStay.y, _leaveStay.w, _leaveStay.h, tr(STR_TB_RCP_STAY), false, TS_MED);
+    c.button(_leaveGo.x, _leaveGo.y, _leaveGo.w, _leaveGo.h, tr(STR_TB_RCP_LEAVE), true, TS_MED);
   }
 
   void onTap(int x, int y) override {
@@ -367,13 +370,13 @@ class RecipeTool : public ToolApp {
 
   void renderList(ToolsCanvas& c) {
     using namespace rcpui;
-    host().topBar(tmTitle("RECIPES"), true);
+    host().topBar(tmTitle(tr(STR_TB_RCP_TITLE)), true);
     const int total = _nFlash + _nCard;
     if (total == 0) {
-      c.textCentered(c.width() / 2, 250, _cardOk ? "no recipes yet" : "no card found", TS_LARGE, true, true);
-      c.textCentered(c.width() / 2, 310, "add one from your phone,", TS_MED, true);
-      c.textCentered(c.width() / 2, 344, "or save a recipe page's .json", TS_MED, true);
-      c.textCentered(c.width() / 2, 378, "in /recipes on the card", TS_MED, true);
+      c.textCentered(c.width() / 2, 250, _cardOk ? tr(STR_TB_RCP_NONE) : tr(STR_TB_RCP_NO_CARD), TS_LARGE, true, true);
+      c.textCentered(c.width() / 2, 310, tr(STR_TB_RCP_EMPTY_1), TS_MED, true);
+      c.textCentered(c.width() / 2, 344, tr(STR_TB_RCP_EMPTY_2), TS_MED, true);
+      c.textCentered(c.width() / 2, 378, tr(STR_TB_RCP_EMPTY_3), TS_MED, true);
     }
     for (int k = 0; k < LIST_PER; k++) {
       const int idx = _page * LIST_PER + k;
@@ -388,11 +391,11 @@ class RecipeTool : public ToolApp {
       const bool armed = flash && idx == _delArm;
       if (armed) c.fillRect(8, y + 4, c.width() - 16, LIST_ROW - 8, true);
       c.textClipped(24, y + 10, c.width() - 72 - (armed ? DEL_W : 0), nm, scriptFloor(nm, TS_MED), !armed, true);
-      c.text(24, y + 46, flash ? "from the phone" : "on the card", TS_SMALL, !armed);  // d30: kit
+      c.text(24, y + 46, flash ? tr(STR_TB_RCP_SRC_PHONE) : tr(STR_TB_RCP_SRC_CARD), TS_SMALL, !armed);  // d30: kit
       if (armed) {
         const TRect d = delRect(k);
         c.fillRect(d.x, d.y, d.w, d.h, false);
-        c.textInBox(d.x, d.y, d.w, d.h, "Delete", TS_MED, true, true);
+        c.textInBox(d.x, d.y, d.w, d.h, tr(STR_LOTUS_DELETE), TS_MED, true, true);
       } else {
         c.text(c.width() - 36, y + 26, ">", TS_MED, true, true);
       }
@@ -400,10 +403,10 @@ class RecipeTool : public ToolApp {
     }
     if (listPages() > 1) {
       char buf[40];
-      snprintf(buf, sizeof(buf), "page %d of %d", _page + 1, listPages());
+      snprintf(buf, sizeof(buf), tr(STR_TB_PAGE_OF_FORMAT), _page + 1, listPages());
       c.textCentered(c.width() / 2, 584, buf, TS_MED, true);
     }
-    c.button(PHONE_BTN.x, PHONE_BTN.y, PHONE_BTN.w, PHONE_BTN.h, "Add from your phone", false, TS_MED);
+    c.button(PHONE_BTN.x, PHONE_BTN.y, PHONE_BTN.w, PHONE_BTN.h, tr(STR_TB_RCP_ADD_PHONE), false, TS_MED);
     if (_note) c.textCentered(c.width() / 2, 620, _note, TS_MED, true);
   }
 
@@ -477,7 +480,7 @@ class RecipeTool : public ToolApp {
       }
     }
     if (!ok) {
-      _note = "could not read a recipe out of that file";
+      _note = tr(STR_TB_RCP_BAD_FILE);
       host().beep(2);
       // The failed card read may have borrowed the bus; paint from scratch.
       host().refresh(true);
@@ -508,16 +511,17 @@ class RecipeTool : public ToolApp {
 
   void renderMenu(ToolsCanvas& c) {
     char clk[8];
-    host().topBar("OPTIONS", false, _screen == Screen::Cook ? "STEP" : "RECIPE",
+    host().topBar(tr(STR_TB_RCP_OPTIONS), false,
+                  _screen == Screen::Cook ? tr(STR_TB_RCP_STEP_HDR) : tr(STR_TB_RCP_RECIPE_HDR),
                   rmenu::clockCorner(host(), clk, sizeof(clk)));
-    rmenu::drawStepper(c, stepperY(0), "Text size", rcpui::sizeName(_size));
-    rmenu::drawStepper(c, stepperY(1), "Line spacing", rmenu::leadName(_lead));
+    rmenu::drawStepper(c, stepperY(0), tr(STR_TB_RCP_TEXT_SIZE), rcpui::sizeName(_size));
+    rmenu::drawStepper(c, stepperY(1), tr(STR_TB_RCP_LINE_SP), rmenu::leadName(_lead));
     c.fillRect(24, rotY() - 8, c.width() - 48, 1, true);
-    c.text(28, rotY() + 10, "Rotation", TS_MED, true);
+    c.text(28, rotY() + 10, tr(STR_TB_RCP_ROTATION), TS_MED, true);
     // The turn waits for the panel to close, so the panel is never asked to
     // draw itself sideways.
     for (int k = 0; k < 3; k++) {
-      static const char* kLab[3] = {"< LEFT", "PORTRAIT", "RIGHT >"};
+      const char* kLab[3] = {tr(STR_TB_ROT_LEFT), tr(STR_TB_ROT_PORTRAIT), tr(STR_TB_ROT_RIGHT)};
       const TRect b = rotRect(k);
       c.button(b.x, b.y, b.w, b.h, kLab[k], _rot == rmenu::ROT_BTN[k], TS_MED);
     }
@@ -530,11 +534,11 @@ class RecipeTool : public ToolApp {
       const TSize its = rcpui::ingSize(_size);
       const int lh = c.textHeight(its);
       c.drawRect(28, sy + (lh - 28) / 2, 28, 28, 2, true);
-      c.textClipped(72, sy, c.width() - 96, "2-2 ⅓ cups all-purpose", its, true);
-      c.textClipped(72, sy + lh + air(), c.width() - 96, "flour, divided", its, true);
+      c.textClipped(72, sy, c.width() - 96, tr(STR_TB_RCP_SAMPLE_1), its, true);
+      c.textClipped(72, sy + lh + air(), c.width() - 96, tr(STR_TB_RCP_SAMPLE_2), its, true);
     }
-    c.textCentered(c.width() / 2, c.height() - 100, "for the recipe and its steps", TS_MED, true);
-    c.textCentered(c.width() / 2, c.height() - 64, "the OK button closes this", TS_MED, true);
+    c.textCentered(c.width() / 2, c.height() - 100, tr(STR_TB_RCP_OPT_HINT1), TS_MED, true);
+    c.textCentered(c.width() / 2, c.height() - 64, tr(STR_TB_RCP_OPT_HINT2), TS_MED, true);
   }
 
   TRect rotRect(int k) {
@@ -589,7 +593,7 @@ class RecipeTool : public ToolApp {
 
   void renderView(ToolsCanvas& c) {
     using namespace rcpui;
-    host().topBar(tmTitle("RECIPE"), false, "RECIPES");
+    host().topBar(tmTitle(tr(STR_TB_RCP_RECIPE_HDR)), false, tr(STR_TB_RCP_TITLE));
     const TSize its = ingSize(_size);
     const int top = ingTop(), rowH = ingRowH(), per = ingPer();
     const bool land = landscape();
@@ -618,9 +622,9 @@ class RecipeTool : public ToolApp {
       rcp::headline(_r, head, sizeof(head));
       if (head[0]) c.text(20, 156, head, TS_SMALL, true);
     }
-    c.textTracked(16, top - 34, "INGREDIENTS", TS_MED, true, false, 1);
+    c.textTracked(16, top - 34, tr(STR_TB_RCP_INGREDIENTS), TS_MED, true, false, 1);
     c.fillRect(16, top - 8, c.width() - 32, 1, true);
-    if (_r.nIng == 0) c.text(24, top + 10, "the recipe lists none", its, true);
+    if (_r.nIng == 0) c.text(24, top + 10, tr(STR_TB_RCP_NO_ING), its, true);
     const int first = _ingPage * per;
     for (int k = 0; k < per; k++) {
       const int i = first + k;
@@ -665,12 +669,12 @@ class RecipeTool : public ToolApp {
     const int pages = ingPages();
     if (pages > 1) {
       char buf[40];
-      snprintf(buf, sizeof(buf), "%d of %d", _ingPage + 1, pages);
+      snprintf(buf, sizeof(buf), tr(STR_TB_RCP_OF_FORMAT), _ingPage + 1, pages);
       c.textCentered(c.width() / 2, ingBottom() + 6, buf, TS_MED, true);
     }
     if (_r.nSteps > 0) {
       const TRect b = cookBtn();
-      c.button(b.x, b.y, b.w, b.h, "Start cooking", true, TS_LARGE);
+      c.button(b.x, b.y, b.w, b.h, tr(STR_TB_RCP_START_COOK), true, TS_LARGE);
     }
   }
 
@@ -782,10 +786,10 @@ class RecipeTool : public ToolApp {
 
   void renderCook(ToolsCanvas& c) {
     using namespace rcpui;
-    char bar[32];
-    if (_part > 0) snprintf(bar, sizeof(bar), "STEP %d OF %d, GOING ON", _step + 1, (int)_r.nSteps);
-    else snprintf(bar, sizeof(bar), "STEP %d OF %d", _step + 1, (int)_r.nSteps);
-    host().topBar(bar, false, "RECIPE");
+    char bar[48];
+    if (_part > 0) snprintf(bar, sizeof(bar), tr(STR_TB_RCP_STEP_CONT_FORMAT), _step + 1, (int)_r.nSteps);
+    else snprintf(bar, sizeof(bar), tr(STR_TB_RCP_STEP_FORMAT), _step + 1, (int)_r.nSteps);
+    host().topBar(bar, false, tr(STR_TB_RCP_RECIPE_HDR));
     const bool land = landscape();
     // The recipe's name and a bar of the steps, under the title (kit).
     int y0 = 48;
@@ -853,17 +857,17 @@ class RecipeTool : public ToolApp {
     // The foot: two buttons a knuckle can hit, the way on dark.
     const int fy = c.height() - COOK_FOOT + 14;
     const int bw = (c.width() - 48 - 12) / 2;
-    char lab[24];
+    char lab[32];
     if (_part > 0) {
-      snprintf(lab, sizeof(lab), "< Back");
+      snprintf(lab, sizeof(lab), "%s", tr(STR_TB_RCP_PREV_BACK));
       c.button(24, fy, bw, 68, lab, false, TS_MED);
     } else if (_step > 0) {
-      snprintf(lab, sizeof(lab), "< Step %d", _step);
+      snprintf(lab, sizeof(lab), tr(STR_TB_RCP_PREV_STEP_FORMAT), _step);
       c.button(24, fy, bw, 68, lab, false, TS_MED);
     }
-    if (_more) snprintf(lab, sizeof(lab), "Go on >");
-    else if (_step + 1 < _r.nSteps) snprintf(lab, sizeof(lab), "Step %d >", _step + 2);
-    else snprintf(lab, sizeof(lab), "Done");
+    if (_more) snprintf(lab, sizeof(lab), "%s", tr(STR_TB_RCP_GO_ON));
+    else if (_step + 1 < _r.nSteps) snprintf(lab, sizeof(lab), tr(STR_TB_RCP_NEXT_STEP_FORMAT), _step + 2);
+    else snprintf(lab, sizeof(lab), "%s", tr(STR_TB_DONE));
     c.button(24 + bw + 12, fy, bw, 68, lab, true, TS_MED);
   }
 
@@ -901,7 +905,7 @@ class RecipeTool : public ToolApp {
       host().refresh(false);  // "Joining ..." while the radio looks
       _netOk = _net.startHome(prefs(), "/recipes");
       _joining = false;
-      if (!_netOk) _netNote = "the home Wi-Fi did not answer";
+      if (!_netOk) _netNote = tr(STR_TB_NET_WIFI_NO_ANS);
     }
     if (!_netOk) _netOk = _net.start();
     importui::setWifiPopup(prefs(), _netNote != nullptr);
@@ -920,28 +924,27 @@ class RecipeTool : public ToolApp {
 
   void renderImport(ToolsCanvas& c) {
     using namespace rcpui;
-    host().topBar("ADD A RECIPE", false, "RECIPES");
+    host().topBar(tr(STR_TB_RCP_ADD_HDR), false, tr(STR_TB_RCP_TITLE));
     if (_joining) return importui::drawJoining(c, _joinName);
     if (!_netOk) {
-      c.textCentered(c.width() / 2, 300, "could not start Wi-Fi", TS_LARGE, true, true);
-      c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, "Back", true, TS_LARGE);
+      c.textCentered(c.width() / 2, 300, tr(STR_TB_NET_WIFI_ERR), TS_LARGE, true, true);
+      c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, tr(STR_LOTUS_BACK), true, TS_LARGE);
       return;
     }
     if (_net.received()) {
-      c.textCentered(c.width() / 2, 240, "Kept", TS_HUGE, true, true);
+      c.textCentered(c.width() / 2, 240, tr(STR_TB_RCP_KEPT), TS_HUGE, true, true);
       // The whole name, on up to two lines (owner: a long one ran off both
       // sides).
       nameLines(c, c.width() / 2, 300, c.width() - 48, _net.recipeName(), TS_LARGE, 2);
       decor::ornament(c, c.width() / 2, 400, 300, true);
-      c.textCentered(c.width() / 2, 436, "send another from the same page,", TS_MED, true);
-      c.textCentered(c.width() / 2, 470, "or tap Done", TS_MED, true);
-      c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, "Done", true, TS_LARGE);
+      c.textCentered(c.width() / 2, 436, tr(STR_TB_RCP_SEND_ANOTHER), TS_MED, true);
+      c.textCentered(c.width() / 2, 470, tr(STR_TB_RCP_OR_DONE), TS_MED, true);
+      c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, tr(STR_TB_DONE), true, TS_LARGE);
       return;
     }
-    static const importui::Words W{"Scan to paste a recipe",
-                                   {"Paste the recipe page's text", "Check the ingredients and steps",
-                                    "It is kept here at once"}};
-    importui::draw(c, _net, _altQr, W, _netNote);
+    const importui::Words w{tr(STR_TB_RCP_SCAN_TITLE),
+                            {tr(STR_TB_RCP_IMP_1), tr(STR_TB_RCP_IMP_2), tr(STR_TB_RCP_IMP_3)}};
+    importui::draw(c, _net, _altQr, w, _netNote);
   }
 
   void tapImport(int x, int y) {
@@ -1048,7 +1051,7 @@ class RecipeTool : public ToolApp {
   }
 
   const char* tmTitle(const char* base) {
-    if (_tmAlarm) return "TIME IS UP";
+    if (_tmAlarm) return tr(STR_TB_RCP_TIME_UP_CAPS);
     if (!_tmRun) return base;
     char left[24];
     rtime::left(tmRemain(), left, sizeof(left));
@@ -1075,7 +1078,7 @@ class RecipeTool : public ToolApp {
       c.fillRect(24, y, c.width() - 48, h, ink);
       c.drawRect(24, y, c.width() - 48, h, 3, true);
       clockMark(c, 24 + 34, y + h / 2, !ink);
-      c.textInBox(24 + 56, y, c.width() - 48 - 56, h, "Time is up - tap", TS_MED, !ink, true);
+      c.textInBox(24 + 56, y, c.width() - 48 - 56, h, tr(STR_TB_RCP_TIME_UP_TAP), TS_MED, !ink, true);
       return;
     }
     if (_tmRun) {
@@ -1087,8 +1090,8 @@ class RecipeTool : public ToolApp {
       clockMark(c, 24 + 30, y + h / 2, true);
       const int tx = 24 + 56;
       if (_tmStep != _step) {
-        char from[24];
-        snprintf(from, sizeof(from), "from step %d", _tmStep + 1);
+        char from[32];
+        snprintf(from, sizeof(from), tr(STR_TB_RCP_FROM_STEP_FORMAT), _tmStep + 1);
         const int th = c.textHeight(TS_MED), sh = c.textHeight(TS_SMALL);
         const int ty = y + (h - th - sh - 2) / 2;
         c.text(tx, ty, left, TS_MED, true, true);
@@ -1096,7 +1099,7 @@ class RecipeTool : public ToolApp {
       } else {
         c.textInBox(tx, y, stop.x - tx - 8, h, left, TS_MED, true, true);
       }
-      c.button(stop.x, stop.y, stop.w, stop.h, "Stop", true, TS_MED);
+      c.button(stop.x, stop.y, stop.w, stop.h, tr(STR_TB_RCP_STOP), true, TS_MED);
       return;
     }
     const rtime::Found f = rtime::find(_r.steps[_step]);

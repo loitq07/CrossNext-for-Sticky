@@ -1,4 +1,6 @@
 #include "ui_core/strings.h"
+#include <I18n.h>
+#undef tr
 #include <cstddef>
 
 namespace ui {
@@ -453,6 +455,26 @@ const char* tr(A id) {
 }
 
 const char* tr(S id) {
+  switch (id) {
+    case S::Now:
+      return I18N.get(StrId::STR_RX_NOW);
+    case S::LastTaken:
+      return I18N.get(StrId::STR_RX_LAST_FORMAT);
+    case S::NextAllowed:
+      return I18N.get(StrId::STR_RX_NEXT_ALLOWED_FORMAT);
+    case S::PrnCount:
+      return I18N.get(StrId::STR_RX_PRN_COUNT_FORMAT);
+    case S::Today:
+      return I18N.get(StrId::STR_RX_TODAY_WORD);
+    case S::Scheduled:
+      return I18N.get(StrId::STR_RX_SCHED_FORMAT);
+    case S::Supply:
+      return I18N.get(StrId::STR_RX_SUPPLY_FORMAT);
+    case S::RefillBy:
+      return I18N.get(StrId::STR_RX_REFILL_FORMAT);
+    default:
+      break;
+  }
   const auto i = static_cast<size_t>(id);
   return i < static_cast<size_t>(S::Count) ? kEn[i] : "";
 }

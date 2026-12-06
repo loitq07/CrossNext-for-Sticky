@@ -341,11 +341,7 @@ void HomeMenuSettingsActivity::buildScreen(UiScreen& screen) {
   pixelui::list(screen, props);
   if (notice != StrId::STR_NONE_OPT || booxNotice) {
     auto safe = screen.device().safeRect();
-    const char* msg =
-        notice != StrId::STR_NONE_OPT
-            ? I18N.get(notice)
-            : (I18N.getLanguage() == Language::VI ? "Bố cục Boox dùng thanh biểu tượng cố định"
-                                                  : "Boox layout uses fixed Home icons");
+    const char* msg = notice != StrId::STR_NONE_OPT ? I18N.get(notice) : tr(STR_HOME_BOOX_FIXED_ICONS);
     pixelui::text(screen.target(), freeink::ui::makeRect(safe.x + 12, safe.bottom() - 48, safe.width - 24, 44),
                   msg, pixelui::kSmall);
   }

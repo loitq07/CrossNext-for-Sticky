@@ -91,8 +91,8 @@ class TriviaActivity final : public Activity {
   bool revealed_ = false;
   int chosen_ = -1;
 
-  char noticeHead_[24] = {};
-  char noticeBody_[160] = {};
+  char noticeHead_[64] = {};
+  char noticeBody_[256] = {};
   const char* noticeAction_ = nullptr;
   freeink::ui::ActionId noticeActionId_ = 0;
   // The optional second row. Reset by showNotice on every notice, so these can
@@ -112,7 +112,7 @@ class TriviaActivity final : public Activity {
   uint32_t reasonIndex_ = 0;
   bool reasonIndexValid_ = false;
   // Where the HIDDEN notice returns to, so the reason screen can go back to it.
-  char packLine_[72] = {};
+  char packLine_[112] = {};
 
   bool flashOnNextPaint_ = false;
   bool interactionsReady_ = false;

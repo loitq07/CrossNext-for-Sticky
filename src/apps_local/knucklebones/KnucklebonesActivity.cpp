@@ -1,6 +1,7 @@
 #include "KnucklebonesActivity.h"
 
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 
@@ -138,12 +139,12 @@ void KnucklebonesActivity::takeOpponentTurn() {
 }
 
 const char* KnucklebonesActivity::linkHeadline() const {
-  if (linkPhase() == linkplay::PlayBase::Phase::Searching) return "LOOKING FOR A PLAYER";
-  if (!kb::over(game)) return "KNUCKLEBONES";
+  if (linkPhase() == linkplay::PlayBase::Phase::Searching) return tr(STR_UI_LOOKING_FOR_A_PLAYER_FB4C43);
+  if (!kb::over(game)) return tr(STR_KB_TITLE);
   const int mine = kb::score(game.grid[seat]);
   const int theirs = kb::score(game.grid[1 - seat]);
-  if (mine == theirs) return "A DRAW";
-  return mine > theirs ? "YOU WIN" : "THEY WIN";
+  if (mine == theirs) return tr(STR_UI_A_DRAW_4D5967);
+  return mine > theirs ? tr(STR_UI_YOU_WIN_3DB6AC) : tr(STR_UI_THEY_WIN_2A4FCA);
 }
 
 void KnucklebonesActivity::onMatchStart(const bool goesFirst) {

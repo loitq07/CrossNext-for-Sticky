@@ -1,5 +1,6 @@
 #include "XkcdScreens.h"
 
+#include <I18n.h>
 #include <cstdio>
 #include <string>
 
@@ -171,18 +172,13 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   if (model.hasArchive && model.latestNum > 0) {
     snprintf(headline, sizeof(headline), "#%u", static_cast<unsigned>(model.latestNum));
   } else {
-    snprintf(headline, sizeof(headline), "NO ARCHIVE");
+    snprintf(headline, sizeof(headline), "%s", tr(STR_XKCD_NO_ARCHIVE));
   }
   screen.target().text(
       toybox::inkCentred(screen.target(), bands.headline, onPaper(screen.theme().titleText, fui::TextAlign::Left)),
       headline, onPaper(screen.theme().titleText, fui::TextAlign::Left));
 
-  // Short enough to FIT. "The archive, one download away" overflowed this band
-  // and truncated to "The archive, one download aw" -- with no ellipsis, because
-  // the truncation glyph U+2026 has no bitmap in this face, so the sentence just
-  // stopped. Every comic title that lands here is bounded by the same band; only
-  // the empty state's own copy is ours to keep short.
-  screen.target().text(bands.title, model.hasArchive ? model.latestTitle : "One download away",
+  screen.target().text(bands.title, model.hasArchive ? model.latestTitle : tr(STR_XKCD_ONE_DOWNLOAD),
                        onPaper(screen.theme().bodyText, fui::TextAlign::Left));
 
   if (model.hasArchive) {
@@ -195,16 +191,14 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
 
   screen.target().fill(bands.rule, fui::Paint::solid(fui::Color::Black));
 
-  char record[96];
+  char record[128];
   if (!model.hasArchive) {
-    // Same band, same overflow: this read "GET THE COMICS needs only" on the
-    // panel, and the missing word was the one the sentence was about.
-    snprintf(record, sizeof(record), "GET THE COMICS needs WiFi");
+    snprintf(record, sizeof(record), "%s", tr(STR_XKCD_NEEDS_WIFI));
   } else if (model.waiting > 0) {
-    snprintf(record, sizeof(record), "%d COMICS   %d READ   %d WAITING", model.comicCount, model.readCount,
+    snprintf(record, sizeof(record), tr(STR_XKCD_STATS_WAIT_FMT), model.comicCount, model.readCount,
              model.waiting);
   } else {
-    snprintf(record, sizeof(record), "%d COMICS   %d READ", model.comicCount, model.readCount);
+    snprintf(record, sizeof(record), tr(STR_XKCD_STATS_FMT), model.comicCount, model.readCount);
   }
   // The reading cut for an all-caps count line: safe for inkCentred, which the
   // mixed-case title above it is not.
@@ -223,12 +217,12 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
     bool enabled;
   };
   const Door doors[kDoorCount] = {
-      {"BROWSE", ActionBrowse, model.hasArchive},
-      {"GO TO NUMBER", ActionGoToNumber, model.hasArchive},
-      {"RANDOM", ActionRandom, model.hasArchive},
+      {tr(STR_XKCD_BROWSE), ActionBrowse, model.hasArchive},
+      {tr(STR_XKCD_GO_TO_NUM), ActionGoToNumber, model.hasArchive},
+      {tr(STR_XKCD_RANDOM), ActionRandom, model.hasArchive},
       // With no archive this same door is the whole first run, so it says
       // what it will actually do there: fetch the pack, not update one.
-      {model.hasArchive ? "UPDATE" : "GET THE COMICS", ActionUpdate, true},
+      {model.hasArchive ? tr(STR_XKCD_UPDATE) : tr(STR_XKCD_GET_COMICS), ActionUpdate, true},
   };
 
   for (int i = 0; i < kDoorCount; ++i) {
@@ -249,7 +243,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
 // --- Going to a number ---------------------------------------------------
 
 void buildNumber(toybox::Screen& screen, const NumberModel& model) {
-  chrome(screen, "GO TO NUMBER");
+  chrome(screen, tr(STR_XKCD_GO_TO_NUM));
 
   const fui::Rect safe = screen.frame().safeRect();
   const int16_t left = static_cast<int16_t>(safe.x + toybox::kMargin);
@@ -269,7 +263,7 @@ void buildNumber(toybox::Screen& screen, const NumberModel& model) {
   // the archive, so "1 to 460" over a pack that starts at 300 invites typing a
   // number that is not there and then dims GO with no explanation.
   char range[48];
-  snprintf(range, sizeof(range), "%u to %u", static_cast<unsigned>(model.firstNum),
+  snprintf(range, sizeof(range), tr(STR_XKCD_RANGE_FMT), static_cast<unsigned>(model.firstNum),
            static_cast<unsigned>(model.maxNum));
   screen.target().text(fui::makeRect(left, static_cast<int16_t>(bodyTop + 58), width, 24), range,
                        onPaper(screen.theme().smallText, fui::TextAlign::Center));
@@ -281,7 +275,7 @@ void buildNumber(toybox::Screen& screen, const NumberModel& model) {
   const int16_t keyH = 64;
   const int16_t padTop = static_cast<int16_t>(bodyTop + 100);
 
-  const char* keys[12] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "GO"};
+  const char* keys[12] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", tr(STR_XKCD_GO)};
   for (int i = 0; i < 12; ++i) {
     const int row = i / 3;
     const int col = i % 3;
@@ -349,14 +343,14 @@ void buildList(toybox::Screen& screen, const ListModel& model) {
   const int16_t pageY = static_cast<int16_t>(safe.bottom() - toybox::kMargin - toybox::kPillHeight);
 
   fui::ButtonProps older;
-  older.label = "OLDER";
+  older.label = tr(STR_XKCD_OLDER);
   older.action = ActionPageOlder;
   older.enabled = model.canPageOlder;
   addButton(screen, older,
             fui::makeRect(static_cast<int16_t>(safe.x + toybox::kMargin), pageY, pageWidth, toybox::kPillHeight));
 
   fui::ButtonProps newer;
-  newer.label = "NEWER";
+  newer.label = tr(STR_XKCD_NEWER);
   newer.action = ActionPageNewer;
   newer.enabled = model.canPageNewer;
   addButton(screen, newer,
@@ -522,7 +516,8 @@ void buildReaderBar(toybox::Screen& screen, const ReaderModel& model) {
     // out zero-width with no box, no fallback and no log line -- the same
     // defect as the missing ellipsis.
     const int16_t okX = static_cast<int16_t>(map.x - kOkWidth);
-    screen.target().text(fui::makeRect(okX, bar.y, kOkWidth, kBarHeight), model.showingWhole ? "READ" : "ALL", ok);
+    screen.target().text(fui::makeRect(okX, bar.y, kOkWidth, kBarHeight),
+                         model.showingWhole ? tr(STR_XKCD_READ) : tr(STR_XKCD_ALL), ok);
   }
 
   // **The whole bar is the alt text, except the map, which toggles the
@@ -566,7 +561,7 @@ void buildAlt(toybox::Screen& screen, const AltModel& model) {
 
   const fui::Rect safe = screen.frame().safeRect();
   fui::ButtonProps back;
-  back.label = "BACK TO THE COMIC";
+  back.label = tr(STR_XKCD_BACK_TO_COMIC);
   back.action = ActionDismiss;
   screen.button(back, fui::makeRect(static_cast<int16_t>(safe.x + toybox::kMargin),
                                     static_cast<int16_t>(safe.bottom() - toybox::kMargin - toybox::kPillHeight),

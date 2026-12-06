@@ -13,6 +13,7 @@
 // the state back unchanged. This function is the only place that decision
 // lives.
 
+#include <I18n.h>
 #include <cstdio>
 
 #include "SeaSaltCore.h"
@@ -53,47 +54,43 @@ inline void describeTheirTurn(const Game& before, const Game& after, const int s
                               const char* const names[kKindCount], char* out, const size_t size) {
   const int them = seat ^ 1;
 
-  // A new seed is a new deal: the packet is a fresh round, not a turn, and
-  // "they took a card" would be a lie under a THEIR TURN pill.
   if (after.seed != before.seed) {
-    std::snprintf(out, size, "ROUND %d. %s", after.round,
-                  after.turn == static_cast<uint8_t>(seat) ? "YOU START." : "THEY START.");
+    std::snprintf(out, size, tr(STR_SEASALT_OP_ROUND_START_FMT), after.round,
+                  after.turn == static_cast<uint8_t>(seat) ? tr(STR_SEASALT_YOU_START) : tr(STR_SEASALT_THEY_START));
     return;
   }
 
   if (after.currentPhase() == Phase::GameOver && after.mermaidsHeld(them) == kMermaidsToWin) {
-    std::snprintf(out, size, "FOUR MERMAIDS. THEY WIN.");
+    std::snprintf(out, size, "%s", tr(STR_SEASALT_OP_MERMAIDS));
     return;
   }
   if (after.ender == static_cast<uint8_t>(them) && before.ender == kNoSeat) {
-    std::snprintf(out, size,
-                  after.betWasLastChance ? "THEY BET LAST CHANCE. ONE MORE TURN, MAKE IT COUNT." : "THEY CALLED STOP.");
+    std::snprintf(out, size, "%s",
+                  after.betWasLastChance ? tr(STR_SEASALT_OP_BET) : tr(STR_SEASALT_OP_STOP));
     return;
   }
   if (after.currentPhase() == Phase::RoundOver && after.ender == kNoSeat) {
-    std::snprintf(out, size, "THE DECK RAN OUT. NOBODY SCORES.");
+    std::snprintf(out, size, "%s", tr(STR_SEASALT_DECK_OUT));
     return;
   }
   if (after.handSize(seat) < before.handSize(seat)) {
-    std::snprintf(out, size, "SWIMMER AND SHARK. THEY STOLE FROM YOUR HAND.");
+    std::snprintf(out, size, "%s", tr(STR_SEASALT_OP_STOLE));
     return;
   }
-  // A pair hitting their table is public; name the loudest one. Boats first:
-  // the extra turns are the thing you most need explained.
   static constexpr Kind kLoudest[4] = {Kind::Boat, Kind::Crab, Kind::Fish, Kind::Swimmer};
   for (const Kind kind : kLoudest) {
     const int grew = after.countIn(tableOf(them), kind) - before.countIn(tableOf(them), kind);
     if (grew <= 0) continue;
     if (kind == Kind::Boat) {
-      std::snprintf(out, size, "THEY PLAYED BOATS FOR EXTRA TURNS.");
+      std::snprintf(out, size, "%s", tr(STR_SEASALT_OP_BOATS));
     } else if (kind == Kind::Swimmer) {
-      std::snprintf(out, size, "THEY PLAYED SWIMMER AND SHARK.");
+      std::snprintf(out, size, "%s", tr(STR_SEASALT_OP_SWIM_SHARK));
     } else {
-      std::snprintf(out, size, "THEY PLAYED TWO %sS.", names[static_cast<int>(kind)]);
+      std::snprintf(out, size, tr(STR_SEASALT_OP_TWO_KIND_FMT), names[static_cast<int>(kind)]);
     }
     return;
   }
-  std::snprintf(out, size, "THEY TOOK A CARD. YOUR MOVE.");
+  std::snprintf(out, size, "%s", tr(STR_SEASALT_OP_TOOK));
 }
 
 }  // namespace seasalt

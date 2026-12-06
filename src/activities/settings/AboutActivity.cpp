@@ -105,7 +105,7 @@ void AboutActivity::onEnter() {
   rowValues_[ITEM_DEVICE] = BoardConfig::ACTIVE.name;
   rowValues_[ITEM_FIRMWARE] = tr(STR_CROSSNEXT);
   rowValues_[ITEM_FIRMWARE] += " " CROSSPOINT_VERSION;
-  rowValues_[ITEM_WHATS_NEW] = "v" CROSSPOINT_VERSION " (Nhấn để xem)";
+  rowValues_[ITEM_WHATS_NEW] = std::string("v" CROSSPOINT_VERSION " (") + tr(STR_ABOUT_TAP_TO_VIEW) + ")";
   snprintf(buf, sizeof(buf), "%s rev %u", ESP.getChipModel(), static_cast<unsigned>(ESP.getChipRevision()));
   rowValues_[ITEM_CHIP] = buf;
   snprintf(buf, sizeof(buf), "%u MB", static_cast<unsigned>(ESP.getFlashChipSize() / (1024u * 1024u)));

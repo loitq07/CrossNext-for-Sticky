@@ -1,5 +1,6 @@
 #include "InsiderScreens.h"
 
+#include <I18n.h>
 #include <cstdio>
 
 #include "../ui/ToyboxFormat.h"
@@ -173,28 +174,24 @@ void seat(toybox::Screen& screen, const fui::Rect& box, const int number, const 
 const char* roleName(const Role role) {
   switch (role) {
     case Role::Master:
-      return "MASTER";
+      return tr(STR_INSIDER_ROLE_MASTER);
     case Role::Insider:
-      return "INSIDER";
+      return tr(STR_INSIDER_ROLE_INSIDER);
     case Role::Citizen:
     default:
-      return "CITIZEN";
+      return tr(STR_INSIDER_ROLE_CITIZEN);
   }
 }
 
-// One line telling you how to play *your* role, on the card, at the moment it
-// is the only thing you are looking at. This is where the rules of this game
-// actually live: nobody reads a rules screen at a bar, and everybody reads the
-// card they were just handed.
 const char* roleAdvice(const Role role) {
   switch (role) {
     case Role::Master:
-      return "ANSWER YES OR NO. NOTHING ELSE.";
+      return tr(STR_INSIDER_ADVICE_MASTER);
     case Role::Insider:
-      return "YOU KNOW IT. DO NOT LOOK LIKE IT.";
+      return tr(STR_INSIDER_ADVICE_INSIDER);
     case Role::Citizen:
     default:
-      return "FIND THE WORD. THEN FIND THE INSIDER.";
+      return tr(STR_INSIDER_ADVICE_CITIZEN);
   }
 }
 
@@ -268,8 +265,8 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
 
   // The headline is the one thing a table sets before every round, so it is the
   // loudest thing on the screen and the steppers sit inside its band.
-  char headline[20];
-  std::snprintf(headline, sizeof(headline), "%d PLAYERS", model.players);
+  char headline[32];
+  std::snprintf(headline, sizeof(headline), tr(STR_INSIDER_PLAYERS_FMT), model.players);
   // Every button on this screen is one object at one size: the steppers take
   // the same height and the same 4px gap as the two doors at the bottom, and
   // the headline is set in a band of that height so its ink centres on theirs.
@@ -307,20 +304,14 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
 
   const insider::Record blank;
   const insider::Record& record = model.record ? *model.record : blank;
-  // "%d ROUNDS   %d CAUGHT   %d AWAY   %d RAN OUT"
-  constexpr int kStatsChars = toybox::kIntChars + toybox::kIntChars + toybox::kIntChars + toybox::kIntChars +
-                              toybox::literalChars(" ROUNDS    CAUGHT    AWAY    RAN OUT") + 1;
-  char stats[kStatsChars];
-  std::snprintf(stats, sizeof(stats), "%d ROUNDS   %d CAUGHT   %d AWAY   %d RAN OUT", record.rounds, record.won,
-                record.lost, record.outOfTime);
+  char stats[96];
+  std::snprintf(stats, sizeof(stats), tr(STR_INSIDER_STATS_FMT), record.rounds, record.won, record.lost,
+                record.outOfTime);
   screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(ruleY + 14), body.width, 22), stats,
                        styled(toybox::kTileFont, fui::TextAlign::Left));
 
-  // The table you are about to deal to. It is the game's own material and it is
-  // live: the chips appear and disappear under the steppers, so the number and
-  // the thing the number means are never on screen disagreeing.
-  screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(body.y + 150), body.width, 22), "AT THE TABLE",
-                       styled(toybox::kTileFont, fui::TextAlign::Center));
+  screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(body.y + 150), body.width, 22),
+                       tr(STR_INSIDER_AT_TABLE), styled(toybox::kTileFont, fui::TextAlign::Center));
   constexpr int16_t kChair = 50;
   constexpr int16_t kChairGap = 6;
   const int16_t chairsW = static_cast<int16_t>(model.players * kChair + (model.players - 1) * kChairGap);
@@ -332,11 +323,8 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
          i, SeatLook::Plain);
   }
 
-  // The ornament: this table's last sixteen rounds. It passes the test that
-  // rules out wallpaper -- a screenshot of it is different on every device,
-  // because it is nobody else's evening.
-  screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(body.y + 270), body.width, 22), "LAST 16 ROUNDS",
-                       styled(toybox::kTileFont, fui::TextAlign::Center));
+  screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(body.y + 270), body.width, 22),
+                       tr(STR_INSIDER_LAST_16), styled(toybox::kTileFont, fui::TextAlign::Center));
   constexpr int16_t kGridW = 398;
   constexpr int16_t kGridH = 94;
   const fui::Rect grid = fui::makeRect(static_cast<int16_t>(body.x + (body.width - kGridW) / 2),
@@ -350,7 +338,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   // Bottom-anchored doors, quietest first: takeBottom pops upward, so the row
   // taken first ends up lowest.
   fui::ButtonProps rules;
-  rules.label = "HOW TO PLAY";
+  rules.label = tr(STR_CONN_HOW_TO_PLAY);
   rules.action = ActionRules;
   rules.text = styled(toybox::kUiFont, fui::TextAlign::Center);
   rules.styles = toybox::buttonStyles();
@@ -358,7 +346,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   screen.button(rules, fui::LayoutAnchor::Bottom);
 
   fui::ButtonProps deal;
-  deal.label = "DEAL";
+  deal.label = tr(STR_INSIDER_DEAL);
   deal.action = ActionDeal;
   deal.text = styled(toybox::kDisplayFont, fui::TextAlign::Center, fui::Color::White);
   deal.styles = toybox::buttonStyles();
@@ -370,14 +358,9 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
 // ---------------------------------------------------------------------------
 
 void buildPass(toybox::Screen& screen, const PassModel& model) {
-  char progress[toybox::kOfCounterChars];
-  std::snprintf(progress, sizeof(progress), "%d OF %d", model.seat + 1, model.players);
-  // Not the game's name, which is also the name of one of the roles: on the
-  // card an Insider is handed, the band would then say INSIDER above a card
-  // saying INSIDER, and on everybody else's it would sit above CITIZEN looking
-  // like it meant something. The other two moments in a round already name
-  // themselves (QUESTIONS, THE VOTE); this one does too.
-  chrome(screen, "PASS IT ON", progress);
+  char progress[32];
+  std::snprintf(progress, sizeof(progress), tr(STR_XKCD_PAGE_OF_FMT), model.seat + 1, model.players);
+  chrome(screen, tr(STR_INSIDER_PASS_IT_ON), progress);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   const fui::Rect body = screen.body();
 
@@ -415,23 +398,23 @@ void buildPass(toybox::Screen& screen, const PassModel& model) {
     constexpr int16_t kAsk = 52 + 8 + 30;
     const fui::Rect visible = screen.frame().safeRect();
     const int16_t top = static_cast<int16_t>(visible.y + (visible.height - kAsk) / 2);
-    char who[20];
-    std::snprintf(who, sizeof(who), "PLAYER %d", model.seat + 1);
+    char who[32];
+    std::snprintf(who, sizeof(who), tr(STR_INSIDER_PLAYER_FMT), model.seat + 1);
     screen.target().text(fui::makeRect(body.x, top, body.width, 52), who,
                          styled(toybox::kDisplayFont, fui::TextAlign::Center));
-    screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(top + 60), body.width, 30), "TAP TO SEE YOUR ROLE",
-                         styled(toybox::kUiFont, fui::TextAlign::Center));
+    screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(top + 60), body.width, 30),
+                         tr(STR_INSIDER_TAP_SEE_ROLE), styled(toybox::kUiFont, fui::TextAlign::Center));
     screen.frame().hit(body, ActionAdvance, 0);
     return;
   }
 
   // Revealed. Here the tap has to be aimed: an accidental one takes the card
   // away and there is no going back to it.
-  char onward[28];
+  char onward[48];
   if (model.lastSeat) {
-    std::snprintf(onward, sizeof(onward), "START THE CLOCK");
+    std::snprintf(onward, sizeof(onward), "%s", tr(STR_INSIDER_START_CLOCK));
   } else {
-    std::snprintf(onward, sizeof(onward), "PASS TO PLAYER %d", model.seat + 2);
+    std::snprintf(onward, sizeof(onward), tr(STR_INSIDER_PASS_TO_FMT), model.seat + 2);
   }
   fui::ButtonProps pass;
   pass.label = onward;
@@ -466,7 +449,7 @@ void buildPass(toybox::Screen& screen, const PassModel& model) {
   y = static_cast<int16_t>(y + 44);
 
   if (knowsWord) {
-    screen.target().text(fui::makeRect(card.x, static_cast<int16_t>(y + 22), card.width, 22), "THE WORD IS",
+    screen.target().text(fui::makeRect(card.x, static_cast<int16_t>(y + 22), card.width, 22), tr(STR_INSIDER_THE_WORD_IS),
                          styled(toybox::kTileFont, fui::TextAlign::Center));
     fui::TextStyle word = styled(toybox::kDisplayFont, fui::TextAlign::Center);
     word.font = fitted(screen, model.word, static_cast<int16_t>(card.width - 40), word);
@@ -491,15 +474,13 @@ void buildPass(toybox::Screen& screen, const PassModel& model) {
 // ---------------------------------------------------------------------------
 
 void buildQuestions(toybox::Screen& screen, const QuestionsModel& model) {
-  // "%d PLAYERS"
-  constexpr int kCountChars = toybox::kIntChars + toybox::literalChars(" PLAYERS") + 1;
-  char count[kCountChars];
-  std::snprintf(count, sizeof(count), "%d PLAYERS", model.players);
-  chrome(screen, "QUESTIONS", count);
+  char count[32];
+  std::snprintf(count, sizeof(count), tr(STR_INSIDER_PLAYERS_FMT), model.players);
+  chrome(screen, tr(STR_INSIDER_QUESTIONS), count);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
   fui::ButtonProps got;
-  got.label = "WE SAID THE WORD";
+  got.label = tr(STR_INSIDER_SAID_WORD);
   got.action = ActionFoundWord;
   got.text = styled(toybox::kUiFont, fui::TextAlign::Center, fui::Color::White);
   got.styles = toybox::buttonStyles();
@@ -519,8 +500,8 @@ void buildQuestions(toybox::Screen& screen, const QuestionsModel& model) {
   constexpr int16_t kBlock = kAsk + 20 + kDigits + 16 + kBarH + 26 + kHint;
   int16_t y = static_cast<int16_t>(body.y + (body.height - kBlock) / 2);
 
-  char asking[28];
-  std::snprintf(asking, sizeof(asking), "PLAYER %d ANSWERS", model.masterSeat + 1);
+  char asking[48];
+  std::snprintf(asking, sizeof(asking), tr(STR_INSIDER_ANSWERS_FMT), model.masterSeat + 1);
   screen.target().text(fui::makeRect(body.x, y, body.width, kAsk), asking,
                        styled(toybox::kUiFont, fui::TextAlign::Center));
   y = static_cast<int16_t>(y + kAsk + 20);
@@ -531,12 +512,6 @@ void buildQuestions(toybox::Screen& screen, const QuestionsModel& model) {
                        styled(toybox::kDisplayFont, fui::TextAlign::Center));
   y = static_cast<int16_t>(y + kDigits + 16);
 
-  // One trough with the remaining time filled inside it, not ten free-standing
-  // blocks: at ten the bar read as a barcode and at full it was a slab of ink.
-  // A bounded outline with a shrinking fill says "this is emptying" in one look
-  // from the other side of a table, and the black is what leaves rather than
-  // what sits there -- which is also the cheaper half of the ink budget, since
-  // an emptying bar only ever repaints its own leading edge.
   const fui::Rect trough = fui::makeRect(body.x, y, body.width, kBarH);
   screen.target().stroke(trough, fui::Paint::solid(fui::Color::Black), toybox::kFrame, 10);
 
@@ -549,8 +524,6 @@ void buildQuestions(toybox::Screen& screen, const QuestionsModel& model) {
   if (left > 0) {
     const int16_t fillW = static_cast<int16_t>(inner.width * left / kSegments);
     screen.target().fill(fui::makeRect(inner.x, inner.y, fillW, inner.height), fui::Paint::solid(fui::Color::Black), 6);
-    // Paper-coloured separators, so the fill is readable as a count of blocks
-    // and not just a length somebody has to estimate.
     for (int i = 1; i < left; ++i) {
       const int16_t at = static_cast<int16_t>(inner.x + inner.width * i / kSegments);
       screen.target().fill(fui::makeRect(at, inner.y, 3, inner.height), fui::Paint::solid(fui::Color::White));
@@ -558,26 +531,24 @@ void buildQuestions(toybox::Screen& screen, const QuestionsModel& model) {
   }
   y = static_cast<int16_t>(y + kBarH + 26);
 
-  screen.target().text(fui::makeRect(body.x, y, body.width, kHint), "ASK ANYTHING. YES OR NO ONLY.",
+  screen.target().text(fui::makeRect(body.x, y, body.width, kHint), tr(STR_INSIDER_YES_NO_ONLY),
                        styled(toybox::kTileFont, fui::TextAlign::Center));
 }
 
 // ---------------------------------------------------------------------------
 
 void buildVote(toybox::Screen& screen, const VoteModel& model) {
-  chrome(screen, "THE VOTE", nullptr);
+  chrome(screen, tr(STR_INSIDER_THE_VOTE), nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
-  // The confirmation is a label you were going to read anyway. Nothing is
-  // destroyed by choosing; the button is what settles the round.
   const bool ready = model.chosen != VoteModel::kNothingChosen;
-  char confirm[28];
+  char confirm[48];
   if (!ready) {
-    std::snprintf(confirm, sizeof(confirm), "CHOOSE SOMEBODY");
+    std::snprintf(confirm, sizeof(confirm), "%s", tr(STR_INSIDER_CHOOSE_SOMEBODY));
   } else if (model.chosen == kNoInsider) {
-    std::snprintf(confirm, sizeof(confirm), "SAY NOBODY");
+    std::snprintf(confirm, sizeof(confirm), "%s", tr(STR_INSIDER_SAY_NOBODY));
   } else {
-    std::snprintf(confirm, sizeof(confirm), "ACCUSE PLAYER %d", model.chosen + 1);
+    std::snprintf(confirm, sizeof(confirm), tr(STR_INSIDER_ACCUSE_FMT), model.chosen + 1);
   }
   fui::ButtonProps go;
   go.label = confirm;
@@ -589,10 +560,10 @@ void buildVote(toybox::Screen& screen, const VoteModel& model) {
   screen.button(go, fui::LayoutAnchor::Bottom);
 
   const fui::Rect hint = screen.takeBottom(44, toybox::kGutter);
-  screen.target().text(hint, "SOMETIMES THE ROLE WAS NEVER DEALT.", styled(toybox::kTileFont, fui::TextAlign::Center));
+  screen.target().text(hint, tr(STR_INSIDER_ROLE_NEVER_DEALT), styled(toybox::kTileFont, fui::TextAlign::Center));
 
   fui::ButtonProps nobody;
-  nobody.label = "NOBODY WAS";
+  nobody.label = tr(STR_INSIDER_NOBODY_WAS);
   nobody.action = ActionAccuse;
   nobody.value = static_cast<int16_t>(kNoInsider);
   nobody.text = styled(toybox::kUiFont, fui::TextAlign::Center,
@@ -603,13 +574,9 @@ void buildVote(toybox::Screen& screen, const VoteModel& model) {
   screen.button(nobody, fui::LayoutAnchor::Bottom);
 
   const fui::Rect body = screen.body();
-  screen.target().text(fui::makeRect(body.x, body.y, body.width, 30), "WHO WAS THE INSIDER?",
+  screen.target().text(fui::makeRect(body.x, body.y, body.width, 30), tr(STR_INSIDER_WHO_WAS),
                        styled(toybox::kUiFont, fui::TextAlign::Center));
 
-  // Four across, two down, and the second row's space is reserved whether or
-  // not it is used: a grid that grows a row between five players and six would
-  // move every control under it, and a layout that reflows mid-evening is worse
-  // than one with a little air in it.
   constexpr int kCols = 4;
   constexpr int16_t kChipGap = 14;
   const int16_t chip = static_cast<int16_t>((body.width - (kCols - 1) * kChipGap) / kCols);
@@ -618,12 +585,9 @@ void buildVote(toybox::Screen& screen, const VoteModel& model) {
     const fui::Rect at = fui::makeRect(static_cast<int16_t>(body.x + (i % kCols) * (chip + kChipGap)),
                                        static_cast<int16_t>(gridY + (i / kCols) * (chip + kChipGap)), chip, chip);
     if (i == model.masterSeat) {
-      // The Master cannot be the Insider, so their seat is shown and cannot be
-      // chosen. Dimmed rather than absent: a hole in the grid would read as a
-      // drawing bug, and the label is what says why.
       seat(screen, at, i, SeatLook::Dimmed);
-      screen.target().text(fui::makeRect(at.x, static_cast<int16_t>(at.bottom() - 24), at.width, 20), "MASTER",
-                           styled(toybox::kTileFont, fui::TextAlign::Center));
+      screen.target().text(fui::makeRect(at.x, static_cast<int16_t>(at.bottom() - 24), at.width, 20),
+                           tr(STR_INSIDER_ROLE_MASTER), styled(toybox::kTileFont, fui::TextAlign::Center));
       continue;
     }
     seat(screen, at, i, i == model.chosen ? SeatLook::Filled : SeatLook::Plain);
@@ -639,15 +603,13 @@ void buildReveal(toybox::Screen& screen, const RevealModel& model) {
   const fui::Rect body = screen.body();
 
   const bool hadInsider = model.insiderSeat != kNoInsider;
-  const char* verdict = "TIME UP";
+  const char* verdict = tr(STR_INSIDER_TIME_UP);
   if (model.outcome == Outcome::Won) {
-    verdict = hadInsider ? "CAUGHT" : "NOBODY, AND YOU KNEW IT";
+    verdict = hadInsider ? tr(STR_INSIDER_CAUGHT) : tr(STR_INSIDER_NOBODY_KNEW);
   } else if (model.outcome == Outcome::Lost) {
-    verdict = hadInsider ? "THEY GOT AWAY" : "THERE WAS NOBODY";
+    verdict = hadInsider ? tr(STR_INSIDER_GOT_AWAY) : tr(STR_INSIDER_WAS_NOBODY);
   }
 
-  // Solid, at full width, once, on the frame the activity spends a full refresh
-  // on. This is the payoff and the flash is the punctuation.
   const fui::Rect capsule = fui::makeRect(body.x, body.y, body.width, 84);
   screen.target().fill(capsule, fui::Paint::solid(fui::Color::Black), toybox::kPillRadius);
   const int16_t line = screen.target().lineHeight(toybox::kDisplayFont);
@@ -658,7 +620,7 @@ void buildReveal(toybox::Screen& screen, const RevealModel& model) {
 
   const int16_t seatsY = static_cast<int16_t>(body.y + 130);
   if (hadInsider) {
-    screen.target().text(fui::makeRect(body.x, seatsY, body.width, 24), "THE INSIDER WAS",
+    screen.target().text(fui::makeRect(body.x, seatsY, body.width, 24), tr(STR_INSIDER_THE_INSIDER_WAS),
                          styled(toybox::kTileFont, fui::TextAlign::Center));
     const fui::Rect chip =
         fui::makeRect(static_cast<int16_t>(body.x + (body.width - 96) / 2), static_cast<int16_t>(seatsY + 34), 96, 96);
@@ -667,25 +629,22 @@ void buildReveal(toybox::Screen& screen, const RevealModel& model) {
     fui::TextStyle style = styled(toybox::kUiFont, fui::TextAlign::Center);
     style.maxLines = 2;
     screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(seatsY + 30), body.width, 70),
-                         "THERE WAS NO INSIDER.\nTHE ROLE WAS NEVER DEALT.", style);
+                         tr(STR_INSIDER_NO_INSIDER_MSG), style);
   }
 
-  // What the accusation was, when it was not the answer. Without this the
-  // screen says who it was but never says what the table decided, and the
-  // argument that follows has nothing to point at.
   if (model.outcome == Outcome::Lost) {
-    char said[40];
+    char said[64];
     if (model.accused == kNoInsider) {
-      std::snprintf(said, sizeof(said), "YOU SAID NOBODY");
+      std::snprintf(said, sizeof(said), "%s", tr(STR_INSIDER_YOU_SAID_NOBODY));
     } else {
-      std::snprintf(said, sizeof(said), "YOU ACCUSED PLAYER %d", model.accused + 1);
+      std::snprintf(said, sizeof(said), tr(STR_INSIDER_YOU_ACCUSED_FMT), model.accused + 1);
     }
     screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(seatsY + 150), body.width, 24), said,
                          styled(toybox::kTileFont, fui::TextAlign::Center));
   }
 
   const int16_t wordY = static_cast<int16_t>(body.y + 400);
-  screen.target().text(fui::makeRect(body.x, wordY, body.width, 24), "THE WORD WAS",
+  screen.target().text(fui::makeRect(body.x, wordY, body.width, 24), tr(STR_INSIDER_THE_WORD_WAS),
                        styled(toybox::kTileFont, fui::TextAlign::Center));
   screen.target().text(
       toybox::inkCentred(screen.target(), fui::makeRect(body.x, static_cast<int16_t>(wordY + 30), body.width, 46),
@@ -693,7 +652,7 @@ void buildReveal(toybox::Screen& screen, const RevealModel& model) {
       model.word, styled(toybox::kDisplayFont, fui::TextAlign::Center));
 
   fui::ButtonProps done;
-  done.label = "BACK TO THE MENU";
+  done.label = tr(STR_INSIDER_BACK_MENU);
   done.action = ActionDone;
   done.text = styled(toybox::kUiFont, fui::TextAlign::Center);
   done.styles = toybox::buttonStyles();
@@ -701,7 +660,7 @@ void buildReveal(toybox::Screen& screen, const RevealModel& model) {
   screen.button(done, fui::LayoutAnchor::Bottom);
 
   fui::ButtonProps again;
-  again.label = "DEAL AGAIN";
+  again.label = tr(STR_INSIDER_DEAL_AGAIN);
   again.action = ActionPlayAgain;
   again.text = styled(toybox::kDisplayFont, fui::TextAlign::Center, fui::Color::White);
   again.styles = toybox::buttonStyles();
@@ -820,7 +779,8 @@ void tutorialFooter(toybox::Screen& screen, const fui::Rect& body, const int pag
   screen.target().text(
       toybox::inkCentred(screen.target(), fui::makeRect(body.x, static_cast<int16_t>(y - 34), body.width, 22),
                          styled(toybox::kTileFont, fui::TextAlign::Center)),
-      page + 1 == pages ? "TAP TO FINISH" : "TAP TO CONTINUE", styled(toybox::kTileFont, fui::TextAlign::Center));
+      page + 1 == pages ? tr(STR_INSIDER_TAP_FINISH) : tr(STR_INSIDER_TAP_CONT),
+      styled(toybox::kTileFont, fui::TextAlign::Center));
 }
 
 void caption(toybox::Screen& screen, const fui::Rect& box, const char* text) {
@@ -849,9 +809,9 @@ int tutorialPages() { return 5; }
 
 void buildTutorial(toybox::Screen& screen, const TutorialModel& model) {
   const int pages = tutorialPages();
-  char progress[toybox::kOfCounterChars];
-  std::snprintf(progress, sizeof(progress), "%d OF %d", model.page + 1, pages);
-  chrome(screen, "HOW TO PLAY", progress);
+  char progress[32];
+  std::snprintf(progress, sizeof(progress), tr(STR_XKCD_PAGE_OF_FMT), model.page + 1, pages);
+  chrome(screen, tr(STR_CONN_HOW_TO_PLAY), progress);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   const fui::Rect body = screen.body();
   screen.frame().hit(body, ActionAdvance, 0);
@@ -861,18 +821,15 @@ void buildTutorial(toybox::Screen& screen, const TutorialModel& model) {
 
   switch (model.page) {
     case 0: {
-      // The roles, with their counts. This page exists because the twist at the
-      // end was meaningless without it: "one role is thrown away" is thrown
-      // away from nothing unless you have been told what the set of roles was.
-      pageTitle(screen, body, "THE ROLES");
+      pageTitle(screen, body, tr(STR_INSIDER_TUT_ROLES_TITLE));
       screen.target().text(
           toybox::inkCentred(screen.target(),
                              fui::makeRect(body.x, static_cast<int16_t>(body.y + kTitleBand + 6), body.width, 22),
                              styled(toybox::kTileFont, fui::TextAlign::Center)),
-          "IN A GAME OF FIVE", styled(toybox::kTileFont, fui::TextAlign::Center));
+          tr(STR_INSIDER_TUT_IN_FIVE), styled(toybox::kTileFont, fui::TextAlign::Center));
 
       const freeink::Icon* art[3] = {&icon_roleMaster_96, &icon_roleInsider_96, &icon_roleCitizen_96};
-      const char* name[3] = {"MASTER", "INSIDER", "CITIZEN"};
+      const char* name[3] = {tr(STR_INSIDER_ROLE_MASTER), tr(STR_INSIDER_ROLE_INSIDER), tr(STR_INSIDER_ROLE_CITIZEN)};
       const char* howMany[3] = {"1", "1", "3"};
       constexpr int16_t kW = 138;
       constexpr int16_t kGap = 16;
@@ -895,11 +852,11 @@ void buildTutorial(toybox::Screen& screen, const TutorialModel& model) {
         x = static_cast<int16_t>(x + kW + kGap);
       }
       caption(screen, fui::makeRect(body.x, static_cast<int16_t>(body.y + 300), body.width, 150),
-              "THE MASTER AND THE INSIDER BOTH KNOW A SECRET WORD. THE CITIZENS KNOW NOTHING AT ALL.");
+              tr(STR_INSIDER_TUT_ROLES_CAP));
       break;
     }
     case 1: {
-      pageTitle(screen, body, "THE DEAL");
+      pageTitle(screen, body, tr(STR_INSIDER_TUT_DEAL_TITLE));
       constexpr int16_t kW = 96;
       constexpr int16_t kGap = 44;
       const int16_t total = static_cast<int16_t>(kW * 3 + kGap * 2);
@@ -909,42 +866,34 @@ void buildTutorial(toybox::Screen& screen, const TutorialModel& model) {
         if (i < 2) arrowRight(screen, static_cast<int16_t>(x + kW + 8), static_cast<int16_t>(body.y + 194), 28);
         x = static_cast<int16_t>(x + kW + kGap);
       }
-      caption(screen, capBox, "PASS IT ROUND. EACH OF YOU LOOKS AT YOUR OWN ROLE, THEN HANDS IT ON.");
+      caption(screen, capBox, tr(STR_INSIDER_TUT_DEAL_CAP));
       break;
     }
     case 2:
-      pageTitle(screen, body, "THE QUESTIONS");
+      pageTitle(screen, body, tr(STR_INSIDER_TUT_Q_TITLE));
       screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(body.y + 100), body.width, 60), "? ? ?",
                            styled(toybox::kDisplayFont, fui::TextAlign::Center));
       miniClock(screen, fui::makeRect(body.x, static_cast<int16_t>(body.y + 190), body.width, 60), 6);
-      caption(screen, capBox, "ASK THE MASTER YES-OR-NO QUESTIONS. YOU HAVE FIVE MINUTES TO SAY THE WORD OUT LOUD.");
+      caption(screen, capBox, tr(STR_INSIDER_TUT_Q_CAP));
       break;
     case 3:
-      pageTitle(screen, body, "THE VOTE");
+      pageTitle(screen, body, tr(STR_INSIDER_THE_VOTE));
       seatRow(screen, fui::makeRect(body.x, static_cast<int16_t>(body.y + 150), body.width, 72), kExamplePlayers, 3);
-      caption(screen, capBox, "FOUND IT IN TIME? NOW POINT AT WHOEVER YOU THINK THE INSIDER WAS.");
+      caption(screen, capBox, tr(STR_INSIDER_TUT_VOTE_CAP));
       break;
     case 4:
     default: {
-      // The twist, shown as the thing that physically happens: the five role
-      // cards, then one of them turned face down and put aside before anybody
-      // is dealt anything. Drawing the whole set first is what makes the
-      // removal mean something.
-      pageTitle(screen, body, "THE TWIST");
+      pageTitle(screen, body, tr(STR_INSIDER_TUT_TWIST_TITLE));
       constexpr int16_t kW = 76;
       constexpr int16_t kH = 104;
       constexpr int16_t kGap = 12;
       const int16_t total = static_cast<int16_t>(kW * kExamplePlayers + kGap * (kExamplePlayers - 1));
       int16_t x = static_cast<int16_t>(body.x + (body.width - total) / 2);
-      // Says what the stack is, because page one counts three Citizens and this
-      // draws four. Both are right -- the fourth is the one that goes back --
-      // but without the label a reader who counts sees a contradiction, and
-      // this deck exists to stop exactly that kind of confusion.
       screen.target().text(
           toybox::inkCentred(screen.target(),
                              fui::makeRect(body.x, static_cast<int16_t>(body.y + kTitleBand + 4), body.width, 22),
                              styled(toybox::kTileFont, fui::TextAlign::Center)),
-          "EVERY ROLE BUT THE MASTER", styled(toybox::kTileFont, fui::TextAlign::Center));
+          tr(STR_INSIDER_TUT_EXCEPT_MASTER), styled(toybox::kTileFont, fui::TextAlign::Center));
       for (int i = 0; i < kExamplePlayers; ++i) {
         miniCard(screen, fui::makeRect(x, static_cast<int16_t>(body.y + kTitleBand + 32), kW, kH),
                  i == 1 ? &icon_roleInsider_96 : &icon_roleCitizen_96);
@@ -954,12 +903,11 @@ void buildTutorial(toybox::Screen& screen, const TutorialModel& model) {
       screen.target().text(
           toybox::inkCentred(screen.target(), fui::makeRect(body.x, static_cast<int16_t>(body.y + 236), body.width, 22),
                              styled(toybox::kTileFont, fui::TextAlign::Center)),
-          "ONE GOES BACK, FACE DOWN", styled(toybox::kTileFont, fui::TextAlign::Center));
+          tr(STR_INSIDER_TUT_FACE_DOWN), styled(toybox::kTileFont, fui::TextAlign::Center));
       faceDownCard(screen, fui::makeRect(static_cast<int16_t>(body.x + (body.width - kW) / 2),
                                          static_cast<int16_t>(body.y + 266), kW, kH));
       caption(screen, fui::makeRect(body.x, static_cast<int16_t>(body.y + 394), body.width, 150),
-              "NOBODY SEES WHICH ONE. IF IT WAS THE INSIDER, THERE IS NO INSIDER -- SO NOBODY IS AN ANSWER YOU CAN "
-              "VOTE FOR.");
+              tr(STR_INSIDER_TUT_TWIST_CAP));
       break;
     }
   }

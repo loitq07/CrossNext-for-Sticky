@@ -24,7 +24,9 @@ inline constexpr int HIST_MAX = 300;
 
 class CoinTool : public ToolApp {
  public:
-  const char* title() const override { return _history ? "HISTORY" : "COIN"; }
+  const char* title() const override {
+    return _history ? tr(STR_TB_COIN_HISTORY_TITLE) : tr(STR_TB_COIN_TITLE);
+  }
 
   void enter(ToolsHost& h) override {
     ToolApp::enter(h);
@@ -46,16 +48,16 @@ class CoinTool : public ToolApp {
     if (_n == 0) {
       c.drawCircle(STAGE_CX, STAGE_CY, COIN_R, 6, true);
       c.drawCircle(STAGE_CX, STAGE_CY, COIN_R - 18, 2, true);
-      c.textCentered(STAGE_CX, STAGE_CY - 24, "tap to flip", TS_LARGE, true, true);
+      c.textCentered(STAGE_CX, STAGE_CY - 24, tr(STR_TB_COIN_TAP_FLIP), TS_LARGE, true, true);
     } else if (_n == 1) {
       drawBigCoin(c, STAGE_CX, STAGE_CY, COIN_R, _flips[0]);
-      snprintf(buf, sizeof(buf), "flip %lu", (unsigned long)total);
+      snprintf(buf, sizeof(buf), tr(STR_TB_COIN_FLIP_NUM_FORMAT), (unsigned long)total);
       c.textCentered(STAGE_CX, STAGE_CY + 40, buf, TS_MED, !_flips[0]);
     } else {
       drawCoinGrid(c);
     }
 
-    c.button(FLIP1.x, FLIP1.y, FLIP1.w, FLIP1.h, "Flip", true, TS_LARGE);
+    c.button(FLIP1.x, FLIP1.y, FLIP1.w, FLIP1.h, tr(STR_TB_COIN_FLIP_BTN), true, TS_LARGE);
     c.button(FLIP5.x, FLIP5.y, FLIP5.w, FLIP5.h, "x5", false, TS_LARGE);
     c.button(FLIP10.x, FLIP10.y, FLIP10.w, FLIP10.h, "x10", false, TS_LARGE);
 
@@ -66,7 +68,8 @@ class CoinTool : public ToolApp {
       const size_t L = strlen(last);
       snprintf(last + L, sizeof(last) - L, i ? " %c" : "%c", _last[i] ? 'H' : 'T');
     }
-    struct S { const char* l; char v[12]; } st[3] = {{"HEADS", ""}, {"TAILS", ""}, {"HISTORY >", ""}};
+    struct S { const char* l; char v[12]; } st[3] = {
+        {tr(STR_LOTUS_HEADS), ""}, {tr(STR_LOTUS_TAILS), ""}, {tr(STR_TB_COIN_HIST_LINK), ""}};
     snprintf(st[0].v, sizeof(st[0].v), "%lu", (unsigned long)_heads);
     snprintf(st[1].v, sizeof(st[1].v), "%lu", (unsigned long)_tails);
     snprintf(st[2].v, sizeof(st[2].v), "%s", _lastN ? last : "-");
@@ -80,12 +83,12 @@ class CoinTool : public ToolApp {
       tdraw::progressBar(c, 20, 664, c.width() - 40, 12, (int)((_heads * 1000ULL) / total));
       const int pct10 = (int)(_heads * 1000ULL / total);
       const int off = pct10 > 500 ? pct10 - 500 : 500 - pct10;
-      snprintf(buf, sizeof(buf), "%d.%d%% heads  -  %s", pct10 / 10, pct10 % 10,
-               total < 20 ? "early days" : (off <= 50 ? "fair enough" : "leaning"));
+      snprintf(buf, sizeof(buf), tr(STR_TB_COIN_HEADS_PCT_FORMAT), pct10 / 10, pct10 % 10,
+               total < 20 ? tr(STR_TB_COIN_EARLY) : (off <= 50 ? tr(STR_TB_COIN_FAIR) : tr(STR_TB_COIN_LEANING)));
       c.textCentered(c.width() / 2, 688, buf, TS_MED, true);
     }
-    if (_resetArm) chrome2::armed(c, RESET, "Reset the tally?");
-    else c.button(RESET.x, RESET.y, RESET.w, RESET.h, "Reset the tally", false, TS_MED);
+    if (_resetArm) chrome2::armed(c, RESET, tr(STR_TB_COIN_RESET_ASK));
+    else c.button(RESET.x, RESET.y, RESET.w, RESET.h, tr(STR_TB_COIN_RESET_BTN), false, TS_MED);
   }
 
   void onTap(int x, int y) override {
@@ -190,7 +193,7 @@ class CoinTool : public ToolApp {
       c.fillCircle(cx, cy, r, true);
       c.drawCircle(cx, cy, r - 18, 2, false);
     }
-    c.textCentered(cx, cy - 36, headsUp ? "HEADS" : "TAILS", TS_HUGE, headsUp, true);
+    c.textCentered(cx, cy - 36, headsUp ? tr(STR_LOTUS_HEADS) : tr(STR_LOTUS_TAILS), TS_HUGE, headsUp, true);
   }
 
   void drawCoinGrid(ToolsCanvas& c) {
@@ -292,13 +295,13 @@ class CoinTool : public ToolApp {
 
   void renderHistory(ToolsCanvas& c) {
     using namespace coinui;
-    char buf[64];
+    char buf[80];
     int sh, st;
     streaks(sh, st);
-    snprintf(buf, sizeof(buf), "longest run: %d heads, %d tails", sh, st);
+    snprintf(buf, sizeof(buf), tr(STR_TB_COIN_RUN_FORMAT), sh, st);
     c.text(20, 52, buf, TS_MED, true);
     c.fillRect(20, 90, 440, 1, true);
-    if (_hn == 0) c.textInBox(20, H_ROW0, 440, 200, "no flips yet", TS_LARGE, true);
+    if (_hn == 0) c.textInBox(20, H_ROW0, 440, 200, tr(STR_TB_COIN_NONE), TS_LARGE, true);
     const int t = taps();
     for (int r = 0; r < H_ROWS; r++) {
       const int k = _hPage * H_ROWS + r;
@@ -317,16 +320,16 @@ class CoinTool : public ToolApp {
       c.text(20, y + 8, buf, TS_MED, true);
       c.text(80, y + 8, faces, TS_MED, true, true);
       if (n > 1) {
-        snprintf(buf, sizeof(buf), "%d heads", heads);
+        snprintf(buf, sizeof(buf), tr(STR_TB_COIN_ROW_HEADS_FORMAT), heads);
         c.text(460 - c.textWidth(buf, TS_MED), y + 8, buf, TS_MED, true);
       }
       c.fillRect(20, y + H_ROW_H - 2, 440, 1, true);
     }
-    snprintf(buf, sizeof(buf), "page %d of %d  -  %d flips kept", _hPage + 1, hPages(), _hn);
+    snprintf(buf, sizeof(buf), tr(STR_TB_COIN_PAGE_FORMAT), _hPage + 1, hPages(), _hn);
     c.textCentered(c.width() / 2, 646, buf, TS_MED, true);
     c.button(H_PREV.x, H_PREV.y, H_PREV.w, H_PREV.h, "<", false, TS_LARGE);
-    if (_clearArm) chrome2::armed(c, H_CLEAR, "Clear history?");
-    else c.button(H_CLEAR.x, H_CLEAR.y, H_CLEAR.w, H_CLEAR.h, "Clear history", false, TS_MED);
+    if (_clearArm) chrome2::armed(c, H_CLEAR, tr(STR_TB_COIN_CLR_HIST_ASK));
+    else c.button(H_CLEAR.x, H_CLEAR.y, H_CLEAR.w, H_CLEAR.h, tr(STR_TB_COIN_CLR_HIST_BTN), false, TS_MED);
     c.button(H_NEXT.x, H_NEXT.y, H_NEXT.w, H_NEXT.h, ">", false, TS_LARGE);
   }
 

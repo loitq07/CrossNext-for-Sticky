@@ -61,11 +61,12 @@ void withCommas(char* out, const size_t cap, const uint32_t n) {
 // "2026-05-13" -> "MAY 2026". Caps, because the line is set in Jersey, which
 // has no lowercase voice anywhere else in the fork.
 void snapshotWords(char* out, const size_t cap, const std::string& snapshot) {
-  static const char* const kMonths[] = {"JANUARY", "FEBRUARY", "MARCH",     "APRIL",   "MAY",      "JUNE",
-                                        "JULY",    "AUGUST",   "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"};
+  static constexpr StrId kMonthIds[] = {
+      StrId::STR_WIKI_MON_1, StrId::STR_WIKI_MON_2, StrId::STR_WIKI_MON_3, StrId::STR_WIKI_MON_4,  StrId::STR_WIKI_MON_5,  StrId::STR_WIKI_MON_6,
+      StrId::STR_WIKI_MON_7, StrId::STR_WIKI_MON_8, StrId::STR_WIKI_MON_9, StrId::STR_WIKI_MON_10, StrId::STR_WIKI_MON_11, StrId::STR_WIKI_MON_12};
   int year = 0, month = 0;
   if (sscanf(snapshot.c_str(), "%d-%d", &year, &month) == 2 && month >= 1 && month <= 12) {
-    snprintf(out, cap, "%s %d", kMonths[month - 1], year);
+    snprintf(out, cap, "%s %d", I18N.get(kMonthIds[month - 1]), year);
   } else {
     snprintf(out, cap, "%s", snapshot.c_str());
   }
@@ -130,10 +131,12 @@ void WikipediaActivity::onEnter() {
     withCommas(count, sizeof(count), pack_.manifest().articles);
     char when[32];
     snapshotWords(when, sizeof(when), pack_.manifest().snapshot);
-    footer_ = std::string(count) + " ARTICLES, " + when;
+    char footerBuf[64];
+    snprintf(footerBuf, sizeof(footerBuf), tr(STR_WIKI_FOOTER_FORMAT), count, when);
+    footer_ = footerBuf;
     if (pack_.shardsPresent() < pack_.shardsTotal()) {
       char line[64];
-      snprintf(line, sizeof(line), "%d OF %d PARTS ON THE CARD", pack_.shardsPresent(), pack_.shardsTotal());
+      snprintf(line, sizeof(line), tr(STR_WIKI_PARTS_FORMAT), pack_.shardsPresent(), pack_.shardsTotal());
       partsLine_ = line;
     }
     // A cache laid out from another pack must not answer for this one: the
@@ -217,19 +220,19 @@ void WikipediaActivity::openSearchKeyboard() {
 void WikipediaActivity::noticeAbout(const char* headline, const char* fmt, const std::string& title) {
   char body[200];
   snprintf(body, sizeof(body), fmt, title.c_str());
-  showNotice(headline, body, "BACK", wikiui::ActionBack);
+  showNotice(headline, body, tr(STR_UI_BACK_587EAC), wikiui::ActionBack);
 }
 
 void WikipediaActivity::openTitle(const std::string& title) {
   wikipedia::IndexEntry entry;
   if (!pack_.find(title, entry)) {
     LOG_INF(kTag, "no article called \"%s\"", title.c_str());
-    noticeAbout("NOT FOUND", tr(STR_WIKI_NO_ARTICLE_FMT), title);
+    noticeAbout(tr(STR_WIKI_NOT_FOUND), tr(STR_WIKI_NO_ARTICLE_FMT), title);
     return;
   }
   if (!pack_.onCard(entry.locator)) {
     LOG_INF(kTag, "\"%s\" is not on the card", title.c_str());
-    noticeAbout("NOT YET", tr(STR_WIKI_NOT_ON_CARD_FMT), title);
+    noticeAbout(tr(STR_WIKI_NOT_YET), tr(STR_WIKI_NOT_ON_CARD_FMT), title);
     return;
   }
   openLocator(entry.locator, 0, "", entry.title);
@@ -238,7 +241,7 @@ void WikipediaActivity::openTitle(const std::string& title) {
 void WikipediaActivity::openRandom() {
   wikipedia::IndexEntry entry;
   if (!pack_.random(entry)) {
-    showNotice("NOTHING YET", tr(STR_WIKI_NOT_ON_CARD), "BACK", wikiui::ActionBack);
+    showNotice(tr(STR_WIKI_NOTHING_YET), tr(STR_WIKI_NOT_ON_CARD), tr(STR_UI_BACK_587EAC), wikiui::ActionBack);
     return;
   }
   openLocator(entry.locator, 0, "", entry.title);
@@ -364,7 +367,7 @@ bool WikipediaActivity::openLocator(const uint32_t locator, const int page, cons
       renderer.waitRefreshComplete();
       cuePainted_ = false;
     }
-    showNotice("SORRY", tr(STR_WIKI_OPEN_FAILED), "BACK", wikiui::ActionBack);
+    showNotice(tr(STR_WIKI_SORRY), tr(STR_WIKI_OPEN_FAILED), tr(STR_UI_BACK_587EAC), wikiui::ActionBack);
     return false;
   }
   stageMs_ = millis() - stageStart;
@@ -569,9 +572,9 @@ void WikipediaActivity::renderArticle(toybox::Screen& screen) {
     refreshHeadingPages();
     const int shown = section_->currentPage + 1;
     if (total) {
-      snprintf(left, sizeof(left), "%d of %d", shown, section_->pageCount);
+      snprintf(left, sizeof(left), tr(STR_WIKI_ART_PAGE_TOTAL), shown, section_->pageCount);
     } else {
-      snprintf(left, sizeof(left), "page %d", shown);
+      snprintf(left, sizeof(left), tr(STR_WIKI_ART_PAGE_CUR), shown);
     }
     const int h = headingForPage(section_->currentPage);
     if (h >= 0 && h < static_cast<int>(article_.headings.size())) {
@@ -643,7 +646,7 @@ void WikipediaActivity::routeAction(const int action, const int value) {
         const auto entry = results_[value];
         if (!pack_.onCard(entry.locator)) {
           LOG_INF(kTag, "\"%s\" is not on the card", entry.title.c_str());
-          noticeAbout("NOT YET", tr(STR_WIKI_NOT_ON_CARD_FMT), entry.title);
+          noticeAbout(tr(STR_WIKI_NOT_YET), tr(STR_WIKI_NOT_ON_CARD_FMT), entry.title);
         } else {
           history_.clear();
           openLocator(entry.locator, 0, "", entry.title);
@@ -925,10 +928,10 @@ void WikipediaActivity::loop() {
         wikipedia::IndexEntry entry;
         if (!pack_.find(link->href, entry)) {
           LOG_INF(kTag, "link \"%s\": no such article", link->href);
-          noticeAbout("NOT FOUND", tr(STR_WIKI_NO_ARTICLE_FMT), link->href);
+          noticeAbout(tr(STR_WIKI_NOT_FOUND), tr(STR_WIKI_NO_ARTICLE_FMT), link->href);
         } else if (!pack_.onCard(entry.locator)) {
           LOG_INF(kTag, "link \"%s\": not on the card", link->href);
-          noticeAbout("NOT YET", tr(STR_WIKI_NOT_ON_CARD_FMT), link->href);
+          noticeAbout(tr(STR_WIKI_NOT_YET), tr(STR_WIKI_NOT_ON_CARD_FMT), link->href);
         } else {
           LOG_INF(kTag, "link \"%s\" -> %lu", link->href, static_cast<unsigned long>(entry.locator));
           pushHistory();
@@ -1023,7 +1026,7 @@ void WikipediaActivity::render(RenderLock&&) {
       std::vector<int> pages;
       names.reserve(article_.headings.size() + 1);
       pages.reserve(article_.headings.size() + 1);
-      names.push_back("Top");
+      names.push_back(tr(STR_WIKI_TOP));
       pages.push_back(0);
       for (size_t i = 0; i < article_.headings.size(); ++i) {
         names.push_back(article_.headings[i].c_str());

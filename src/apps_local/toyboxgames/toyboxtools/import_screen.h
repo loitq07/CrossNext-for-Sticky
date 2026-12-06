@@ -30,19 +30,16 @@ inline void wifiPopupBanner(ToolsCanvas& c, const char* title, const char* l1, c
   y += sh + 6;
   c.text(28, y, l2, TS_SMALL, true);
   y += sh + 16;
-  c.button(c.width() / 2 - 80, y, 160, 52, "OK", true, TS_MED);
+  c.button(c.width() / 2 - 80, y, 160, 52, tr(STR_OK_BUTTON), true, TS_MED);
 }
 
 inline void drawWifiPopup(ToolsCanvas& c) {
   if (g_wifiPopup == 1) {
-    wifiPopupBanner(c, "No home Wi-Fi saved", "Using the Sticky's own Wi-Fi.",
-                    "Save yours: Settings > Wi-Fi Networks");
+    wifiPopupBanner(c, tr(STR_TB_WIFI_NONE_TITLE), tr(STR_TB_WIFI_AP_LINE), tr(STR_TB_WIFI_SAVE_HINT));
   } else if (g_wifiPopup == 2) {
-    wifiPopupBanner(c, "Home Wi-Fi didn't connect", "Using the Sticky's own Wi-Fi.",
-                    "Check the router, or try again later.");
+    wifiPopupBanner(c, tr(STR_TB_WIFI_FAIL_TITLE), tr(STR_TB_WIFI_AP_LINE), tr(STR_TB_WIFI_FAIL_HINT));
   } else if (g_wifiPopup == 3) {
-    wifiPopupBanner(c, "Airplane mode is on", "Using the Sticky's own Wi-Fi.",
-                    "Turn it off before trying home Wi-Fi.");
+    wifiPopupBanner(c, tr(STR_TB_WIFI_AIR_TITLE), tr(STR_TB_WIFI_AP_LINE), tr(STR_TB_WIFI_AIR_HINT));
   }
 }
 
@@ -60,9 +57,9 @@ struct Words {
 };
 
 inline void drawJoining(ToolsCanvas& c, const char* wifi) {
-  c.textCentered(c.width() / 2, 300, "Joining", TS_MED, true);
+  c.textCentered(c.width() / 2, 300, tr(STR_TB_JOINING), TS_MED, true);
   c.textCentered(c.width() / 2, 340, wifi, TS_LARGE, true, true);
-  c.textCentered(c.width() / 2, 400, "the home Wi-Fi, up to 15 s", TS_MED, true);
+  c.textCentered(c.width() / 2, 400, tr(STR_TB_JOINING_SUB), TS_MED, true);
 }
 
 inline void drawSteps(ToolsCanvas& c, int y0, const char* const steps[3]) {
@@ -104,29 +101,30 @@ inline void draw(ToolsCanvas& c, Net& net, bool altQr, const Words& w, const cha
     drawQr(c, net.homeUrl());
     c.textCentered(c.width() / 2, QR_Y + QR_SIZE + 26, w.scanHome, TS_MED, true, true);
     drawAddress(c, QR_Y + QR_SIZE + 62, net.homeUrl());
-    char ip[48];
-    snprintf(ip, sizeof(ip), "or %s", strncmp(net.ipUrl(), "http://", 7) == 0 ? net.ipUrl() + 7 : net.ipUrl());
+    char ip[64];
+    snprintf(ip, sizeof(ip), tr(STR_TB_OR_IP_FORMAT),
+             strncmp(net.ipUrl(), "http://", 7) == 0 ? net.ipUrl() + 7 : net.ipUrl());
     c.textCentered(c.width() / 2, QR_Y + QR_SIZE + 108, ip, TS_MED, true);
-    c.button(ALT_BTN.x, ALT_BTN.y, ALT_BTN.w, ALT_BTN.h, "Use the Sticky's own Wi-Fi", false, TS_MED);
+    c.button(ALT_BTN.x, ALT_BTN.y, ALT_BTN.w, ALT_BTN.h, tr(STR_TB_USE_STICKY_WIFI), false, TS_MED);
   } else {
-    char buf[64];
+    char buf[80];
     if (altQr) {
       drawQr(c, net.url());
-      c.textCentered(c.width() / 2, QR_Y + QR_SIZE + 26, "Open this on your phone", TS_MED, true, true);
+      c.textCentered(c.width() / 2, QR_Y + QR_SIZE + 26, tr(STR_TB_OPEN_PHONE), TS_MED, true, true);
       drawAddress(c, QR_Y + QR_SIZE + 62, net.url());
     } else {
       const String wifi = net.wifiPayload();
       drawQr(c, wifi.c_str());
-      c.textCentered(c.width() / 2, QR_Y + QR_SIZE + 26, "Scan to join the Sticky's Wi-Fi", TS_MED, true, true);
-      snprintf(buf, sizeof(buf), "%s   key %s", net.ssid(), net.password());
+      c.textCentered(c.width() / 2, QR_Y + QR_SIZE + 26, tr(STR_TB_SCAN_JOIN_AP), TS_MED, true, true);
+      snprintf(buf, sizeof(buf), tr(STR_TB_KEY_FORMAT), net.ssid(), net.password());
       c.textCentered(c.width() / 2, QR_Y + QR_SIZE + 70, buf, TS_MED, true);
     }
     if (note) c.textCentered(c.width() / 2, QR_Y + QR_SIZE + 108, note, TS_MED, true, true);
     if (altQr) drawSteps(c, QR_Y + QR_SIZE + 150, w.steps);
-    c.button(ALT_BTN.x, ALT_BTN.y, ALT_BTN.w, ALT_BTN.h, altQr ? "Back to the Wi-Fi code" : "Page didn't open?",
-             false, TS_MED);
+    c.button(ALT_BTN.x, ALT_BTN.y, ALT_BTN.w, ALT_BTN.h,
+             altQr ? tr(STR_TB_BACK_WIFI_QR) : tr(STR_TB_PAGE_NO_OPEN), false, TS_MED);
   }
-  c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, "Done", true, TS_LARGE);
+  c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, tr(STR_TB_DONE), true, TS_LARGE);
   drawWifiPopup(c);
 }
 }  // namespace importui

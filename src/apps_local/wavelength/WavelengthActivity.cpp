@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Memory.h>
 #include <esp_random.h>
 
@@ -749,7 +750,7 @@ void WavelengthActivity::render(RenderLock&&) {
   interactionsReady = true;
   toybox::reportOverflow(interactions, "Wavelength", &renderer);
 
-  const auto labels = mappedInput.mapLabels("Back", "", "", "");
+  const auto labels = mappedInput.mapLabels(tr(STR_QUEST_BACK), "", "", "");
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   // An activity publishes its own frame. Without this the screen is drawn into

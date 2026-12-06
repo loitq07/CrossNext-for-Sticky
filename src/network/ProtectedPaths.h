@@ -13,7 +13,7 @@
 namespace protectedpaths {
 
 inline constexpr const char* SENSITIVE_FILES[] = {"/.crosspoint/wifi.json", "/.crosspoint/opds.json",
-                                                  "/.crosspoint/koreader.json"};
+                                                  "/.crosspoint/koreader.json", "/.crosspoint/profiles.json"};
 
 // SdFat also opens a name by its generated 8.3 alias (".crosspoint" is
 // CROSSP~1), which no spelling check can map back to the long name.
@@ -47,8 +47,9 @@ inline bool isSensitivePath(const char* path) {
       const char* last = seg + len;
       while (first < last && *first == ' ') first++;
       while (last > first && (last[-1] == '.' || last[-1] == ' ')) last--;
-      // The stores sit two levels deep; an alias further down cannot reach one.
-      if (depth < 2 && isShortAlias(first, last)) return true;
+      // The stores sit up to four levels deep under /.crosspoint/profiles/<id>/;
+      // an alias further down cannot reach one.
+      if (depth < 4 && isShortAlias(first, last)) return true;
       if (first < last) {
         canon += '/';
         canon.append(first, static_cast<size_t>(last - first));
@@ -60,6 +61,17 @@ inline bool isSensitivePath(const char* path) {
   for (const char* file : SENSITIVE_FILES) {
     // FAT names are case-insensitive.
     if (strncasecmp(canon.c_str(), file, strlen(file)) == 0) return true;
+  }
+  constexpr const char* kProfilesPrefix = "/.crosspoint/profiles/";
+  constexpr size_t kProfilesPrefixLen = 22;
+  if (strncasecmp(canon.c_str(), kProfilesPrefix, kProfilesPrefixLen) == 0) {
+    const char* afterId = strchr(canon.c_str() + kProfilesPrefixLen, '/');
+    if (afterId) {
+      const std::string logical = std::string("/.crosspoint") + afterId;
+      for (const char* file : SENSITIVE_FILES) {
+        if (strncasecmp(logical.c_str(), file, strlen(file)) == 0) return true;
+      }
+    }
   }
   return false;
 }

@@ -2,6 +2,7 @@
 
 #include <ESPmDNS.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 #include <WiFi.h>
@@ -404,15 +405,10 @@ void WallpapersActivity::computeWarning() {
     case wallpapers::Room::Ok:
       break;
     case wallpapers::Room::TooFull:
-      // Short enough to survive the hint strip. The longer form
-      // ("... New wallpapers or books may not save.") did not: it overflowed
-      // the 446px line in the face the strip resolves and was cut mid-phrase.
-      // host-tests/wallcaption measures this string with the rest of them --
-      // found by measuring rather than by looking.
-      warning_ = "Card is low on space. Saves may fail.";
+      warning_ = tr(STR_WP_LOW_SPACE_WARN);
       break;
     case wallpapers::Room::Unknown:
-      warning_ = "Could not check card space.";
+      warning_ = tr(STR_WP_SPACE_UNKNOWN_WARN);
       break;
   }
 }
@@ -707,10 +703,8 @@ void WallpapersActivity::toggleChosen(const int index) {
     // it loses nothing and says so. Refusing on a card whose free-space walk
     // merely failed would make the picker unusable on it.
     if (freeKnown_ && wallpapers::roomFor(true, freeBytes_, wallpapers::kAddFloorBytes) == wallpapers::Room::TooFull) {
-      showNotice("NOT ENOUGH ROOM",
-                 "Your set was not changed. Free some space on the card and try again -- each wallpaper is about "
-                 "48 KB.",
-                 "OK", wallpapersui::ActionDismiss);
+      showNotice(tr(STR_WP_NOT_ENOUGH_ROOM), tr(STR_WP_NOT_ENOUGH_ROOM_BODY), tr(STR_OK_BUTTON),
+                 wallpapersui::ActionDismiss);
       return;
     }
     want.push_back(name);
@@ -718,8 +712,7 @@ void WallpapersActivity::toggleChosen(const int index) {
 
   if (!commitSelection(want)) {
     warningPending_ = true;
-    showNotice("COULD NOT CHANGE THE SET",
-               "Your sleep screen is unchanged. The card may be full, or the file may be damaged.", "OK",
+    showNotice(tr(STR_WP_COULD_NOT_CHANGE_SET), tr(STR_WP_SET_UNCHANGED_BODY), tr(STR_OK_BUTTON),
                wallpapersui::ActionDismiss);
     return;
   }
@@ -1130,7 +1123,7 @@ void WallpapersActivity::drawGetSetTile(const wallpapersui::GridGeom& geom, cons
   // beside a fixed noun says the same thing (the trivia and add-screen
   // precedent). The one-missing case was unreachable until the hold sheet could
   // delete a built-in, and it read "GET THE 1 BUILT-INS".
-  std::snprintf(label, sizeof(label), "GET %d MISSING", builtInsMissing_);
+  std::snprintf(label, sizeof(label), tr(STR_WP_GET_MISSING_FORMAT), builtInsMissing_);
   const fui::Rect box =
       fui::makeRect(th.x + 6, static_cast<int16_t>(th.y + th.height / 2 - 30), static_cast<int16_t>(th.width - 12), 60);
   target.text(box, label, style);
@@ -1140,7 +1133,7 @@ void WallpapersActivity::drawGetSetTile(const wallpapersui::GridGeom& geom, cons
   const fui::Rect cap = wallpapersui::captionRect(geom, slot);
   fui::TextStyle capStyle = style;
   capStyle.maxLines = 1;
-  target.text(cap, "Tap to fetch", capStyle);
+  target.text(cap, tr(STR_WP_TAP_TO_FETCH), capStyle);
 }
 
 void WallpapersActivity::drawMarker(const fui::Rect& th) const {
@@ -1424,8 +1417,8 @@ void WallpapersActivity::renderPreview() {
   if (!drawn) {
     LOG_ERR("WALL", "preview: cannot draw %s", path.c_str());
     wallpapersui::NoticeModel model;
-    model.headline = "CANNOT PREVIEW";
-    model.body = "This file could not be opened as a wallpaper. Tap anywhere to go back.";
+    model.headline = tr(STR_WP_CANNOT_PREVIEW);
+    model.body = tr(STR_WP_CANNOT_PREVIEW_BODY);
     wallpapersui::buildNotice(surface, model);
   }
   interactionsReady_ = false;
@@ -2002,8 +1995,8 @@ void WallpapersActivity::openAdd() {
                          [this](const ActivityResult& result) {
                            addWaitingWifi_ = false;
                            if (result.isCancelled || WiFi.status() != WL_CONNECTED) {
-                             showNotice("NO WIFI", "Adding a wallpaper from your phone needs WiFi. Nothing changed.",
-                                        "BACK", wallpapersui::ActionDismiss);
+                             showNotice(tr(STR_WP_NO_WIFI), tr(STR_WP_NO_WIFI_ADD_BODY),
+                                        tr(STR_UI_BACK_587EAC), wallpapersui::ActionDismiss);
                              return;
                            }
                            startAddServer();
@@ -2027,14 +2020,14 @@ void WallpapersActivity::startAddServer() {
   addServer_ = makeUniqueNoThrow<CrossPointWebServer>(CrossPointWebServer::Surface::WallpapersOnly);
   if (!addServer_) {
     stopAddServer();
-    showNotice("OUT OF MEMORY", "There was not enough memory to start. Nothing changed.", "BACK",
+    showNotice(tr(STR_WP_OUT_OF_MEMORY), tr(STR_WP_OOM_ADD_BODY), tr(STR_UI_BACK_587EAC),
                wallpapersui::ActionDismiss);
     return;
   }
   addServer_->begin();
   if (!addServer_->isRunning()) {
     stopAddServer();
-    showNotice("COULD NOT START", "The reader could not open its web server. Try again in a moment.", "TRY AGAIN",
+    showNotice(tr(STR_WP_COULD_NOT_START), tr(STR_WP_COULD_NOT_START_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
                wallpapersui::ActionRetry);
     return;
   }
@@ -2170,10 +2163,8 @@ void WallpapersActivity::pollAddArrivals() {
       computeWarning();
       cachedPage_ = -1;
       LOG_ERR("WALL", "uploaded wallpaper %s could not be set; card full?", file.c_str());
-      showNotice("IT ARRIVED, BUT",
-                 "Your picture is on the reader and your sleep screen is unchanged. The card may be full. Pick it "
-                 "from the grid to try again.",
-                 "OK", wallpapersui::ActionDismiss);
+      showNotice(tr(STR_WP_IT_ARRIVED_BUT), tr(STR_WP_IT_ARRIVED_BUT_BODY), tr(STR_OK_BUTTON),
+                 wallpapersui::ActionDismiss);
       return;
     }
     // DECODED HERE, on the loop task, at the size the screen will place. A
@@ -2212,7 +2203,7 @@ void WallpapersActivity::startSetDownload() {
 
 void WallpapersActivity::onWifiChosen(const bool connected) {
   if (!connected) {
-    showNotice("NO WIFI", "The wallpapers need WiFi to download. The card is unchanged.", "TRY AGAIN",
+    showNotice(tr(STR_WP_NO_WIFI), tr(STR_WP_NO_WIFI_DL_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
                wallpapersui::ActionRetry);
     return;
   }
@@ -2226,8 +2217,7 @@ void WallpapersActivity::runSetDownload() {
   // and treating that as failure means every attempt after the first reports a
   // full card. Trivia shipped exactly that bug.
   if (!Storage.exists(wallpapers::kLibraryDir) && !Storage.mkdir(wallpapers::kLibraryDir)) {
-    showNotice("NO ROOM", "Could not create the wallpapers folder on the card. Is the card in, and writable?",
-               "TRY AGAIN", wallpapersui::ActionRetry);
+    showNotice(tr(STR_WP_NO_ROOM), tr(STR_WP_NO_DIR_BODY), tr(STR_UI_TRY_AGAIN_B2CA91), wallpapersui::ActionRetry);
     return;
   }
 
@@ -2241,18 +2231,14 @@ void WallpapersActivity::runSetDownload() {
       // NOT the same screen as NO ROOM: freeBytes() returns false for "could not
       // answer", never for "full", and saying the card is full when we do not
       // know that is the conflation the call exists to prevent.
-      showNotice("CAN'T TELL",
-                 "The card did not answer when asked how much room is left, so nothing was written. "
-                 "Trying again usually works.",
-                 "TRY AGAIN", wallpapersui::ActionRetry);
+      showNotice(tr(STR_WP_CANT_TELL), tr(STR_WP_CANT_TELL_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
+                 wallpapersui::ActionRetry);
       return;
     case wallpapers::Room::TooFull: {
-      char body[192];
-      std::snprintf(body, sizeof(body),
-                    "The wallpapers need about %u MB free and the card has %u MB. "
-                    "Delete something from the card, then try again. Nothing was written.",
+      char body[256];
+      std::snprintf(body, sizeof(body), tr(STR_WP_NO_ROOM_MB_FORMAT),
                     static_cast<unsigned>(wallpapers::kPackFloorBytes >> 20), static_cast<unsigned>(freeNow >> 20));
-      showNotice("NO ROOM", body, "TRY AGAIN", wallpapersui::ActionRetry);
+      showNotice(tr(STR_WP_NO_ROOM), body, tr(STR_UI_TRY_AGAIN_B2CA91), wallpapersui::ActionRetry);
       return;
     }
     case wallpapers::Room::Ok:
@@ -2299,22 +2285,16 @@ void WallpapersActivity::runSetDownload() {
     // Every one of these offers TRY AGAIN. A screen that reports a failure and
     // gives nothing to press is a dead end whose only exit is unmarked.
     if (err == HttpDownloader::ABORTED) {
-      showNotice("STOPPED", "Download stopped. Nothing was kept, and the card is unchanged.", "TRY AGAIN",
+      showNotice(tr(STR_WP_STOPPED), tr(STR_WP_STOPPED_DL_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
                  wallpapersui::ActionRetry);
     } else if (err == HttpDownloader::FILE_ERROR) {
-      showNotice("CARD TROUBLE", "The card would not take the file. Nothing was kept.", "TRY AGAIN",
+      showNotice(tr(STR_WP_CARD_TROUBLE), tr(STR_WP_CARD_REFUSED_FILE), tr(STR_UI_TRY_AGAIN_B2CA91),
                  wallpapersui::ActionRetry);
     } else if (HttpDownloader::lastStatus() == 404) {
-      // A 404 is not a network problem, and saying "did not answer" for one
-      // sends people to check their WiFi for a fault that is ours: the asset is
-      // not published. lastStatus() exists precisely because "failed to fetch"
-      // reads the same for a dead server and for a server that answered.
-      showNotice("NOT THERE YET",
-                 "The wallpapers are not on the server yet. That is a problem at our end, not with your "
-                 "WiFi or your card. Nothing was written.",
-                 "TRY AGAIN", wallpapersui::ActionRetry);
+      showNotice(tr(STR_WP_NOT_THERE_YET), tr(STR_WP_NOT_THERE_YET_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
+                 wallpapersui::ActionRetry);
     } else {
-      showNotice("NO ANSWER", "The download did not answer. The card is unchanged.", "TRY AGAIN",
+      showNotice(tr(STR_WP_NO_ANSWER), tr(STR_WP_NO_ANSWER_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
                  wallpapersui::ActionRetry);
     }
     return;
@@ -2343,14 +2323,15 @@ bool WallpapersActivity::unpackSet() {
   fetchDone_ = 0;
   HalFile pack;
   if (!Storage.openFileForRead("WALL", kPackPart, pack)) {
-    showNotice("CARD TROUBLE", "The download arrived but could not be read back.", "TRY AGAIN",
+    showNotice(tr(STR_WP_CARD_TROUBLE), tr(STR_WP_CARD_READ_BACK_FAILED), tr(STR_UI_TRY_AGAIN_B2CA91),
                wallpapersui::ActionRetry);
     return false;
   }
 
   auto buffer = makeUniqueNoThrow<uint8_t[]>(kCopyChunk);
   if (!buffer) {
-    showNotice("OUT OF MEMORY", "Not enough memory to unpack the wallpapers.", "TRY AGAIN", wallpapersui::ActionRetry);
+    showNotice(tr(STR_WP_OUT_OF_MEMORY), tr(STR_WP_OOM_UNPACK_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
+               wallpapersui::ActionRetry);
     return false;
   }
 
@@ -2358,7 +2339,7 @@ bool WallpapersActivity::unpackSet() {
   for (size_t i = 0; i < count; ++i) {
     if (fetchCancel_) {
       pack.close();
-      showNotice("STOPPED", "Stopped. The wallpapers that already arrived are on the card.", "TRY AGAIN",
+      showNotice(tr(STR_WP_STOPPED), tr(STR_WP_STOPPED_UNPACK_BODY), tr(STR_UI_TRY_AGAIN_B2CA91),
                  wallpapersui::ActionRetry);
       return false;
     }
@@ -2396,8 +2377,8 @@ bool WallpapersActivity::unpackSet() {
     if (!ok || left != 0) {
       Storage.remove(part.c_str());
       pack.close();
-      showNotice("CARD TROUBLE", "A wallpaper did not write completely. The ones already written are kept.",
-                 "TRY AGAIN", wallpapersui::ActionRetry);
+      showNotice(tr(STR_WP_CARD_TROUBLE), tr(STR_WP_CARD_WRITE_INCOMPLETE), tr(STR_UI_TRY_AGAIN_B2CA91),
+                 wallpapersui::ActionRetry);
       return false;
     }
 
@@ -2405,8 +2386,8 @@ bool WallpapersActivity::unpackSet() {
     if (!Storage.rename(part.c_str(), target.c_str())) {
       Storage.remove(part.c_str());
       pack.close();
-      showNotice("CARD TROUBLE", "The card refused to name a wallpaper. The ones already written are kept.",
-                 "TRY AGAIN", wallpapersui::ActionRetry);
+      showNotice(tr(STR_WP_CARD_TROUBLE), tr(STR_WP_CARD_RENAME_FAILED), tr(STR_UI_TRY_AGAIN_B2CA91),
+                 wallpapersui::ActionRetry);
       return false;
     }
 
@@ -2743,8 +2724,7 @@ void WallpapersActivity::loop() {
         // failure in this app goes through showNotice, and this is the one the
         // user is watching hardest (a-silent-screen-reads-as-a-crash).
         if (!deleteWallpaper()) {
-          showNotice("NOT DELETED",
-                     "The card would not remove this wallpaper, or it is already gone. It is still here.", "OK",
+          showNotice(tr(STR_WP_NOT_DELETED), tr(STR_WP_NOT_DELETED_BODY), tr(STR_OK_BUTTON),
                      wallpapersui::ActionDismiss);
           return;
         }
@@ -2933,10 +2913,8 @@ void WallpapersActivity::loop() {
   // on a large card and this is the input path (rendering-is-notification-
   // driven). loop() runs it after the notice is on the glass.
   warningPending_ = true;
-  showNotice("COULD NOT SET IT",
-             "The wallpaper was not saved and your sleep screen is unchanged. The card may be full, or the file may be "
-             "damaged.",
-             "OK", wallpapersui::ActionDismiss);
+  showNotice(tr(STR_WP_COULD_NOT_SET_IT), tr(STR_WP_COULD_NOT_SET_IT_BODY), tr(STR_OK_BUTTON),
+             wallpapersui::ActionDismiss);
 }
 
 void WallpapersActivity::render(RenderLock&&) {
@@ -2996,7 +2974,7 @@ void WallpapersActivity::render(RenderLock&&) {
     // word, and a count beside a fixed noun says the same thing.
     if (addArrived_ > 0 && addArrivedName_.empty()) {
       char line[96];
-      std::snprintf(line, sizeof(line), "Added: %d. Send another, or press Back to see them.", addArrived_);
+      std::snprintf(line, sizeof(line), tr(STR_WP_ADDED_COUNT_FORMAT), addArrived_);
       addStatus_ = line;
       model.status = addStatus_.c_str();
     }
@@ -3197,7 +3175,7 @@ void WallpapersActivity::render(RenderLock&&) {
   interactionsReady_ = true;
   toybox::reportOverflow(interactions_, "Wallpapers");
 
-  const auto labels = mappedInput.mapLabels("Back", "", "", "");
+  const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   // The offer screen draws its truchet band live, so the paint cost is worth a
   // number rather than an assumption about a 240MHz part.

@@ -63,6 +63,8 @@
 #include "apps_local/i18n/UiLanguage.h"
 #include "apps_local/power/PowerButtonPolicy.h"
 #include "apps_local/power/PowerMenuActivity.h"
+#include "apps_local/profiles/ProfileManager.h"
+#include "apps_local/profiles/ProfileSelectActivity.h"
 #include "apps_local/ui/ToyboxFonts.h"
 #include "apps_local/powerprobe/PowerProbe.h"
 #include "apps_local/quotes/HighlightSleep.h"
@@ -175,6 +177,7 @@ constexpr uint32_t SILENT_REBOOT_TARGET_JOIN_NETWORK = 3;
 constexpr uint32_t SILENT_REBOOT_TARGET_APP = 4;
 constexpr uint32_t SILENT_REBOOT_TARGET_MAX = SILENT_REBOOT_TARGET_APP;
 constexpr uint32_t SILENT_REBOOT_LIGHT_ON = 1U << 0;
+constexpr uint32_t SILENT_REBOOT_PROFILE_UNLOCKED = 1U << 1;
 
 // How the device is coming back to life, resolved once at boot. Both resume
 // flows suppress the splash and leave the panel holding its pre-boot frame; a
@@ -293,6 +296,22 @@ void restartToAppAfterStorageHandoff() {
   delay(50);
   handoffUsbOtgToSerialJtag();
   ESP.restart();
+}
+
+void restartAfterProfileSwitch() {
+  if (deepSleepInProgress) return;
+  silentRebootTarget = SILENT_REBOOT_TARGET_HOME;
+  silentRebootPayload = (Frontlight.isOn() ? SILENT_REBOOT_LIGHT_ON : 0) | SILENT_REBOOT_PROFILE_UNLOCKED;
+  silentRebootMagic = SILENT_REBOOT_MAGIC;
+  LOG_DBG("MAIN", "Restart after profile switch");
+  GUI.drawLoadingScreen(renderer, tr(STR_LOADING_POPUP));
+  delay(50);
+#ifdef __EMSCRIPTEN__
+  extern void requestBrowserRestart();
+  requestBrowserRestart();
+#else
+  ESP.restart();
+#endif
 }
 
 void toggleFrontlight() {
@@ -783,17 +802,26 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false, bool powe
        (fromTimeout &&
         SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT));
   if (!unattended) {
-    APP_STATE.lastSleepFromReader = powerOff ? false : activityManager.isReaderActivity();
-    // Every sleep mode leaves a complete retained frame on the e-ink panel. Keep
-    // it visible until the first useful reader or home paint replaces it.
-    // Power-off clears sleep-wake state so the next boot shows the boot screen.
-    APP_STATE.showBootScreen = powerOff;
-    APP_STATE.saveToFile();
+    const bool lockedScreen = profiles::isLockScreenActivity(activityManager.currentActivityName());
+    if (!lockedScreen) {
+      APP_STATE.lastSleepFromReader = powerOff ? false : activityManager.isReaderActivity();
+      // Every sleep mode leaves a complete retained frame on the e-ink panel. Keep
+      // it visible until the first useful reader or home paint replaces it.
+      // Power-off clears sleep-wake state so the next boot shows the boot screen.
+      APP_STATE.showBootScreen = powerOff;
+      APP_STATE.saveToFile();
 
-    // Before goToSleep() replaces the activity: after it, the thing on screen is
-    // the sleep screen and the shelf can no longer tell what the user was doing.
-    if (!powerOff) {
-      shelf::rememberForWake(activityManager.currentActivityName());
+      // Before goToSleep() replaces the activity: after it, the thing on screen is
+      // the sleep screen and the shelf can no longer tell what the user was doing.
+      if (!powerOff) {
+        shelf::rememberForWake(activityManager.currentActivityName());
+      }
+    } else {
+      if (powerOff) {
+        APP_STATE.lastSleepFromReader = false;
+      }
+      APP_STATE.showBootScreen = powerOff;
+      APP_STATE.saveToFile();
     }
   }
 
@@ -982,6 +1010,10 @@ void setup() {
   // mount, idempotently, so no writer depends on which save ran first.
   Storage.mkdir("/.crosspoint");
   if (!Storage.ensureDirectoryExists("/FLASHCARDS")) LOG_ERR("MAIN", "Cannot create /FLASHCARDS");
+
+  // Load multi-profile registry and activate the current profile's path namespace
+  // before any per-profile store (APP_STATE, SETTINGS, etc.) reads from SD.
+  profiles::Manager::getInstance().begin();
 
   // Prices the sleep we just came out of, if there was one. Reads the gauge,
   // appends a line, clears the mark; silent when there is nothing to price.
@@ -1204,6 +1236,39 @@ void setup() {
   // Output polarity is resolved per render by ActivityManager (night mode
   // inverts only the reading surfaces), so nothing to restore here.
 
+  const bool backHeldAtBoot = mappedInputManager.isPressed(MappedInputManager::Button::Back);
+  auto routeUnlockedUserSession = [resume, allowFastInitialReaderRefresh, needsWakeRefresh, backHeldAtBoot]() {
+    if (resume == BootResume::SplashlessWake && !backHeldAtBoot &&
+        shelf::resumeFromWake(renderer, mappedInputManager)) {
+      // Woke from a sleep taken inside a game or app: back into it. Only on a
+      // verified sleep wake, so a cold boot cannot resume off a stale card; and
+      // not while Back is held, which is the same escape hatch the reader has for
+      // an activity that will not load. Sleeping in a game is the common way to
+      // put this device down, and Home is not where the user left off.
+    } else if (APP_STATE.openEpubPath.empty() || !APP_STATE.lastSleepFromReader || backHeldAtBoot ||
+               APP_STATE.readerActivityLoadCount > 0) {
+      // Boot to home screen if no book is open, last sleep was not from reader, back button is held, or reader
+      // activity crashed (indicated by readerActivityLoadCount > 0)
+      activityManager.goHome(HomeMenuItem::NONE, needsWakeRefresh);
+      // Not pushed here: see WhatsNewActivity::armForBoot.
+      if (resume == BootResume::Splash && APP_STATE.lastSeenVersion != CROSSPOINT_VERSION) {
+        WhatsNewActivity::armForBoot();
+      }
+    } else {
+      // Clear app state to avoid getting into a boot loop if the epub doesn't load
+      const auto path = APP_STATE.openEpubPath;
+      APP_STATE.openEpubPath = "";
+      APP_STATE.readerActivityLoadCount++;
+      APP_STATE.saveToFile();
+      bool bookOrbitWakeSync = false;
+      if (resume == BootResume::SplashlessWake && FsHelpers::hasEpubExtension(std::string_view{path})) {
+        const auto& account = bookorbit::Store::get();
+        bookOrbitWakeSync = account.syncOnWake && account.configured() && powerManager.getBatteryPercentage() >= 10;
+      }
+      activityManager.goToReader(path, allowFastInitialReaderRefresh, bookOrbitWakeSync);
+    }
+  };
+
   if (recoveryFirmwareMode) {
     // Skip normal home/reader routing: jump straight into the SD firmware picker.
     activityManager.replaceActivity(
@@ -1230,34 +1295,13 @@ void setup() {
     // through to the sleep-wake "resume reader" logic, which fires on stale
     // openEpubPath + lastSleepFromReader from a prior session.
     activityManager.goHome();
-  } else if (resume == BootResume::SplashlessWake && !mappedInputManager.isPressed(MappedInputManager::Button::Back) &&
-             shelf::resumeFromWake(renderer, mappedInputManager)) {
-    // Woke from a sleep taken inside a game or app: back into it. Only on a
-    // verified sleep wake, so a cold boot cannot resume off a stale card; and
-    // not while Back is held, which is the same escape hatch the reader has for
-    // an activity that will not load. Sleeping in a game is the common way to
-    // put this device down, and Home is not where the user left off.
-  } else if (APP_STATE.openEpubPath.empty() || !APP_STATE.lastSleepFromReader ||
-             mappedInputManager.isPressed(MappedInputManager::Button::Back) || APP_STATE.readerActivityLoadCount > 0) {
-    // Boot to home screen if no book is open, last sleep was not from reader, back button is held, or reader activity
-    // crashed (indicated by readerActivityLoadCount > 0)
-    activityManager.goHome(HomeMenuItem::NONE, needsWakeRefresh);
-    // Not pushed here: see WhatsNewActivity::armForBoot.
-    if (resume == BootResume::Splash && APP_STATE.lastSeenVersion != CROSSPOINT_VERSION) {
-      WhatsNewActivity::armForBoot();
-    }
+  } else if (profiles::Manager::getInstance().needsBootGate(resume == BootResume::SplashlessWake)) {
+    const auto gateMode = resume == BootResume::SplashlessWake ? ProfileSelectActivity::Mode::WakeGate
+                                                               : ProfileSelectActivity::Mode::BootGate;
+    activityManager.replaceActivity(
+        std::make_unique<ProfileSelectActivity>(renderer, mappedInputManager, gateMode, routeUnlockedUserSession));
   } else {
-    // Clear app state to avoid getting into a boot loop if the epub doesn't load
-    const auto path = APP_STATE.openEpubPath;
-    APP_STATE.openEpubPath = "";
-    APP_STATE.readerActivityLoadCount++;
-    APP_STATE.saveToFile();
-    bool bookOrbitWakeSync = false;
-    if (resume == BootResume::SplashlessWake && FsHelpers::hasEpubExtension(std::string_view{path})) {
-      const auto& account = bookorbit::Store::get();
-      bookOrbitWakeSync = account.syncOnWake && account.configured() && powerManager.getBatteryPercentage() >= 10;
-    }
-    activityManager.goToReader(path, allowFastInitialReaderRefresh, bookOrbitWakeSync);
+    routeUnlockedUserSession();
   }
 
   if (resume == BootResume::Silent) {
@@ -1530,7 +1574,12 @@ void loop() {
   if (BoardConfig::hasTouch()) {
     const auto powerAction = powermenu::take();
     if (powerAction != powermenu::Action::None) {
-      if (powerAction == powermenu::Action::Restart) {
+      if (powerAction == powermenu::Action::SwitchProfile) {
+        if (auto switcher = makeUniqueNoThrow<ProfileSelectActivity>(renderer, mappedInputManager,
+                                                                    ProfileSelectActivity::Mode::Switch)) {
+          activityManager.pushActivity(std::move(switcher));
+        }
+      } else if (powerAction == powermenu::Action::Restart) {
         saveEdgeLight(true);
         activityManager.prepareForSleep();
         trustedtime::note();

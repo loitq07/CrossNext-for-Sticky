@@ -131,15 +131,15 @@ class SeaSaltActivity final : public linkplay::LinkActivity {
 
   // What the last opponent turn did, narrated as it happened. Solo only: the
   // brain runs on this device, so the narration needs no wire format.
-  char report[96] = "";
+  char report[160] = "";
 
   // Where the chrome left the card grid on the last paint, per view that has
   // one. The tap router hit-tests against exactly what was drawn.
   Rect gridSlot{};
 
-  char hint[120] = "";
-  char primaryLabel[32] = "";
+  char hint[192] = "";
+  char primaryLabel[48] = "";
   bool primaryEnabled = false;
-  char continueDetail[32] = "";
-  mutable char headline[40] = "";
+  char continueDetail[48] = "";
+  mutable char headline[64] = "";
 };

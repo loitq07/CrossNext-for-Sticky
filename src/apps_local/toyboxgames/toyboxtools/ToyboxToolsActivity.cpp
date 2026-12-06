@@ -16,7 +16,7 @@ namespace {
 class ToyboxHubTool : public ToolApp {
  public:
   const char* title() const override {
-    return active_ ? active_->title() : "TOYBOX TOOLS";
+    return active_ ? active_->title() : tr(STR_TB_TOOLS_TITLE);
   }
 
   void enter(ToolsHost& h) override {
@@ -30,12 +30,12 @@ class ToyboxHubTool : public ToolApp {
       active_->render(c);
       return;
     }
-    host().topBar("TOYBOX TOOLS", false);
-    const char* titles[3] = {"Coin Flip", "Decision Picker", "Kitchen Recipes"};
+    host().topBar(tr(STR_TB_TOOLS_TITLE), false);
+    const char* titles[3] = {tr(STR_TB_TOOL_COIN), tr(STR_TB_TOOL_PICKER), tr(STR_TB_TOOL_RECIPE)};
     const char* subs[3] = {
-        "Flip 1, 5 or 10 coins with persistent stats",
-        "Weighted wheel & multi-list random picker",
-        "SD /recipes/*.json schema.org step reader",
+        tr(STR_TB_TOOL_COIN_SUB),
+        tr(STR_TB_TOOL_PICKER_SUB),
+        tr(STR_TB_TOOL_RECIPE_SUB),
     };
     for (int i = 0; i < 3; ++i) {
       const int y = 84 + i * 116;
@@ -44,7 +44,7 @@ class ToyboxHubTool : public ToolApp {
       c.text(card.x + 18, card.y + 18, titles[i], TS_LARGE, true, sel_ == i);
       c.textClipped(card.x + 18, card.y + 62, card.w - 36, subs[i], TS_SMALL, true);
     }
-    c.textCentered(c.width() / 2, c.height() - 44, "From z4b333/sticky-toybox (MIT)", TS_SMALL, true);
+    c.textCentered(c.width() / 2, c.height() - 44, tr(STR_TB_TOOLS_CREDIT), TS_SMALL, true);
   }
 
   void onTap(int x, int y) override {

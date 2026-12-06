@@ -9,6 +9,7 @@
 // show again" would be a door that locks behind you, and nobody would dare
 // press it.
 #pragma once
+#include <I18n.h>
 #include <string.h>
 #include "../chrome.h"
 #include "decor.h"
@@ -55,13 +56,62 @@ inline void suppress(Preferences& p, const char* game) {
 // flashcards card explains a tool, and "HOW TO PLAY" over a study screen reads
 // like a mistake. The caller's bar carries the app's name; the heading sits
 // under it, bold, at the left (kit "SysHelp").
+inline const char* helpLine(const Text& t, int i) {
+  const char* src = t.lines[i];
+  if (!src || !src[0]) return src;
+  static constexpr StrId kBjIds[] = {StrId::STR_TB_HLP_BJ_1, StrId::STR_TB_HLP_BJ_2, StrId::STR_TB_HLP_BJ_3, StrId::STR_TB_HLP_BJ_4,
+                                     StrId::STR_TB_HLP_BJ_5, StrId::STR_TB_HLP_BJ_6, StrId::STR_TB_HLP_BJ_7, StrId::STR_TB_HLP_BJ_8,
+                                     StrId::STR_TB_HLP_BJ_9, StrId::STR_TB_HLP_BJ_10};
+  static constexpr StrId kHlIds[] = {StrId::STR_TB_HLP_HL_1, StrId::STR_TB_HLP_HL_2, StrId::STR_TB_HLP_HL_3,
+                                     StrId::STR_TB_HLP_HL_4, StrId::STR_TB_HLP_HL_5, StrId::STR_TB_HLP_HL_6,
+                                     StrId::STR_TB_HLP_HL_7, StrId::STR_TB_HLP_HL_8, StrId::STR_TB_HLP_HL_9};
+  static constexpr StrId kCdIds[] = {StrId::STR_TB_HLP_CD_1, StrId::STR_TB_HLP_CD_2, StrId::STR_TB_HLP_CD_3,
+                                     StrId::STR_TB_HLP_CD_4, StrId::STR_TB_HLP_CD_5, StrId::STR_TB_HLP_CD_6,
+                                     StrId::STR_TB_HLP_CD_7, StrId::STR_TB_HLP_CD_8, StrId::STR_TB_HLP_CD_9};
+  static constexpr StrId kHnIds[] = {StrId::STR_TB_HLP_HN_1, StrId::STR_TB_HLP_HN_2, StrId::STR_TB_HLP_HN_3, StrId::STR_TB_HLP_HN_4,
+                                     StrId::STR_TB_HLP_HN_5, StrId::STR_TB_HLP_HN_6, StrId::STR_TB_HLP_HN_7};
+  static constexpr StrId kMmIds[] = {StrId::STR_TB_HLP_MM_1, StrId::STR_TB_HLP_MM_2, StrId::STR_TB_HLP_MM_3, StrId::STR_TB_HLP_MM_4,
+                                     StrId::STR_TB_HLP_MM_5, StrId::STR_TB_HLP_MM_6, StrId::STR_TB_HLP_MM_7};
+  static constexpr StrId kRcIds[] = {StrId::STR_TB_HLP_RC_1, StrId::STR_TB_HLP_RC_2, StrId::STR_TB_HLP_RC_3, StrId::STR_TB_HLP_RC_4,
+                                     StrId::STR_TB_HLP_RC_5, StrId::STR_TB_HLP_RC_6, StrId::STR_TB_HLP_RC_7, StrId::STR_TB_HLP_RC_8};
+  const StrId* table = nullptr;
+  int count = 0;
+  if (!t.game && t.icon == 15) {
+    table = kBjIds;
+    count = sizeof(kBjIds) / sizeof(kBjIds[0]);
+  } else if (!t.game && t.icon == 16) {
+    table = kHlIds;
+    count = sizeof(kHlIds) / sizeof(kHlIds[0]);
+  } else if (!t.game && t.icon == 17) {
+    table = kCdIds;
+    count = sizeof(kCdIds) / sizeof(kCdIds[0]);
+  } else if (!t.game && t.icon == 18) {
+    table = kHnIds;
+    count = sizeof(kHnIds) / sizeof(kHnIds[0]);
+  } else if (!t.game && t.icon == 19) {
+    table = kMmIds;
+    count = sizeof(kMmIds) / sizeof(kMmIds[0]);
+  } else if (!t.game && t.icon == 11) {
+    table = kRcIds;
+    count = sizeof(kRcIds) / sizeof(kRcIds[0]);
+  }
+  if (table) {
+    int nonEmptyIdx = 0;
+    for (int k = 0; k < i; ++k) {
+      if (t.lines[k] && t.lines[k][0]) ++nonEmptyIdx;
+    }
+    if (nonEmptyIdx < count) return I18N.get(table[nonEmptyIdx]);
+  }
+  return src;
+}
+
 inline void footer(ToolsCanvas& c, const TRect& ok, const TRect& sw, const char* label,
-                   const char* way_back, bool light = false, bool vi = false) {
+                   const char* way_back, bool light = false, bool = false) {
   const int W = c.width();
   const int sy = sw.y + (sw.h - 34) / 2;
   const int sx = sw.x + sw.w - 20 - 68;
   const int room = sx - 12 - (sw.x + 20);
-  c.textClipped(sw.x + 20, sw.y + 12, room, vi ? "Không hiện lại lần sau" : "Don't show this again", TS_MED, true);
+  c.textClipped(sw.x + 20, sw.y + 12, room, tr(STR_TB_DONT_SHOW), TS_MED, true);
   char back[64];
   snprintf(back, sizeof(back), "%s", way_back);
   if (c.textWidth(back, TS_SMALL) > room) {
@@ -81,29 +131,37 @@ inline void footer(ToolsCanvas& c, const TRect& ok, const TRect& sw, const char*
     c.fillRect(sw.x + 20, sw.y + sw.h - 1, (sw.w < W ? sw.w : W) - 40, 1, true);
   c.cdsButton(ok.x, ok.y, ok.w, ok.h, label, true, light, TS_LARGE);
 }
-inline const char* okLabel(const char* heading, bool vi = false) {
-  if (strcmp(heading, "HOW TO PLAY") == 0) return vi ? "Chơi" : "Play";
-  return vi ? "Đã hiểu" : "Got it";
+inline const char* okLabel(const char* heading, bool = false) {
+  if (strcmp(heading, "HOW TO PLAY") == 0) return tr(STR_TB_BTN_PLAY);
+  return tr(STR_TB_BTN_GOT_IT);
+}
+
+inline void formatHeading(const char* heading, char* out, size_t n) {
+  if (strcmp(heading, "HOW TO PLAY") == 0) {
+    snprintf(out, n, "%s", tr(STR_TB_HEAD_PLAY));
+    return;
+  }
+  if (strcmp(heading, "HOW TO USE") == 0) {
+    snprintf(out, n, "%s", tr(STR_TB_HEAD_USE));
+    return;
+  }
+  if (strcmp(heading, "RECIPES") == 0) {
+    snprintf(out, n, "%s", tr(STR_TB_RCP_TITLE));
+    return;
+  }
+  snprintf(out, n, "%s", heading);
 }
 
 inline void render(ToolsCanvas& c, const Text& t, const char* heading = "HOW TO PLAY",
-                   const char* way_back = "the ? above brings this back", int headerH = TOPBAR_H,
+                   const char* way_back = nullptr, int headerH = TOPBAR_H,
                    bool light = false, bool vi = false) {
+  if (!way_back) way_back = tr(STR_TB_WAY_BACK_Q);
   if (g_card != &t) {
     g_never = false;
     g_card = &t;
   }
   char head[48];
-  if (vi && strcmp(heading, "HOW TO PLAY") == 0) {
-    snprintf(head, sizeof(head), "Cách chơi");
-  } else if (vi && strcmp(heading, "HOW TO USE") == 0) {
-    snprintf(head, sizeof(head), "Cách dùng");
-  } else {
-    size_t n = 0;
-    for (const char* p = heading; *p && n < sizeof(head) - 1; p++, n++)
-      head[n] = (n == 0 || *p < 'A' || *p > 'Z') ? *p : (char)(*p + 32);
-    head[n] = 0;
-  }
+  formatHeading(heading, head, sizeof(head));
   const int TOP = headerH + 16;
   constexpr int ICON = 76;
   c.text(20, TOP, head, TS_LARGE, true, true);
@@ -125,9 +183,10 @@ inline void render(ToolsCanvas& c, const Text& t, const char* heading = "HOW TO 
   }
   TSize ts = TS_LARGE;
   for (int i = 0; i < lines; i++)
-    if (c.textWidth(t.lines[i], TS_LARGE) > c.width() - 40) ts = TS_MED;
+    if (c.textWidth(helpLine(t, i), TS_LARGE) > c.width() - 40) ts = TS_MED;
   for (int i = 0; i < lines; i++) {
-    if (t.lines[i][0]) c.text(20, y, t.lines[i], ts, true);
+    const char* ln = helpLine(t, i);
+    if (ln[0]) c.text(20, y, ln, ts, true);
     y += LINE;
   }
   footer(c, OK_BTN, NEVER_BTN, okLabel(heading, vi), way_back, light, vi);
@@ -158,16 +217,7 @@ inline void renderWide(ToolsCanvas& c, const Text& t, const char* heading, const
     g_card = &t;
   }
   char head[48];
-  if (vi && strcmp(heading, "HOW TO PLAY") == 0) {
-    snprintf(head, sizeof(head), "Cách chơi");
-  } else if (vi && strcmp(heading, "HOW TO USE") == 0) {
-    snprintf(head, sizeof(head), "Cách dùng");
-  } else {
-    size_t n = 0;
-    for (const char* p = heading; *p && n < sizeof(head) - 1; p++, n++)
-      head[n] = (n == 0 || *p < 'A' || *p > 'Z') ? *p : (char)(*p + 32);
-    head[n] = 0;
-  }
+  formatHeading(heading, head, sizeof(head));
   const int TOP = headerH + 12;
   constexpr int ICON = 120;
   c.text(20, TOP, head, TS_LARGE, true, true);
@@ -188,7 +238,8 @@ inline void renderWide(ToolsCanvas& c, const Text& t, const char* heading, const
       ticons::draw(c, t.icon, 30 + ICON / 2, iy, ICON);
   }
   for (int i = 0; i < lines; i++) {
-    if (t.lines[i][0]) c.text(t.icon >= 0 ? 190 : 20, y, t.lines[i], ts, true);
+    const char* ln = helpLine(t, i);
+    if (ln[0]) c.text(t.icon >= 0 ? 190 : 20, y, ln, ts, true);
     y += LINE;
   }
   footer(c, OK_WIDE, NEVER_WIDE, okLabel(heading, vi), way_back, light, vi);

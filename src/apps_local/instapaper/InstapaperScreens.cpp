@@ -1,6 +1,7 @@
 #include "InstapaperScreens.h"
 
 #include <FreeInkUIIcon.h>
+#include <I18n.h>
 
 #include <cstdio>
 #include <string>
@@ -135,11 +136,11 @@ void buildQueue(toybox::Screen& screen, const QueueModel& model) {
     // and whatever is drawn, the box holds it.
     const fui::TextStyle& buttonLabel = screen.theme().bodyText;
     const int16_t undoRoom = static_cast<int16_t>((barWidth - toybox::kGutter) / 2);
-    const char* undoLabel = "PUT BACK";
+    const char* undoLabel = tr(STR_INSTA_PUT_BACK);
     int16_t undoWidth = static_cast<int16_t>(
         screen.target().measureText(buttonLabel.font, undoLabel, buttonLabel).width + toybox::kMargin * 2);
     if (undoWidth > undoRoom) {
-      undoLabel = "BACK";
+      undoLabel = tr(STR_UI_BACK_587EAC);
       undoWidth = static_cast<int16_t>(screen.target().measureText(buttonLabel.font, undoLabel, buttonLabel).width +
                                        toybox::kMargin * 2);
     }
@@ -151,14 +152,14 @@ void buildQueue(toybox::Screen& screen, const QueueModel& model) {
     screen.button(undo, fui::makeRect(toybox::kMargin, footerY, undoWidth, kFooterHeight));
 
     fui::ButtonProps sync;
-    sync.label = "SYNC";
+    sync.label = tr(STR_INSTA_SYNC);
     sync.action = ActionSync;
     sync.styles = toybox::buttonStyles(chrome::lightHeader);
     screen.button(sync, fui::makeRect(static_cast<int16_t>(toybox::kMargin + undoWidth + toybox::kGutter), footerY,
                                       static_cast<int16_t>(barWidth - undoWidth - toybox::kGutter), kFooterHeight));
   } else {
     fui::ButtonProps sync;
-    sync.label = "SYNC";
+    sync.label = tr(STR_INSTA_SYNC);
     sync.action = ActionSync;
     sync.styles = toybox::buttonStyles(chrome::lightHeader);
     screen.button(sync, fui::makeRect(toybox::kMargin, footerY, barWidth, kFooterHeight));
@@ -188,11 +189,11 @@ void buildQueue(toybox::Screen& screen, const QueueModel& model) {
     const int16_t headlineH = screen.target().lineHeight(toybox::kDisplayFont);
     const int16_t bodyH = screen.target().lineHeight(toybox::kUiFont);
     const int16_t top = static_cast<int16_t>(kBodyTop + toybox::kMargin * 2);
-    screen.target().text(fui::makeRect(toybox::kMargin, top, width, headlineH), "NOTHING TO READ",
+    screen.target().text(fui::makeRect(toybox::kMargin, top, width, headlineH), tr(STR_HN_NOTHING_TO_READ),
                          plain(toybox::kDisplayFont, fui::TextAlign::Center));
     screen.target().text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(top + headlineH + toybox::kGutter), width,
                                        static_cast<int16_t>(bodyH * 2)),
-                         "Save something to Instapaper, then sync.",
+                         tr(STR_INSTA_EMPTY_SUB),
                          plain(toybox::kUiFont, fui::TextAlign::Center, fui::Color::DarkGray, 2));
     return;
   }
@@ -280,8 +281,9 @@ uint32_t buildReader(toybox::Screen& screen, const ReaderModel& model, ReaderBod
   // fraction would not.
   const int16_t arrowFloor = static_cast<int16_t>(fui::ButtonProps{}.minTouchSize);
   const int16_t archiveCap = static_cast<int16_t>(usable - moat - toybox::kGutter - 2 * arrowFloor);
+  const char* archiveLabel = tr(STR_INSTA_ARCHIVE);
   const int16_t archiveWanted = static_cast<int16_t>(
-      screen.target().measureText(buttonLabel.font, "ARCHIVE", buttonLabel).width + toybox::kMargin * 2);
+      screen.target().measureText(buttonLabel.font, archiveLabel, buttonLabel).width + toybox::kMargin * 2);
   const int16_t archiveWidth = archiveWanted > archiveCap ? archiveCap : archiveWanted;
   const int16_t arrow = static_cast<int16_t>((usable - archiveWidth - moat - toybox::kGutter) / 2);
 
@@ -300,7 +302,7 @@ uint32_t buildReader(toybox::Screen& screen, const ReaderModel& model, ReaderBod
 
   const int16_t left = toybox::kMargin;
   const fui::StyleSet quiet = toybox::buttonStyles(chrome::lightHeader);
-  footerButton("ARCHIVE", ActionArchive, left, archiveWidth, true, &quiet);
+  footerButton(archiveLabel, ActionArchive, left, archiveWidth, true, &quiet);
   const int16_t prevX = static_cast<int16_t>(left + archiveWidth + moat);
   footerButton("<", ActionPagePrev, prevX, arrow, model.canPagePrev, &quiet);
   footerButton(">", ActionPageNext, static_cast<int16_t>(prevX + arrow + toybox::kGutter), arrow, model.canPageNext, &quiet);
@@ -401,17 +403,18 @@ void buildDisconnectConfirm(toybox::Screen& screen, const DisconnectModel& model
   // reaches. This is the whole safety of the wipe.
   const int16_t keepY = static_cast<int16_t>(device.height - toybox::kMargin - toybox::kPillHeight);
   fui::ButtonProps keep;
-  keep.label = "KEEP IT";
+  keep.label = tr(STR_INSTA_KEEP_IT);
   keep.action = ActionDisconnectCancel;
   keep.styles = toybox::buttonStyles(chrome::lightHeader);
   screen.button(keep, fui::makeRect(toybox::kMargin, keepY, width, toybox::kPillHeight));
 
   const int16_t disconnectY = static_cast<int16_t>(keepY - toybox::kPillHeight - toybox::kGutter * 3);
   const fui::TextStyle& buttonLabel = screen.theme().bodyText;
+  const char* disconnectLabel = tr(STR_INSTA_DISCONNECT);
   const int16_t disconnectWidth = static_cast<int16_t>(
-      screen.target().measureText(buttonLabel.font, "DISCONNECT", buttonLabel).width + toybox::kMargin * 4);
+      screen.target().measureText(buttonLabel.font, disconnectLabel, buttonLabel).width + toybox::kMargin * 4);
   fui::ButtonProps disconnect;
-  disconnect.label = "DISCONNECT";
+  disconnect.label = disconnectLabel;
   disconnect.action = ActionDisconnect;
   disconnect.styles = toybox::buttonStyles(chrome::lightHeader);
   screen.button(disconnect, fui::makeRect(static_cast<int16_t>(toybox::kMargin + (width - disconnectWidth) / 2),
@@ -425,22 +428,15 @@ void buildDisconnectConfirm(toybox::Screen& screen, const DisconnectModel& model
   headline.align = fui::TextAlign::Left;
   headline.maxLines = 1;
   const int16_t headlineHeight = screen.target().lineHeight(headline.font);
-  screen.target().text(fui::makeRect(toybox::kMargin, y, width, headlineHeight), "DISCONNECT?", headline);
+  screen.target().text(fui::makeRect(toybox::kMargin, y, width, headlineHeight), tr(STR_INSTA_DISCONNECT_Q), headline);
   y = static_cast<int16_t>(y + headlineHeight + toybox::kGutter);
 
   screen.target().fill(fui::makeRect(toybox::kMargin, y, width, toybox::kRule), fui::Paint::solid(fui::Color::Black));
   y = static_cast<int16_t>(y + toybox::kRule + toybox::kGutter * 2);
 
-  // Whose list this is, on its own line. An Instapaper username is an email --
-  // one unbreakable token -- so it is bounded by fitLines (which cuts mid-token
-  // and can, because the reading cut carries an ellipsis) rather than dropped
-  // into the wrapped sentence below where an over-long one would run past the
-  // edge and, at these cuts, simply vanish. Omitted entirely on a reader paired
-  // before the username was persisted; the sentence still says plainly what
-  // happens.
   if (model.account != nullptr && model.account[0] != '\0') {
     const int16_t captionHeight = screen.target().lineHeight(toybox::kTileFont);
-    screen.target().text(fui::makeRect(toybox::kMargin, y, width, captionHeight), "SIGNED IN AS",
+    screen.target().text(fui::makeRect(toybox::kMargin, y, width, captionHeight), tr(STR_INSTA_SIGNED_IN_AS),
                          plain(toybox::kTileFont, fui::TextAlign::Left, fui::Color::DarkGray));
     y = static_cast<int16_t>(y + captionHeight + toybox::kGutter);
 
@@ -453,21 +449,13 @@ void buildDisconnectConfirm(toybox::Screen& screen, const DisconnectModel& model
     y = static_cast<int16_t>(y + whoHeight + toybox::kGutter * 2);
   }
 
-  // The sentence that has to be true before the tap: how many articles are
-  // erased, and that the sign-out is reversible by pairing again. Built here so
-  // the count and its noun agree ("1 article" / "3 articles"), and so a reader
-  // with nothing downloaded is not told it is deleting zero of them. No username
-  // in it -- that is the bounded line above -- so nothing here can overflow.
-  char body[220];
-  if (model.articleCount > 0) {
-    std::snprintf(body, sizeof(body),
-                  "This deletes the %d article%s saved on this reader and signs it out of Instapaper. You can pair "
-                  "again afterwards.",
-                  model.articleCount, model.articleCount == 1 ? "" : "s");
+  char body[320];
+  if (model.articleCount == 1) {
+    std::snprintf(body, sizeof(body), "%s", tr(STR_INSTA_DISC_ONE));
+  } else if (model.articleCount > 1) {
+    std::snprintf(body, sizeof(body), tr(STR_INSTA_DISC_MANY_FMT), model.articleCount);
   } else {
-    std::snprintf(body, sizeof(body),
-                  "This signs this reader out of Instapaper. Nothing is downloaded to it yet. You can pair again "
-                  "afterwards.");
+    std::snprintf(body, sizeof(body), "%s", tr(STR_INSTA_DISC_NONE));
   }
   const int16_t bottom = static_cast<int16_t>(disconnectY - toybox::kGutter * 2);
   fui::TextAreaProps message;
@@ -483,7 +471,7 @@ fui::Rect buildPairQr(toybox::Screen& screen, const char* code) {
   chrome(screen, "INSTAPAPER", nullptr);
   const fui::Rect body = screen.body();
 
-  screen.target().text(fui::makeRect(body.x, body.y, body.width, 48), "PAIR THIS READER",
+  screen.target().text(fui::makeRect(body.x, body.y, body.width, 48), tr(STR_INSTA_PAIR_TITLE),
                        plain(toybox::kDisplayFont, fui::TextAlign::Center));
 
   constexpr int16_t kQrSide = 232;
@@ -496,23 +484,10 @@ fui::Rect buildPairQr(toybox::Screen& screen, const char* code) {
   screen.target().text(fui::makeRect(body.x, codeY, body.width, 48), code,
                        plain(toybox::kDisplayFont, fui::TextAlign::Center));
 
-  // FULL body width, not inset by a margin on each side, and that is not
-  // tidiness: the host is the longest unbreakable token on this screen and at
-  // the inset width the longer name this line used to carry wrapped one
-  // character short, drawing "read.crossplay.ma-r-s.com/pai" with the
-  // renderer's U+2026 invisible because this cut has no glyph for it. A reader
-  // would have typed an address that does not exist and had no way to see why.
-  // The name is shorter now and would probably fit inset; the full width stays
-  // because the failure it prevents is silent, and a host that grows by two
-  // characters would bring it straight back.
   screen.target().text(fui::makeRect(body.x, codeY + 48 + toybox::kMargin, body.width, 116),
-                       "Sign in at read.ma-r-s.com/pair, then scan this code.",
+                       tr(STR_INSTA_PAIR_INSTR),
                        plain(toybox::kUiFont, fui::TextAlign::Center, fui::Color::DarkGray, 3));
-  // Overflow is invisible in these cuts: the renderer appends U+2026 and the
-  // face has no glyph for it, so a line too long simply stops mid-word rather
-  // than showing it was cut. Every string on this screen is short for that
-  // reason and not for taste.
-  screen.target().text(fui::makeRect(body.x, body.bottom() - 30, body.width, 24), "CODE LASTS 5 MIN, BACK STOPS",
+  screen.target().text(fui::makeRect(body.x, body.bottom() - 30, body.width, 24), tr(STR_INSTA_CODE_TIMER),
                        plain(toybox::kTileFont, fui::TextAlign::Center, fui::Color::DarkGray));
   return qr;
 }
@@ -522,7 +497,7 @@ PairConfirmLayout buildPairConfirm(toybox::Screen& screen) {
   const fui::Rect body = screen.body();
   const fui::Paint ink = fui::Paint::solid(fui::Color::Black);
 
-  screen.target().text(fui::makeRect(body.x, body.y + toybox::kMargin, body.width, 48), "IS THIS YOU?",
+  screen.target().text(fui::makeRect(body.x, body.y + toybox::kMargin, body.width, 48), tr(STR_INSTA_IS_THIS_YOU),
                        plain(toybox::kDisplayFont, fui::TextAlign::Center));
 
   PairConfirmLayout layout;
@@ -531,19 +506,16 @@ PairConfirmLayout buildPairConfirm(toybox::Screen& screen) {
 
   screen.target().text(fui::makeRect(body.x + toybox::kMargin, layout.username.bottom() + toybox::kMargin,
                                      body.width - toybox::kMargin * 2, 84),
-                       "Nothing is stored yet.",
+                       tr(STR_INSTA_NOTHING_STORED),
                        plain(toybox::kUiFont, fui::TextAlign::Center, fui::Color::DarkGray, 3));
 
-  // The confirm target is a pill rather than a key press: on the Sticky the
-  // Confirm button is the power button, and four of the X4 Pro's six logical
-  // buttons are unassigned pins. A thumb has to be able to reach this.
   const int16_t pillH = 56;
   layout.pill = fui::makeRect(static_cast<int16_t>(body.x + 44), static_cast<int16_t>(body.bottom() - pillH - 48),
                               static_cast<int16_t>(body.width - 88), pillH);
   screen.target().stroke(layout.pill, ink, toybox::kRule, static_cast<uint8_t>(pillH / 2));
   screen.target().text(fui::makeRect(layout.pill.x, layout.pill.y + (pillH - 26) / 2, layout.pill.width, 26),
-                       "YES, PAIR IT", plain(toybox::kUiFont, fui::TextAlign::Center));
-  screen.target().text(fui::makeRect(body.x, layout.pill.y - 34, body.width, 24), "NOT ME? PRESS BACK",
+                       tr(STR_INSTA_YES_PAIR), plain(toybox::kUiFont, fui::TextAlign::Center));
+  screen.target().text(fui::makeRect(body.x, layout.pill.y - 34, body.width, 24), tr(STR_INSTA_NOT_ME),
                        plain(toybox::kTileFont, fui::TextAlign::Center, fui::Color::DarkGray));
   return layout;
 }

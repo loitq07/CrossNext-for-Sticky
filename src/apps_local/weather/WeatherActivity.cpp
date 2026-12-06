@@ -6,6 +6,7 @@
 #include <ArduinoJson.h>
 #include <EnvironmentSensor.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <WiFi.h>
 
 #include <algorithm>
@@ -48,14 +49,14 @@ constexpr City kCities[] = {
 constexpr int kCityCount = static_cast<int>(sizeof(kCities) / sizeof(kCities[0]));
 
 const char* wmoLabel(int code) {
-  if (code == 0) return "Clear Sky";
-  if (code <= 3) return "Partly Cloudy";
-  if (code == 45 || code == 48) return "Foggy";
-  if (code >= 51 && code <= 67) return "Rain / Drizzle";
-  if (code >= 71 && code <= 77) return "Snow";
-  if (code >= 80 && code <= 82) return "Showers";
-  if (code >= 95) return "Thunderstorm";
-  return "Cloudy";
+  if (code == 0) return tr(STR_WEATHER_CLEAR);
+  if (code <= 3) return tr(STR_WEATHER_PARTLY_CLOUDY);
+  if (code == 45 || code == 48) return tr(STR_WEATHER_FOGGY);
+  if (code >= 51 && code <= 67) return tr(STR_WEATHER_RAIN);
+  if (code >= 71 && code <= 77) return tr(STR_WEATHER_SNOW);
+  if (code >= 80 && code <= 82) return tr(STR_WEATHER_SHOWERS);
+  if (code >= 95) return tr(STR_WEATHER_THUNDERSTORM);
+  return tr(STR_WEATHER_CLOUDY);
 }
 
 bool inRect(int px, int py, int x, int y, int w, int h) {
@@ -73,7 +74,9 @@ struct WeatherActivity::Impl {
   int hum = 0;
   float windKmh = 0.0f;
   int wcode = 0;
-  char statusMsg[64] = "Tap Refresh or connect Wi-Fi";
+  char statusMsg[96]{};
+
+  Impl() { std::snprintf(statusMsg, sizeof(statusMsg), "%s", tr(STR_WEATHER_TAP_REFRESH)); }
 
   struct DayFc {
     char date[16]{};
@@ -124,14 +127,14 @@ struct WeatherActivity::Impl {
     std::string raw;
     if (Storage.readFileToString(kTag, kCachePath, 16384, raw)) {
       if (parseJson(raw)) {
-        std::snprintf(statusMsg, sizeof(statusMsg), "Cached forecast (tap Refresh for live)");
+        std::snprintf(statusMsg, sizeof(statusMsg), "%s", tr(STR_WEATHER_CACHED_HINT));
       }
     }
   }
 
   bool fetchLive() {
     if (WiFi.status() != WL_CONNECTED) {
-      std::snprintf(statusMsg, sizeof(statusMsg), "Wi-Fi offline - tap Connect Wi-Fi");
+      std::snprintf(statusMsg, sizeof(statusMsg), "%s", tr(STR_WEATHER_WIFI_OFFLINE));
       return false;
     }
     const auto& c = kCities[cityIdx];
@@ -143,7 +146,7 @@ struct WeatherActivity::Impl {
                   c.lat, c.lon);
     std::string body;
     if (!HttpDownloader::fetchUrl(url, body) || !parseJson(body)) {
-      std::snprintf(statusMsg, sizeof(statusMsg), "Open-Meteo fetch failed (HTTP %d)", HttpDownloader::lastStatus());
+      std::snprintf(statusMsg, sizeof(statusMsg), tr(STR_WEATHER_FETCH_FAILED), HttpDownloader::lastStatus());
       return false;
     }
     Storage.ensureDirectoryExists("/.crosspoint");
@@ -152,7 +155,7 @@ struct WeatherActivity::Impl {
       f.write(reinterpret_cast<const uint8_t*>(body.data()), body.size());
       f.close();
     }
-    std::snprintf(statusMsg, sizeof(statusMsg), "Updated via Open-Meteo");
+    std::snprintf(statusMsg, sizeof(statusMsg), "%s", tr(STR_WEATHER_UPDATED));
     return true;
   }
 };
@@ -253,7 +256,7 @@ void WeatherActivity::loop() {
 void WeatherActivity::render(RenderLock&&) {
   if (!impl_) return;
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "STICKY TIEMPO", false);
+  pixelui::drawHeader(renderer, tr(STR_WEATHER_TITLE), false);
 
   renderer.drawRoundedRect(20, 78, 68, 54, 2, 8, true);
   toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, 46, 78, 54, "<", true);
@@ -263,14 +266,14 @@ void WeatherActivity::render(RenderLock&&) {
   toybox::drawCapsCentered(renderer, toybox::kUiFontId,
                            96 + (kW - 192 - renderer.getTextWidth(toybox::kUiFontId, cname)) / 2, 78, 54, cname, true);
 
-  char b[80];
+  char b[96];
   if (impl_->hasData) {
     renderer.fillRoundedRect(20, 148, kW - 40, 166, 12, Black);
     std::snprintf(b, sizeof(b), "%.1f %c", impl_->dispTemp(impl_->tempC), impl_->unitChar());
     renderer.drawText(toybox::kHugeFontId, 38, 162, b, false);
     renderer.drawText(toybox::kDisplayFontId, 38, 240, wmoLabel(impl_->wcode), false);
-    std::snprintf(b, sizeof(b), "Feels %.1f %c  |  %d%% RH  |  %.0f km/h", impl_->dispTemp(impl_->feelsC),
-                  impl_->unitChar(), impl_->hum, impl_->windKmh);
+    std::snprintf(b, sizeof(b), tr(STR_WEATHER_FEELS_FORMAT), impl_->dispTemp(impl_->feelsC), impl_->unitChar(),
+                  impl_->hum, impl_->windKmh);
     renderer.drawText(toybox::kButtonFontId, 38, 280, b, false);
   } else {
     renderer.drawRoundedRect(20, 148, kW - 40, 140, 2, 12, true);
@@ -278,7 +281,7 @@ void WeatherActivity::render(RenderLock&&) {
   }
 
   if (impl_->envOk) {
-    std::snprintf(b, sizeof(b), "Room SHT40: %.1f %c  |  %.0f%% RH", impl_->dispTemp(impl_->roomT), impl_->unitChar(),
+    std::snprintf(b, sizeof(b), tr(STR_WEATHER_ROOM_FORMAT), impl_->dispTemp(impl_->roomT), impl_->unitChar(),
                   impl_->roomH);
     renderer.drawText(toybox::kButtonFontId, 24, 332, b, true);
   }
@@ -298,7 +301,7 @@ void WeatherActivity::render(RenderLock&&) {
   }
 
   renderer.drawRoundedRect(20, 712, 140, 64, 2, 10, true);
-  std::snprintf(b, sizeof(b), "UNIT: %c", impl_->unitChar());
+  std::snprintf(b, sizeof(b), tr(STR_WEATHER_UNIT_FORMAT), impl_->unitChar());
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
                            20 + (140 - renderer.getTextWidth(toybox::kButtonFontId, b)) / 2, 712, 64, b, true);
   renderer.drawRoundedRect(170, 712, 140, 64, 2, 10, true);
@@ -306,9 +309,10 @@ void WeatherActivity::render(RenderLock&&) {
                            170 + (140 - renderer.getTextWidth(toybox::kButtonFontId, "WI-FI")) / 2, 712, 64, "WI-FI",
                            true);
   renderer.fillRoundedRect(320, 712, 140, 64, 10, Black);
+  const char* refreshLbl = tr(STR_REFRESH_CAPS);
   toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
-                           320 + (140 - renderer.getTextWidth(toybox::kButtonFontId, "REFRESH")) / 2, 712, 64, "REFRESH",
-                           false);
+                           320 + (140 - renderer.getTextWidth(toybox::kButtonFontId, refreshLbl)) / 2, 712, 64,
+                           refreshLbl, false);
 
   if (impl_->fullRefresh) {
     impl_->fullRefresh = false;

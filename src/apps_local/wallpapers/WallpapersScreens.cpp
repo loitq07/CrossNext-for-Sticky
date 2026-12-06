@@ -1,5 +1,7 @@
 #include "WallpapersScreens.h"
 
+#include <I18n.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -348,25 +350,25 @@ const freeink::Icon& chooseChipIcon(const bool choosing) {
   return choosing ? icon_tick_24 : icon_connections_24;
 }
 
-const char* chooseHint() { return "Tap the grid button to pick several."; }
+const char* chooseHint() { return tr(STR_WP_CHOOSE_HINT); }
 
-const char* liveTileCaption() { return "Your phone"; }
+const char* liveTileCaption() { return tr(STR_WP_LIVE_CAPTION); }
 
 // Measured, not guessed: 31 characters at the strip's pinned SMALL cut, one
 // shorter than "Tap one to set your sleep screen." which it displaces.
 // host-tests/wallcaption walks it through fittedTitle in the real face with the
 // rest of the strip's sentences.
-const char* liveStripLine() { return "Your phone is your sleep screen."; }
+const char* liveStripLine() { return tr(STR_WP_LIVE_STRIP); }
 
 // Shorter than the Live line; host-tests/wallcaption measures it with the rest.
-const char* noteStripLine() { return "A note is your sleep screen."; }
+const char* noteStripLine() { return tr(STR_WP_NOTE_STRIP); }
 
 void buildGridChrome(toybox::Screen& screen, const GridChromeModel& model) {
   // The title says which mode this is, in the biggest type on the screen. The
   // chip alone could not, and carries even less of that load now that it is a
   // glyph: a person who has not been watching cannot tell a control they may
   // press from one they already pressed.
-  chrome(screen, model.choosing ? "CHOOSE A SET" : model.title, model.rightLabel, true, model.choosing);
+  chrome(screen, model.choosing ? tr(STR_WP_CHOOSE_A_SET) : model.title, model.rightLabel, true, model.choosing);
 
   // The hint strip, at a fixed place so the grid below it never moves. One
   // line, and three things want it; the order is settled just below.
@@ -410,7 +412,7 @@ void buildGridChrome(toybox::Screen& screen, const GridChromeModel& model) {
   } else if (!model.hasActive) {
     // Short enough to fit the hint strip at the grid's cut. The longer form
     // ("Tap a wallpaper to set it as your sleep screen.") was cut mid-phrase.
-    line = "Tap one to set your sleep screen.";
+    line = tr(STR_WP_TAP_ONE_SET);
   } else if (!model.choosing) {
     // Something IS set, nothing is wrong, and the strip would otherwise be
     // blank -- which is where the one affordance nobody would guess belongs.
@@ -447,13 +449,10 @@ void buildEmpty(toybox::Screen& screen, const EmptyModel& model) {
   }
 
   fui::TextStyle head = onPaper(screen.theme().titleText, fui::TextAlign::Left);
-  screen.target().text(screen.takeTop(44, toybox::kGutter), "NO WALLPAPERS", head);
+  screen.target().text(screen.takeTop(44, toybox::kGutter), tr(STR_WP_NO_WALLPAPERS), head);
 
   fui::TextAreaProps detail;
-  detail.text =
-      "Tap + Add a wallpaper to put one here from your phone: scan the code, pick a "
-      "picture, done. The built-in set can be downloaded too.\n\n"
-      "Press Back to return.";
+  detail.text = tr(STR_WP_EMPTY_BODY);
   detail.style = owned(screen.theme().bodyText, fui::TextAlign::Left);
   detail.showCaret = false;
   screen.textArea(detail, static_cast<int16_t>(screen.body().height - toybox::kGutter));
@@ -531,39 +530,19 @@ void drawAltAddress(toybox::Screen& screen, const fui::Rect& box, const char* ur
 // phone went out over cellular instead, and the browser's own message ("cannot
 // reach this site") names no cause. It was in the footer for one render and came
 // out as "PHONE MUST BE ON THE SAM..." -- the failure explanation, truncated.
-constexpr const char* kProse = "Pick a photo and it lands here. Phone or computer, on this same WiFi.";
-constexpr const char* kFoot = "BACK STOPS";
+inline const char* addProse() { return tr(STR_WP_ADD_PROSE); }
+inline const char* addFootStr() { return tr(STR_WP_BACK_STOPS); }
 
-// WHAT THE SCREEN SAYS ONCE A PICTURE HAS LANDED.
-//
-// The route ends where the person was going: their photo is on the sleep
-// screen before they look up from the phone, so every sentence here reports
-// that rather than offering it. "BACK RETURNS", not "BACK STOPS": once
-// something has arrived, leaving is finishing, and a word that reads as
-// cancelling would be the screen describing its own success as an abort.
-// SHORT ENOUGH TO KEEP THE DISPLAY CUT, which is the whole reason it is not
-// anything longer: "ON YOUR SLEEP SCREEN" and "SLEEP SCREEN SET" both measure
-// past the 448px body at toybox_30, so
-// the ladder steps it down to the same serif as the prose under it and the
-// screen loses its hierarchy without ever looking broken -- the same trap
-// "SCAN WITH YOUR PHONE" fell into on this screen's first render. The picture
-// directly below says what was set.
-constexpr const char* kArrivedHead = "SLEEP SCREEN";
-constexpr const char* kArrivedHere = "On your sleep screen.";
-constexpr const char* kArrivedAgain = "Send another to replace it.";
-constexpr const char* kAnother = "SEND ANOTHER";
-constexpr const char* kArrivedFoot = "BACK RETURNS";
+inline const char* arrivedHead() { return tr(STR_WP_SLEEP_SCREEN_HEAD); }
+inline const char* arrivedHere() { return tr(STR_WP_ARRIVED_HERE); }
+inline const char* arrivedAgain() { return tr(STR_WP_ARRIVED_AGAIN); }
+inline const char* anotherLabel() { return tr(STR_WP_SEND_ANOTHER); }
+inline const char* arrivedFoot() { return tr(STR_WP_BACK_RETURNS); }
 // The square, shared by the code and by the picture that replaces it.
 constexpr int16_t kAddPictureSide = 232;
 
-// Inherited from the Instapaper twin as `bottom() - 30, height 24`, which is
-// correct THERE because it draws in toybox_10 (line box 21). Here the same box
-// holds a 40px line box: DrawTarget::text clamps a negative centring offset to
-// zero, so the line ran 758..798 -- five pixels BELOW body.bottom() and eleven
-// from the panel edge, eating the whole page margin. The box came across from
-// the twin and the font did not. Sized from the bound face now, so it cannot
-// happen again when the face changes.
-void drawFoot(toybox::Screen& screen, const fui::Rect& body, const char* label = kFoot) {
+void drawFoot(toybox::Screen& screen, const fui::Rect& body, const char* label = nullptr) {
+  if (!label) label = addFootStr();
   fui::TextStyle style = onPaper(screen.theme().bodyText, fui::TextAlign::Center, 1);
   const int16_t lineH = screen.target().lineHeight(style.font);
   const fui::Rect box = fui::makeRect(body.x, static_cast<int16_t>(body.bottom() - lineH), body.width, lineH);
@@ -583,22 +562,17 @@ void drawHeadline(toybox::Screen& screen, const fui::Rect& box, const char* text
 
 }  // namespace
 
-const char* addArrivedHeadline() { return kArrivedHead; }
-const char* addAnotherLabel() { return kAnother; }
-const char* addArrivedLine() { return kArrivedHere; }
-const char* addFootWaiting() { return kFoot; }
-const char* addFootArrived() { return kArrivedFoot; }
-const char* addAgainLine() { return kArrivedAgain; }
+const char* addArrivedHeadline() { return arrivedHead(); }
+const char* addAnotherLabel() { return anotherLabel(); }
+const char* addArrivedLine() { return arrivedHere(); }
+const char* addFootWaiting() { return addFootStr(); }
+const char* addFootArrived() { return arrivedFoot(); }
+const char* addAgainLine() { return arrivedAgain(); }
 
 int16_t addPictureSide() { return kAddPictureSide; }
 
 AddRects buildAdd(toybox::Screen& screen, const AddModel& model) {
-  // No right label. Any label at all costs the band its display cut: the widest
-  // that fits is 62px, and "ADD A WALLPAPER" needs 433 of the 448 either way, so
-  // the title steps from a 38px Jersey cap to a 21px serif one the moment a
-  // count appears. A count belongs in the body, where it can also say a number
-  // other than one.
-  chrome(screen, "ADD A WALLPAPER", nullptr);
+  chrome(screen, tr(STR_WP_ADD_TITLE), nullptr);
   const fui::Rect body = screen.body();
   const bool arrived = model.arrived != nullptr && model.arrived[0] != '\0';
   AddRects out;
@@ -637,7 +611,7 @@ AddRects buildAdd(toybox::Screen& screen, const AddModel& model) {
     int16_t y = static_cast<int16_t>(body.y + (body.height - proseLine - stack) / 2);
     if (y < body.y) y = body.y;
 
-    drawHeadline(screen, fui::makeRect(body.x, y, body.width, kHead), kArrivedHead);
+    drawHeadline(screen, fui::makeRect(body.x, y, body.width, kHead), arrivedHead());
     out.thumb = fui::makeRect(static_cast<int16_t>(body.x + (body.width - kQrSide) / 2),
                               static_cast<int16_t>(y + kHead + toybox::kMargin * 2), kQrSide, kQrSide);
 
@@ -652,15 +626,15 @@ AddRects buildAdd(toybox::Screen& screen, const AddModel& model) {
                          toybox::fittedTitle(screen.target(), model.arrived, body.width, nameStyle).c_str(), nameStyle);
 
     const int16_t proseY = static_cast<int16_t>(nameY + addrH + toybox::kGutter);
-    screen.target().text(fui::makeRect(body.x, proseY, body.width, proseH), kArrivedAgain,
+    screen.target().text(fui::makeRect(body.x, proseY, body.width, proseH), arrivedAgain(),
                          onPaper(screen.theme().bodyText, fui::TextAlign::Center, 1));
     // The one interaction slot this screen spends, and it buys the code back.
     // Without it the screen is a dead end one picture into a route whose whole
     // point is sending pictures.
     drawButton(screen,
                fui::makeRect(body.x, static_cast<int16_t>(proseY + proseH + toybox::kGutter), body.width, kButtonH),
-               kAnother, ActionAddAnother);
-    drawFoot(screen, body, kArrivedFoot);
+               anotherLabel(), ActionAddAnother);
+    drawFoot(screen, body, arrivedFoot());
     return out;
   }
 
@@ -672,7 +646,7 @@ AddRects buildAdd(toybox::Screen& screen, const AddModel& model) {
   int16_t y = static_cast<int16_t>(body.y + (body.height - proseLine - stack) / 2);
   if (y < body.y) y = body.y;
 
-  drawHeadline(screen, fui::makeRect(body.x, y, body.width, kHead), "SCAN THIS CODE");
+  drawHeadline(screen, fui::makeRect(body.x, y, body.width, kHead), tr(STR_WP_SCAN_THIS_CODE));
   out.qr = fui::makeRect(static_cast<int16_t>(body.x + (body.width - kQrSide) / 2),
                          static_cast<int16_t>(y + kHead + toybox::kMargin * 2), kQrSide, kQrSide);
 
@@ -685,8 +659,8 @@ AddRects buildAdd(toybox::Screen& screen, const AddModel& model) {
   // this screen, and an inset that costs it two characters costs it silently.
   screen.target().text(
       fui::makeRect(body.x, static_cast<int16_t>(addrY + addrH + proseLine + toybox::kGutter), body.width, proseH),
-      model.status != nullptr ? model.status : kProse, onPaper(screen.theme().bodyText, fui::TextAlign::Center, 3));
-  drawFoot(screen, body, kFoot);
+      model.status != nullptr ? model.status : addProse(), onPaper(screen.theme().bodyText, fui::TextAlign::Center, 3));
+  drawFoot(screen, body, addFootStr());
   return out;
 }
 
@@ -720,126 +694,28 @@ namespace {
 // phone, or keep it Live so more arrive on their own", which is three lines
 // explaining a feature to somebody who is holding a six-digit number and
 // wants to know where to type it.
-constexpr const char* kLiveWhat = "Type this code on your phone to send pictures.";
-// The SAME box, for a code that means the opposite thing.
-//
-// Both halves of this screen show six digits under the word LIVE, and only this
-// sentence says which of the two is on the panel: one makes a fridge, the other
-// adds a phone to the one that already exists. It lives in the PROSE rather
-// than the line under it because that line is the status, and during a join the
-// status is always saying something ("Asking for a code to share.", "Waiting
-// for a phone.") -- a note put there would be a note nobody ever sees. The
-// person who needs this is the one about to worry they are replacing the
-// message already on the glass.
-constexpr const char* kLiveJoinWhat = "Give this code to somebody else. They can send too.";
-// The ten-minute note is a LINE OF THE BODY and not the footer. It went in the
-// footer first, where it drew as "CODE LASTS 10 MINUTES,..." -- drawFoot fits to
-// one line and on this face set there is no cut below reading_serif_14 to step
-// down to, so the ellipsis was the only move left. The footer says the one
-// thing short enough to survive there.
-constexpr const char* kLiveExpiry = "Code lasts ten minutes.";
-constexpr const char* kLiveFoot = "BACK RETURNS";
-// WHAT STANDS WHERE THE CODE GOES WHILE THERE IS NOT ONE.
-//
-// Emphatically not a plausible six-digit number. This screen used to fall back
-// to a hardcoded "482 160" -- the screenshot harness's stub -- and the QR
-// beside it encoded that same stub, so a reader still waiting on the service,
-// or one that could not reach it at all, put a code somebody could read down a
-// telephone and a square somebody could scan on the glass, both of them
-// fiction. The first person through this path scanned the square, was told by
-// the website that the code did not work, and typed the real one in by hand.
-//
-// Hyphens, and they are a real glyph in this cut: toybox_64 is generated from
-// jersey25-ascii.ttf. If it were ever missing the line would draw as nothing,
-// which is still not a code, which is the property that matters.
+#define kLiveWhat tr(STR_WP_LIVE_WHAT)
+#define kLiveJoinWhat tr(STR_WP_LIVE_JOIN_WHAT)
+#define kLiveExpiry tr(STR_WP_LIVE_EXPIRY)
+#define kLiveFoot tr(STR_WP_BACK_RETURNS)
 constexpr const char* kLiveNoCode = "--- ---";
-// The caption under it, in place of "Type this code on your phone", which is
-// an instruction about something that is not there.
-constexpr const char* kLiveNoCodeWhat = "The code appears here when Live answers.";
+#define kLiveNoCodeWhat tr(STR_WP_LIVE_NO_CODE_WHAT)
 
-// THE "Your phone" DESTINATION'S WORDS. See buildPhone for why the screen
-// exists at all.
-//
-// Each route gets a verb and a sentence, and the sentence answers the one
-// question the verb cannot: where the picture ends up. "SEND A PICTURE" and
-// "LIVE" are both true of both routes read loosely enough, so the prose is
-// what actually tells them apart, and it is measured rather than trimmed to
-// look short -- reading_serif_14 sets about 26 characters across a 448px body,
-// so three lines is 78 and both of these are inside it.
-constexpr const char* kPhoneLede = "Two ways to put a picture on this reader.";
-constexpr const char* kPhoneSend = "SEND A PICTURE";
-constexpr const char* kPhoneSendWhat = "From a phone in this room, over Wi-Fi. Kept on the card like any wallpaper.";
-constexpr const char* kPhoneLive = "LIVE";
-constexpr const char* kPhoneLiveWhat = "From anywhere. The reader wakes now and then to see what arrived.";
-// What Live is when nobody has set it up. The Activity sends the schedule note
-// instead once there is one.
-constexpr const char* kPhoneLiveIdle = "Not set up yet.";
-// ONE WORD PER CONTROL, and each of them beside a mark.
-//
-// The three used to be "CHECK NOW", "TURN IT OFF" and "ADD SOMEBODY", stacked
-// two-and-one under two labelled fact pairs, and the screen spent seven
-// headings saying what six words and four glyphs say here. Mario's words:
-// be concise, rely on icons, clear intuitive stuff.
-//
-// A WORD AS WELL AS THE MARK, never the mark alone. This panel has no hover and
-// no tooltip -- the Add screen 400 lines up draws its address in words beside
-// the QR for exactly that reason and says so -- and a rotating arrow is only
-// obviously "ask the website now" to somebody who already knows what this
-// screen does. The word costs one line of a 64px button that was going to be
-// empty either way.
-constexpr const char* kLiveCheck = "CHECK";
-constexpr const char* kLiveAdd = "ADD";
-// The last sentence of the empty list, and it is two sentences on purpose: the
-// first says what the screen is, the second is what keeps it from reading as a
-// broken one. A reader whose last phone was just removed is in exactly this
-// state and nothing is wrong with it.
-//
-// THREE FACTS, and it needs all three. Nobody can send; here is the control
-// that changes that; and nothing is broken. The middle one is new: with the
-// list unheaded there is no longer anything on the screen that says what ADD
-// adds, so a reader in this state had a button with no antecedent.
-//
-// NOT trimmed to fit. It was cut to "Nobody can send yet" on the assumption it
-// would not hold two lines, and then measured at 888px against a 448px box,
-// which is two with room; "yet" is false as well, since a reader whose last
-// phone was just revoked has had senders. This one is 894px over three lines,
-// and the box takes three because it sits inside a band reserved for four
-// 69px rows. Measure before cutting.
-constexpr const char* kLiveNobody = "Nobody can send. Press ADD to let a phone in. The picture stays.";
-// The word over the date on the confirm, and the only place on the device that
-// says what a bare "12 Sep" beside a name MEANS. The rows cannot afford it --
-// it would be the same word four times over a list whose whole point is that it
-// is short -- and without it somewhere the date reads as when that phone last
-// sent, which is a different fact and the one a person would act on.
-//
-// Stacked OVER the date rather than written in front of it: "Added 12 Sep" on
-// one line is 147px at the button cut, which leaves 285px for the name, and
-// "Abuela phone" is 315px at the display cut. Putting it inline would have
-// stepped the name down a rung on the one screen where the name is the point.
-constexpr const char* kLiveAddedLabel = "Added";
-// The confirm's headline and its two labels. THEM, not IT: the wallpaper
-// confirm removes a file and this one removes a person's access, and the
-// pronoun is the only thing on the screen that says which kind of thing is
-// about to happen.
-constexpr const char* kLiveRevokeTitle = "REMOVE A PHONE";
-constexpr const char* kLiveRevokeKeep = "KEEP THEM";
-constexpr const char* kLiveRevokeGo = "REMOVE THEM";
-constexpr const char* kLiveRevokeFoot = "BACK KEEPS THEM";
-// What it costs, and every clause of it is a fact somebody standing at the
-// reader cannot otherwise know. They are not told: the service sends nothing.
-// It cannot be undone from here: there is no un-revoke call. The way back is a
-// new code, which needs somebody at this reader again -- and the person losing
-// access is in another country, which is the whole reason revoking lives on the
-// device at all.
-//
-// THREE LINES, and that is the budget rather than a style choice. The prose box
-// runs from under the name down to KEEP, and KEEP is the list's own band -- so
-// the room here is whatever the band leaves, which is 124px at the prose cut.
-// The first version of this sentence was four lines and arrived as "...means a
-// new", with the clause about how to undo it missing: the fact a person most
-// needs before pressing REMOVE was the fact that fell off.
-constexpr const char* kLiveRevokeWhy =
-    "They stop being able to send. Nobody tells them, and coming back needs a new code.";
+#define kPhoneLede tr(STR_WP_PHONE_LEDE)
+#define kPhoneSend tr(STR_WP_PHONE_SEND)
+#define kPhoneSendWhat tr(STR_WP_PHONE_SEND_WHAT)
+#define kPhoneLive tr(STR_WP_PHONE_LIVE)
+#define kPhoneLiveWhat tr(STR_WP_PHONE_LIVE_WHAT)
+#define kPhoneLiveIdle tr(STR_WP_PHONE_LIVE_IDLE)
+#define kLiveCheck tr(STR_WP_LIVE_CHECK)
+#define kLiveAdd tr(STR_WP_LIVE_ADD)
+#define kLiveNobody tr(STR_WP_LIVE_NOBODY)
+#define kLiveAddedLabel tr(STR_WP_LIVE_ADDED_LABEL)
+#define kLiveRevokeTitle tr(STR_WP_LIVE_REVOKE_TITLE)
+#define kLiveRevokeKeep tr(STR_WP_LIVE_REVOKE_KEEP)
+#define kLiveRevokeGo tr(STR_WP_LIVE_REVOKE_GO)
+#define kLiveRevokeFoot tr(STR_WP_LIVE_REVOKE_FOOT)
+#define kLiveRevokeWhy tr(STR_WP_LIVE_REVOKE_WHY)
 
 // QrUtils pins version 4 for every payload under 114 bytes, so this screen's
 // code is 33 modules whatever the link says. A side that is a whole multiple of
@@ -1063,8 +939,8 @@ void drawSender(toybox::Screen& screen, const fui::Rect& row, const LiveModel::S
 //
 // Still two readings of ONE BOOL in ONE PLACE, which is why this is a pair of
 // functions and not four literals at the call sites.
-const char* liveStateWord(const bool on) { return on ? "ON" : "OFF"; }
-const char* liveToggleLabel(const bool on) { return on ? "STOP" : "START"; }
+const char* liveStateWord(const bool on) { return on ? tr(STR_UI_ON_387D7A) : tr(STR_UI_OFF_AD5048); }
+const char* liveToggleLabel(const bool on) { return on ? tr(STR_UI_STOP_3259AD) : tr(STR_UI_START_7196E7); }
 
 // A hairline the width of a column, used as a divider between stacked facts.
 void liveRule(toybox::Screen& screen, const int16_t x, const int16_t y, const int16_t width) {
@@ -1357,25 +1233,25 @@ const char* liveStatusLine(const LiveStatus status) {
   // longest of these is what sizes them all.
   switch (status) {
     case LiveStatus::AskingForCode:
-      return "Asking for a code.";
+      return tr(STR_WP_STATUS_ASKING_CODE);
     case LiveStatus::AskingToShare:
-      return "Asking for a code to share.";
+      return tr(STR_WP_STATUS_ASKING_SHARE);
     case LiveStatus::WaitingForPhone:
-      return "Waiting for a phone.";
+      return tr(STR_WP_STATUS_WAITING_PHONE);
     case LiveStatus::Connected:
-      return "Connected. Fetching.";
+      return tr(STR_WP_STATUS_CONNECTED);
     case LiveStatus::Checking:
-      return "Asking Live now.";
+      return tr(STR_WP_STATUS_CHECKING);
     case LiveStatus::NothingNew:
-      return "Checked. Nothing new.";
+      return tr(STR_WP_STATUS_NOTHING_NEW);
     case LiveStatus::NewMessage:
-      return "A new message arrived.";
+      return tr(STR_WP_STATUS_NEW_MESSAGE);
     case LiveStatus::Removed:
-      return "That phone can no longer send.";
+      return tr(STR_WP_STATUS_REMOVED);
     case LiveStatus::Disconnected:
-      return "Disconnected. Set up again.";
+      return tr(STR_WP_STATUS_DISCONNECTED);
     case LiveStatus::TellingLiveOff:
-      return "Telling Live it is off.";
+      return tr(STR_WP_STATUS_TELLING_OFF);
     case LiveStatus::kCount:
       break;
   }
@@ -1533,7 +1409,7 @@ fui::Rect buildLive(toybox::Screen& screen, const LiveModel& model) {
 // NO SECOND GRID TILE. Mario chose the combined tile from three rendered
 // arrangements; this screen is where the choice it defers gets made.
 void buildPhone(toybox::Screen& screen, const PhoneModel& model) {
-  chrome(screen, "YOUR PHONE", nullptr);
+  chrome(screen, tr(STR_WP_YOUR_PHONE_TITLE), nullptr);
   const fui::Rect body = screen.body();
   const int16_t lineH = screen.target().lineHeight(fui::FONT_SLOT_BODY);
   const int16_t smallH = screen.target().lineHeight(fui::FONT_SLOT_SMALL);
@@ -1618,8 +1494,8 @@ void buildOffer(toybox::Screen& screen, const OfferModel& model) {
   char size[24];
   formatSize(model.bytes, size, sizeof(size));
 
-  char headline[40];
-  std::snprintf(headline, sizeof(headline), "%d WALLPAPERS", remaining);
+  char headline[48];
+  std::snprintf(headline, sizeof(headline), tr(STR_WP_OFFER_COUNT_FORMAT), remaining);
 
   const fui::Rect body = screen.body();
   const int16_t left = static_cast<int16_t>(body.x);
@@ -1650,29 +1526,16 @@ void buildOffer(toybox::Screen& screen, const OfferModel& model) {
   // Duerer woodcut or the star chart, which are the strongest things here.
   // Names come from displayName() so they match the captions in the picker.
   char blurb[192];
-  std::snprintf(blurb, sizeof(blurb), "%s, %s, %s and %d more. About %s over WiFi.",
+  std::snprintf(blurb, sizeof(blurb), tr(STR_WP_OFFER_BLURB_FORMAT),
                 wallpapers::displayName("durer-horsemen").full.c_str(),
                 wallpapers::displayName("celestial").full.c_str(), wallpapers::displayName("bauhaus").full.c_str(),
                 remaining - 3, size);
   drawProse(screen, fui::makeRect(left, static_cast<int16_t>(body.y + 340), width, 134), blurb, fui::TextAlign::Left);
 
-  drawButton(screen, fui::makeRect(left, buttonY, width, kButtonH), "GET THEM", ActionGetSet);
+  drawButton(screen, fui::makeRect(left, buttonY, width, kButtonH), tr(STR_WP_GET_THEM), ActionGetSet);
 
-  // The second route is now a CONTROL, outlined rather than filled.
-  //
-  // It was a sentence, on the reasoning that two buttons on a "before" screen
-  // is two obvious actions, which is none. That reasoning is sound about two
-  // EQUAL buttons and it made this feature unreachable on a factory device:
-  // an empty library shows only this screen, and its one control fetches a 1MB
-  // pack behind a 12MB floor and the WiFi picker. A person who just wants their
-  // own photo on their new reader had a sentence and no way to act on it --
-  // and ActionAddOwn was routed but drawn by NOTHING, so even a hopeful tap
-  // did nothing at all (nothing-calls-it).
-  //
-  // Outlined keeps the hierarchy the sentence was protecting: one filled
-  // button is still the obvious action, and this is plainly the other one.
   const int16_t secondY = static_cast<int16_t>(buttonY + kButtonH + toybox::kGutter);
-  drawOutlineButton(screen, fui::makeRect(left, secondY, width, kButtonH), "USE MY OWN PHOTO", ActionAddOwn);
+  drawOutlineButton(screen, fui::makeRect(left, secondY, width, kButtonH), tr(STR_WP_USE_OWN_PHOTO), ActionAddOwn);
 }
 
 // DOWNLOADING. Painted from inside the blocking fetch, so it says what is
@@ -1705,13 +1568,13 @@ void buildFetching(toybox::Screen& screen, const FetchingModel& model) {
 
   fui::TextStyle head = onPaper(screen.theme().titleText, fui::TextAlign::Left);
   screen.target().text(fui::makeRect(left, static_cast<int16_t>(body.y + 40), body.width, 52),
-                       model.cancelling ? "STOPPING" : "GETTING THEM", head);
+                       model.cancelling ? tr(STR_WP_STOPPING) : tr(STR_WP_GETTING_THEM), head);
 
   char line[96];
   if (model.cancelling) {
-    std::snprintf(line, sizeof(line), "Finishing the current one, then stopping.");
+    std::snprintf(line, sizeof(line), "%s", tr(STR_WP_FETCH_CANCELLING));
   } else {
-    std::snprintf(line, sizeof(line), "Wallpaper %d of %d.",
+    std::snprintf(line, sizeof(line), tr(STR_WP_FETCH_PROGRESS_FORMAT),
                   model.done + 1 > model.total ? model.total : model.done + 1, model.total);
   }
   drawProse(screen, fui::makeRect(left, static_cast<int16_t>(body.y + 104), body.width, 40), line,
@@ -1736,8 +1599,7 @@ void buildFetching(toybox::Screen& screen, const FetchingModel& model) {
   }
 
   drawProse(screen, fui::makeRect(left, static_cast<int16_t>(barY + 56), body.width, 200),
-            "They go onto the card, not into the app. Press Back to stop; what has arrived is kept.",
-            fui::TextAlign::Left);
+            tr(STR_WP_FETCH_NOTE), fui::TextAlign::Left);
 }
 
 // FAILED, and every other "here is what happened". Always has a button.
@@ -1843,12 +1705,11 @@ std::string drawSheetName(toybox::Screen& screen, const fui::Rect& box, const ch
 }  // namespace
 
 const char* sheetInstruction(const bool isActive) {
-  return isActive ? "This wallpaper is currently applied to your sleep screen. Preview fills the panel; tap it to come back."
-                  : "Tap APPLY to set this wallpaper on your sleep screen, or PREVIEW to see it full screen.";
+  return isActive ? tr(STR_WP_SHEET_ACTIVE) : tr(STR_WP_SHEET_INACTIVE);
 }
 
 void buildSheet(toybox::Screen& screen, const SheetModel& model) {
-  chrome(screen, "WALLPAPER", nullptr);
+  chrome(screen, tr(STR_WP_TITLE_SINGLE), nullptr);
   const fui::DeviceContext device = screen.frame().device();
 
   // Everything on these two screens is laid out against the published rects
@@ -1863,14 +1724,14 @@ void buildSheet(toybox::Screen& screen, const SheetModel& model) {
   // way back out has to be said here instead, where there is room for it.
   drawProse(screen, sheetProseRect(device), sheetInstruction(model.isActive), fui::TextAlign::Left);
 
-  drawButton(screen, sheetApplyRect(device), model.isActive ? "APPLIED" : "APPLY", ActionApply);
-  drawButton(screen, sheetPreviewRect(device), "PREVIEW", ActionPreview);
-  drawButton(screen, sheetDeleteRect(device), "DELETE", ActionDelete);
-  drawFoot(screen, screen.body(), "BACK RETURNS");
+  drawButton(screen, sheetApplyRect(device), model.isActive ? tr(STR_WP_APPLIED) : tr(STR_WP_APPLY), ActionApply);
+  drawButton(screen, sheetPreviewRect(device), tr(STR_UI_PREVIEW_EB2264), ActionPreview);
+  drawButton(screen, sheetDeleteRect(device), tr(STR_UI_DELETE_D6F563), ActionDelete);
+  drawFoot(screen, screen.body(), tr(STR_WP_BACK_RETURNS));
 }
 
 void buildConfirm(toybox::Screen& screen, const ConfirmModel& model) {
-  chrome(screen, "DELETE WALLPAPER", nullptr);
+  chrome(screen, tr(STR_WP_DELETE_TITLE), nullptr);
   const fui::DeviceContext device = screen.frame().device();
 
   drawSheetName(screen, sheetHeadRect(device), model.name);
@@ -1879,9 +1740,9 @@ void buildConfirm(toybox::Screen& screen, const ConfirmModel& model) {
 
   // KEEP IT first, and on the pixels the sheet's DELETE occupied. A repeat of
   // the press that got here is a cancel, by construction rather than by luck.
-  drawButton(screen, confirmKeepRect(device), "KEEP IT", ActionKeep);
-  drawButton(screen, confirmDeleteRect(device), "DELETE IT", ActionConfirmDelete);
-  drawFoot(screen, screen.body(), "BACK KEEPS IT");
+  drawButton(screen, confirmKeepRect(device), tr(STR_WP_KEEP_IT), ActionKeep);
+  drawButton(screen, confirmDeleteRect(device), tr(STR_WP_DELETE_IT), ActionConfirmDelete);
+  drawFoot(screen, screen.body(), tr(STR_WP_BACK_KEEPS_IT));
 }
 
 }  // namespace wallpapersui

@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <SecureClient.h>
 #include <WiFi.h>
@@ -16,19 +17,19 @@ TranscribeResult transcribeAudio(const Config& config, const int16_t* pcmData, s
 
   if (pcmBytes < 3200) {  // less than 0.1s
     result.status = TranscribeStatus::AUDIO_TOO_SHORT;
-    result.errorMessage = "Bản ghi âm quá ngắn (dưới 0.1 giây)";
+    result.errorMessage = tr(STR_VOICE_ERR_AUDIO_SHORT);
     return result;
   }
 
   if (config.apiKey.empty()) {
     result.status = TranscribeStatus::NO_API_KEY;
-    result.errorMessage = "Chưa có Groq API Key trong /settings/voice_ai.json";
+    result.errorMessage = tr(STR_VOICE_ERR_KEY_MISSING);
     return result;
   }
 
   if (WiFi.status() != WL_CONNECTED) {
     result.status = TranscribeStatus::NO_WIFI;
-    result.errorMessage = "Chưa kết nối Wi-Fi";
+    result.errorMessage = tr(STR_VOICE_ERR_WIFI_OFF);
     return result;
   }
 
@@ -42,7 +43,7 @@ TranscribeResult transcribeAudio(const Config& config, const int16_t* pcmData, s
   if (!client.connect(config.host.c_str(), config.port)) {
     LOG_ERR("VOICE", "Connection failed to %s:%d", config.host.c_str(), config.port);
     result.status = TranscribeStatus::CONNECT_FAIL;
-    result.errorMessage = "Không thể kết nối tới máy chủ Groq AI";
+    result.errorMessage = tr(STR_VOICE_ERR_CONNECT_AI);
     return result;
   }
 
@@ -205,7 +206,9 @@ TranscribeResult transcribeAudio(const Config& config, const int16_t* pcmData, s
   if (err) {
     LOG_ERR("VOICE", "JSON parse error: %s (raw body: %s)", err.c_str(), body.c_str());
     result.status = TranscribeStatus::PARSE_ERROR;
-    result.errorMessage = "Không thể phân tích phản hồi từ Groq API (Mã: " + std::to_string(statusCode) + ")";
+    char buf[96];
+    std::snprintf(buf, sizeof(buf), tr(STR_VOICE_ERR_PARSE_API), statusCode);
+    result.errorMessage = buf;
     return result;
   }
 
@@ -213,7 +216,7 @@ TranscribeResult transcribeAudio(const Config& config, const int16_t* pcmData, s
     const char* text = doc["text"] | "";
     result.text = text;
     if (result.text.empty()) {
-      result.text = "(Không nhận diện được giọng nói trong bản ghi âm)";
+      result.text = tr(STR_VOICE_ERR_EMPTY_SPEECH);
     }
     result.status = TranscribeStatus::SUCCESS;
     LOG_INF("VOICE", "Transcription success! (%u chars)", static_cast<unsigned>(result.text.length()));
@@ -223,7 +226,9 @@ TranscribeResult transcribeAudio(const Config& config, const int16_t* pcmData, s
     if (strlen(errMsg) > 0) {
       result.errorMessage = std::string(errMsg);
     } else {
-      result.errorMessage = "Lỗi máy chủ Groq (HTTP " + std::to_string(statusCode) + ")";
+      char buf[64];
+      std::snprintf(buf, sizeof(buf), tr(STR_VOICE_ERR_HTTP_AI), statusCode);
+      result.errorMessage = buf;
     }
     LOG_ERR("VOICE", "API Error %d: %s", statusCode, result.errorMessage.c_str());
   }

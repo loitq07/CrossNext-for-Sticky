@@ -9,7 +9,7 @@ class HalFile;
 
 namespace languagepack {
 static constexpr size_t MAX_TEXT_BYTES = 1024 * 1024;
-static constexpr size_t MAX_ENTRIES = 8192;
+static constexpr size_t MAX_ENTRIES = 16384;
 static constexpr size_t MAX_STRING_BYTES = 8192;
 static constexpr size_t MAX_INSTALLED = 1024;
 static constexpr size_t FILENAME_BYTES = 64;

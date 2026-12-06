@@ -1,6 +1,7 @@
 #include "InstapaperActivity.h"
 
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 #include <Utf8.h>
@@ -198,7 +199,7 @@ void InstapaperActivity::performDisconnect() {
   // function had no busy state of any kind: the panel held the DISCONNECT
   // confirm -- the question the reader had just answered -- for the length of
   // a handshake, which reads as the wipe having hung half way.
-  paintBusyNow("DISCONNECTING");
+  paintBusyNow(tr(STR_INSTA_DISCONNECTING));
 
   // Best-effort server revoke, and only if the radio is already up. Possession
   // of the device token is the whole authorization -- POST /api/pair/abandon
@@ -276,7 +277,7 @@ void InstapaperActivity::loop() {
         // blocking TLS call on the same client, one switch branch away, and
         // without it the QR code sits frozen on the glass through the
         // handshake. #306, and fix-the-twin-too.
-        paintBusyNow("CANCELLING");
+        paintBusyNow(tr(STR_INSTA_CANCELLING));
         sync_.pairAbandon(pollToken_, pendingToken_);
         pollToken_.clear();
         pendingToken_.clear();
@@ -379,9 +380,9 @@ void InstapaperActivity::loop() {
       break;
     case instapaperui::ActionSync:
       if (bridge_.paired) {
-        needNetwork(Step::SyncStart, "SYNCING");
+        needNetwork(Step::SyncStart, tr(STR_INSTA_SYNCING));
       } else {
-        needNetwork(Step::PairStart, "GETTING A CODE");
+        needNetwork(Step::PairStart, tr(STR_INSTA_GETTING_CODE));
       }
       break;
     case instapaperui::ActionPagePrev:
@@ -407,7 +408,7 @@ void InstapaperActivity::loop() {
         pendingToken_.clear();
         pollToken_.clear();
         LOG_INF("INSTA", "paired");
-        needNetwork(Step::SyncStart, "SYNCING");
+        needNetwork(Step::SyncStart, tr(STR_INSTA_SYNCING));
       }
       break;
     case instapaperui::ActionNotice:
@@ -435,7 +436,7 @@ bool InstapaperActivity::doPairStart() {
   instapaper::Sync::PairStart start;
   std::string message;
   if (!sync_.pairStart(start, message)) {
-    showNotice("NO LUCK", message);
+    showNotice(tr(STR_HN_UNREACHABLE), message);
     return false;
   }
   RenderLock lock(*this);
@@ -453,7 +454,7 @@ bool InstapaperActivity::doPairPoll() {
   if (result == 0) return true;  // still pending; the QR stays up
   if (result < 0) {
     pollToken_.clear();
-    showNotice("THAT CODE IS GONE", message.empty() ? "Ask for a fresh one." : message);
+    showNotice(tr(STR_INSTA_CODE_GONE), message.empty() ? tr(STR_INSTA_CODE_FRESH) : message);
     return false;
   }
   // Delivered. Nothing is stored until a button on THIS device is pressed:
@@ -511,10 +512,10 @@ bool InstapaperActivity::doSyncStart() {
       bridge_ = instapaper::BridgeState{};
       library_.clearBridgeState();
     }
-    showNotice("NOT SYNCED", message);
+    showNotice(tr(STR_INSTA_NOT_SYNCED), message);
     return false;
   }
-  request(Step::SyncPoll, "SYNCING");
+  request(Step::SyncPoll, tr(STR_INSTA_SYNCING));
   return true;
 }
 
@@ -543,27 +544,21 @@ bool InstapaperActivity::doSyncPoll() {
       finishSync();
       return true;
     }
-    request(Step::Download, "FETCHING ARTICLES");
+    request(Step::Download, tr(STR_INSTA_FETCHING));
     return true;
   }
   if (status == "running" || status == "queued") {
     pollMissedSinceMs_ = 0;
     delay(kPollIntervalMs);
-    request(Step::SyncPoll, "SYNCING");
+    request(Step::SyncPoll, tr(STR_INSTA_SYNCING));
     return true;
   }
-  // An empty verdict is a request that never reached the bridge -- no answer,
-  // no refusal, nothing to show a reader. The job on the other side is not
-  // affected by it: it keeps fetching, and its summary is waiting whenever
-  // the next poll gets through. A full sync takes fifteen seconds of Wi-Fi
-  // over a tunnel, so treating the first lost packet as the end of the sync
-  // threw away work that had already succeeded and said NOT SYNCED about it.
   if (status.empty()) {
     // 0 is the sentinel for "getting through", so never store it as a time.
     if (pollMissedSinceMs_ == 0) pollMissedSinceMs_ = millis() | 1u;
     if (millis() - pollMissedSinceMs_ < kPollMissWindowMs) {
       delay(kPollIntervalMs);
-      request(Step::SyncPoll, "SYNCING");
+      request(Step::SyncPoll, tr(STR_INSTA_SYNCING));
       return true;
     }
   }
@@ -572,10 +567,9 @@ bool InstapaperActivity::doSyncPoll() {
     library_.clearBridgeState();
   }
   if (message.empty()) {
-    message = status.empty() ? "The reader lost contact with the service. Try syncing again."
-                             : "The service stopped answering. Try again.";
+    message = status.empty() ? tr(STR_INSTA_LOST_CONTACT) : tr(STR_INSTA_STOPPED_ANSWERING);
   }
-  showNotice("NOT SYNCED", message);
+  showNotice(tr(STR_INSTA_NOT_SYNCED), message);
   return false;
 }
 
@@ -604,9 +598,9 @@ bool InstapaperActivity::doDownload() {
       LOG_ERR("INSTA", "article %lld did not arrive: %s", static_cast<long long>(id), message.c_str());
     }
   }
-  std::snprintf(busyDetail_, sizeof(busyDetail_), "%d of %d", static_cast<int>(downloadIndex_),
+  std::snprintf(busyDetail_, sizeof(busyDetail_), tr(STR_INSTA_PROGRESS_OF_FMT), static_cast<int>(downloadIndex_),
                 static_cast<int>(toDownload_.size()));
-  request(Step::Download, "FETCHING ARTICLES");
+  request(Step::Download, tr(STR_INSTA_FETCHING));
   return true;
 }
 
@@ -620,45 +614,39 @@ void InstapaperActivity::finishSync() {
   // on the device: an article that could not be prepared, one that did not
   // arrive, and the ones still to come. Saying SYNCED and leaving a gap is
   // the failure this paragraph exists to avoid.
-  char body[224];
+  char body[384];
   int used = 0;
-  // The upward half, first, because it is the half a reader did on purpose and
-  // the half that used to be invisible: a sync that pushed an archive and one
-  // that did nothing both said "0 new or updated", to the byte.
-  //
-  // Archives are reported from what the service CONFIRMED. An intent it
-  // refused stays pending and is re-sent, so counting what was OFFERED here
-  // would be a sentence about something that did not happen.
   const int archived = static_cast<int>(summary_.archived.size());
   if (archived > 0 || sentPositions_ > 0) {
-    used = std::snprintf(body, sizeof(body), "Sent up:");
+    used = std::snprintf(body, sizeof(body), "%s", tr(STR_INSTA_SENT_UP));
     if (archived > 0 && used > 0 && used < static_cast<int>(sizeof(body))) {
-      used +=
-          std::snprintf(body + used, sizeof(body) - used, " %d archived%s", archived, sentPositions_ > 0 ? "," : ".");
+      used += std::snprintf(body + used, sizeof(body) - used, tr(STR_INSTA_ARCHIVED_COUNT_FMT), archived,
+                            sentPositions_ > 0 ? "," : ".");
     }
     if (sentPositions_ > 0 && used > 0 && used < static_cast<int>(sizeof(body))) {
-      used += std::snprintf(body + used, sizeof(body) - used, " %d reading position%s.", sentPositions_,
-                            sentPositions_ == 1 ? "" : "s");
+      used += std::snprintf(body + used, sizeof(body) - used,
+                            sentPositions_ == 1 ? tr(STR_INSTA_POS_ONE_FMT) : tr(STR_INSTA_POS_MANY_FMT),
+                            sentPositions_);
     }
   }
   // Appended, never restarted. Writing the down count from body[0] on a full
   // buffer would silently drop the half above it.
   if (used == 0) {
-    used = std::snprintf(body, sizeof(body), "%d new or updated.", downloaded_);
+    used = std::snprintf(body, sizeof(body), tr(STR_INSTA_NEW_UPDATED_FMT), downloaded_);
   } else if (used < static_cast<int>(sizeof(body))) {
-    used += std::snprintf(body + used, sizeof(body) - used, " %d new or updated.", downloaded_);
+    used += std::snprintf(body + used, sizeof(body) - used, tr(STR_INSTA_SPACE_NEW_UPDATED_FMT), downloaded_);
   }
   if (summary_.withheld > 0 && used > 0 && used < static_cast<int>(sizeof(body))) {
-    used += std::snprintf(body + used, sizeof(body) - used, " %d more next sync.", summary_.withheld);
+    used += std::snprintf(body + used, sizeof(body) - used, tr(STR_INSTA_MORE_NEXT_FMT), summary_.withheld);
   }
   if (summary_.failed > 0 && used > 0 && used < static_cast<int>(sizeof(body))) {
-    used += std::snprintf(body + used, sizeof(body) - used, " %d Instapaper could not prepare.", summary_.failed);
+    used += std::snprintf(body + used, sizeof(body) - used, tr(STR_INSTA_COULD_NOT_PREP_FMT), summary_.failed);
   }
   if (downloadFailures_ > 0 && used > 0 && used < static_cast<int>(sizeof(body))) {
-    std::snprintf(body + used, sizeof(body) - used, " %d did not arrive; sync again.", downloadFailures_);
+    std::snprintf(body + used, sizeof(body) - used, tr(STR_INSTA_DID_NOT_ARRIVE_FMT), downloadFailures_);
   }
   const bool clean = summary_.failed == 0 && downloadFailures_ == 0;
-  showNotice(clean ? "SYNCED" : "SYNCED, MOSTLY", body);
+  showNotice(clean ? tr(STR_INSTA_SYNCED) : tr(STR_INSTA_SYNCED_MOSTLY), body);
 }
 
 // --- Reading -------------------------------------------------------------
@@ -668,14 +656,14 @@ void InstapaperActivity::openArticle(const int64_t id) {
   if (article == nullptr) return;
 
   if (!library_.readArticle(id, document_) || document_.empty()) {
-    showNotice("NOT ON THE CARD", "This one did not finish downloading. Sync again to fetch it.");
+    showNotice(tr(STR_INSTA_NOT_ON_CARD), tr(STR_INSTA_NOT_FINISHED));
     return;
   }
   if (!article->renderable) {
     // Said at the moment it is known, on its own screen, rather than marked in
     // the list: the list would be claiming something about text it has not
     // opened. The Hacker News gate's lesson, applied to a different failure.
-    showNotice("NOT SHOWABLE HERE", "This article is written in a script this reader has no letters for.", true);
+    showNotice(tr(STR_INSTA_NOT_SHOWABLE), tr(STR_INSTA_NO_GLYPHS), true);
     return;
   }
 
@@ -813,7 +801,7 @@ void InstapaperActivity::render(RenderLock&&) {
       model.headline = noticeHeadline_.c_str();
       model.message = noticeMessage_.c_str();
       if (noticeUnreadable_) model.mark = &icon_unreadable_32;
-      model.actionLabel = "BACK TO THE LIST";
+      model.actionLabel = tr(STR_HN_BACK_TO_LIST);
       instapaperui::buildNotice(screen, model);
       what = "Instapaper notice";
       break;
@@ -950,15 +938,14 @@ void InstapaperActivity::render(RenderLock&&) {
           rowIds_.push_back(article->id);
           const char* title = article->title.empty() ? article->domain.c_str() : article->title.c_str();
           rowLabels_.push_back(toybox::fitLines(target, title, titleWidth, 1, titleStyle));
-          char subtitle[64];
-          std::snprintf(subtitle, sizeof(subtitle), "%u min%s%s", static_cast<unsigned>(article->minutes),
-                        article->domain.empty() ? "" : ", ", article->domain.c_str());
+          char subtitle[80];
+          std::snprintf(subtitle, sizeof(subtitle), tr(STR_INSTA_MIN_SUFFIX_FMT),
+                        static_cast<unsigned>(article->minutes), article->domain.empty() ? "" : ", ",
+                        article->domain.c_str());
           rowSubtitles_.push_back(subtitle);
-          // "%d%%"
-          constexpr int kValueChars = toybox::kIntChars + toybox::literalChars("%") + 1;
-          char value[kValueChars] = "";
+          char value[24] = "";
           if (article->progress >= 0.995f) {
-            std::snprintf(value, sizeof(value), "DONE");
+            std::snprintf(value, sizeof(value), "%s", tr(STR_INSTA_DONE));
           } else if (article->progress > 0.01f) {
             std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(article->progress * 100.0f + 0.5f));
           }
@@ -1063,7 +1050,8 @@ void InstapaperActivity::render(RenderLock&&) {
   // side keys page the list, and the only thing that said otherwise was an
   // inverted row pretending to be a cursor, which is gone.
   const bool reading = phase_ == Phase::Reading;
-  const auto labels = mappedInput.mapLabels("Back", "", reading ? "Prev" : "Up", reading ? "Next" : "Down");
+  const auto labels = mappedInput.mapLabels(tr(STR_QUEST_BACK), "", reading ? tr(STR_READING_PREV) : tr(STR_DIR_UP),
+                                            reading ? tr(STR_READING_NEXT) : tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();
 

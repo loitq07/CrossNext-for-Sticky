@@ -4,6 +4,7 @@
 
 #include <Arduino.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Imu.h>
 
 #include <algorithm>
@@ -99,13 +100,7 @@ struct EdcToolsActivity::Impl {
 
   void loadCard() {
     if (!Storage.readFileToString(kTag, "/.crosspoint/edc_card.txt", 2048, cardText) || cardText.empty()) {
-      cardText =
-          "EMERGENCY / EDC OWNER CARD\n"
-          "Put your info in /.crosspoint/edc_card.txt\n\n"
-          "ICE Contact: Set in SD card\n"
-          "Allergies: None listed\n"
-          "Device: reTerminal E1001 Sticky\n"
-          "Firmware: CrossNext";
+      cardText = tr(STR_EDC_CARD_DEFAULT);
     }
   }
 };
@@ -237,11 +232,11 @@ void EdcToolsActivity::loop() {
 void EdcToolsActivity::render(RenderLock&&) {
   if (!impl_) return;
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "EDC FIELD TOOLS", false);
+  pixelui::drawHeader(renderer, tr(STR_EDC_TITLE), false);
 
   if (impl_->tab == Tab::Level) {
     if (!impl_->imuOk) {
-      renderer.drawText(toybox::kDisplayFontId, 40, 260, "IMU sensor unavailable", true);
+      renderer.drawText(toybox::kDisplayFontId, 40, 260, tr(STR_EDC_IMU_UNAVAIL), true);
     } else {
       const auto& r = impl_->levelReading;
       const int dx = r.x - impl_->zeroX;
@@ -264,22 +259,28 @@ void EdcToolsActivity::render(RenderLock&&) {
       }
       fillCircleScan(renderer, bx, by, 22, true);
 
-      char ang[48];
+      char ang[64];
       if (r.mode == lvl::FLAT) {
-        std::snprintf(ang, sizeof(ang), "X %+d.%d deg   Y %+d.%d deg", dx / 10, std::abs(dx % 10), dy / 10,
+        std::snprintf(ang, sizeof(ang), tr(STR_EDC_ANG_XY_FORMAT), dx / 10, std::abs(dx % 10), dy / 10,
                       std::abs(dy % 10));
       } else {
-        std::snprintf(ang, sizeof(ang), "EDGE %+d.%d deg", de / 10, std::abs(de % 10));
+        std::snprintf(ang, sizeof(ang), tr(STR_EDC_ANG_EDGE_FORMAT), de / 10, std::abs(de % 10));
       }
       renderer.drawText(toybox::kDisplayFontId, (kW - renderer.getTextWidth(toybox::kDisplayFontId, ang)) / 2, 512, ang,
                         true);
-      const char* status = level ? "LEVEL" : "TILTED";
+      const char* status = level ? tr(STR_EDC_LEVEL_OK) : tr(STR_EDC_TILTED);
       renderer.drawText(toybox::kUiFontId, (kW - renderer.getTextWidth(toybox::kUiFontId, status)) / 2, 560, status, true);
     }
     renderer.fillRoundedRect(40, 616, 190, 64, 10, Black);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 88, 616, 64, "SET ZERO", false);
+    const char* zeroLbl = tr(STR_EDC_SET_ZERO);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             40 + (190 - renderer.getTextWidth(toybox::kButtonFontId, zeroLbl)) / 2, 616, 64, zeroLbl,
+                             false);
     renderer.drawRoundedRect(250, 616, 190, 64, 2, 10, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 314, 616, 64, "RESET", true);
+    const char* resetLbl = tr(STR_EDC_RESET);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             250 + (190 - renderer.getTextWidth(toybox::kButtonFontId, resetLbl)) / 2, 616, 64, resetLbl,
+                             true);
   } else if (impl_->tab == Tab::Convert) {
     char hdr[40];
     std::snprintf(hdr, sizeof(hdr), "%s  ->  %s", uVon(impl_->conv), uNach(impl_->conv));
@@ -296,11 +297,11 @@ void EdcToolsActivity::render(RenderLock&&) {
     renderer.drawRoundedRect(20, 156, kW - 40, 106, 2, 10, true);
     toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, 34, 156, 106, out, true);
 
-    static constexpr const char* kKeys[4][4] = {
+    const char* kKeys[4][4] = {
         {"7", "8", "9", "<X"},
         {"4", "5", "6", "C"},
         {"1", "2", "3", "+/-"},
-        {"0", ".", "SWAP", ""},
+        {"0", ".", tr(STR_EDC_SWAP), ""},
     };
     for (int r = 0; r < 4; ++r) {
       for (int c = 0; c < 4; ++c) {
@@ -327,7 +328,7 @@ void EdcToolsActivity::render(RenderLock&&) {
   }
 
   renderer.drawLine(0, 724, kW, 724, true);
-  const char* tabs[3] = {"LEVEL", "CONVERT", "ICE CARD"};
+  const char* tabs[3] = {tr(STR_EDC_TAB_LEVEL), tr(STR_EDC_TAB_CONVERT), tr(STR_EDC_TAB_ICE)};
   for (int i = 0; i < 3; ++i) {
     const int x = i * (kW / 3);
     const bool active = (static_cast<int>(impl_->tab) == i);

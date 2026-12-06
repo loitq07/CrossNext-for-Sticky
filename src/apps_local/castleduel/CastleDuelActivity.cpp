@@ -42,8 +42,6 @@ constexpr int kAnglePlusX = 312;
 constexpr int kPowerMinusX = 398;
 constexpr int kPowerPlusX = 512;
 
-bool isViLang() { return I18N.getLanguage() == Language::VI; }
-
 int clampInt(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 bool inCircle(int x, int y, int cx, int cy, int r) {
@@ -119,8 +117,7 @@ void CastleDuelActivity::newWorld() {
   wind_ = static_cast<int>(random(-5, 6));
   angle_[0] = angle_[1] = 45;
   power_[0] = power_[1] = 55;
-  std::snprintf(statusMsg_, sizeof(statusMsg_), "%s",
-                isViLang() ? "Phe Cờ Đặc bắn trước" : "Solid flag starts");
+  std::snprintf(statusMsg_, sizeof(statusMsg_), "%s", tr(STR_CASTLE_SOLID_STARTS));
 }
 
 void CastleDuelActivity::cannonPos(int player, int& x, int& y) const {
@@ -193,26 +190,24 @@ void CastleDuelActivity::fireShot() {
   if (gameOver_) return;
   int hx = 0, hy = 0;
   const int hit = simulateShot(turn_, angle_[turn_], power_[turn_], hx, hy, true);
-  const char* who = (turn_ == 0) ? (isViLang() ? "Cờ Đặc" : "Solid")
-                                 : (vsAi_ ? "Sticky" : (isViLang() ? "Cờ Viền" : "Ring"));
+  const char* who = (turn_ == 0) ? tr(STR_CASTLE_SOLID) : (vsAi_ ? "Sticky" : tr(STR_CASTLE_RING));
   if (hit >= 0) {
     hp_[hit] = std::max(0, hp_[hit] - 1);
     carveCrater(hx, terrain_[castleX_[hit]], 10);
     if (hp_[hit] == 0) {
       gameOver_ = true;
-      const char* winner = (hit == 0) ? (vsAi_ ? "Sticky" : (isViLang() ? "Cờ Viền" : "Ring"))
-                                      : (isViLang() ? "Cờ Đặc" : "Solid");
-      std::snprintf(statusMsg_, sizeof(statusMsg_), isViLang() ? "%s thắng!" : "%s wins!", winner);
+      const char* winner = (hit == 0) ? (vsAi_ ? "Sticky" : tr(STR_CASTLE_RING)) : tr(STR_CASTLE_SOLID);
+      std::snprintf(statusMsg_, sizeof(statusMsg_), tr(STR_CASTLE_WINS_FORMAT), winner);
     } else {
-      std::snprintf(statusMsg_, sizeof(statusMsg_), isViLang() ? "%s bắn trúng!" : "%s hits!", who);
+      std::snprintf(statusMsg_, sizeof(statusMsg_), tr(STR_CASTLE_HITS_FORMAT), who);
     }
     haptic_feedback::touchAction(true);
   } else if (hit == -1) {
     carveCrater(hx, hy, 16);
-    std::snprintf(statusMsg_, sizeof(statusMsg_), isViLang() ? "%s: trượt" : "%s: missed", who);
+    std::snprintf(statusMsg_, sizeof(statusMsg_), tr(STR_CASTLE_MISSED_FORMAT), who);
     haptic_feedback::touchAction();
   } else {
-    std::snprintf(statusMsg_, sizeof(statusMsg_), isViLang() ? "%s: ra ngoài" : "%s: out", who);
+    std::snprintf(statusMsg_, sizeof(statusMsg_), tr(STR_CASTLE_OUT_FORMAT), who);
     haptic_feedback::touchAction();
   }
   ++turns_;
@@ -294,9 +289,9 @@ void CastleDuelActivity::drawField(bool showAim) const {
 
   char buf[32];
   if (wind_ == 0) {
-    std::snprintf(buf, sizeof(buf), "%s", isViLang() ? "Lặng gió" : "No wind");
+    std::snprintf(buf, sizeof(buf), "%s", tr(STR_CASTLE_NO_WIND));
   } else {
-    std::snprintf(buf, sizeof(buf), isViLang() ? "Gió %d" : "Wind %d", std::abs(wind_));
+    std::snprintf(buf, sizeof(buf), tr(STR_CASTLE_WIND_FORMAT), std::abs(wind_));
   }
   const int tw = renderer.getTextWidth(toybox::kButtonFontId, buf);
   renderer.drawText(toybox::kButtonFontId, (kW - tw) / 2, kFieldY + 8, buf, true);
@@ -351,14 +346,12 @@ void CastleDuelActivity::drawHud() const {
   // Mode pill
   const int pillR = chrome::lightHeader ? 8 : 0;
   renderer.drawRoundedRect(kModeX, kModeY, kModeW, kModeH, 2, pillR, true);
-  const char* modeLbl = vsAi_ ? (isViLang() ? "Đấu Sticky" : "vs. Sticky")
-                              : (isViLang() ? "2 Người" : "2 Players");
+  const char* modeLbl = vsAi_ ? tr(STR_CASTLE_VS_AI) : tr(STR_CASTLE_2P);
   drawCentered(toybox::kButtonFontId, kModeX, kModeY, kModeW, kModeH, modeLbl, true);
 
   if (gameOver_) {
     renderer.drawText(toybox::kUiFontId, 180, kModeY + 4, statusMsg_, true);
-    renderer.drawText(toybox::kButtonFontId, 180, kModeY + 30,
-                      isViLang() ? "Chạm để chơi ván mới" : "Tap anywhere for new game", true);
+    renderer.drawText(toybox::kButtonFontId, 180, kModeY + 30, tr(STR_CASTLE_TAP_NEW), true);
     return;
   }
 
@@ -368,7 +361,7 @@ void CastleDuelActivity::drawHud() const {
   };
 
   char buf[24];
-  const char* angTitle = isViLang() ? "Góc" : "Angle";
+  const char* angTitle = tr(STR_CASTLE_ANGLE);
   const int aw = renderer.getTextWidth(toybox::kTileFontId, angTitle);
   renderer.drawText(toybox::kTileFontId, (kAngleMinusX + kAnglePlusX - aw) / 2, kHudY + 6, angTitle, true);
   drawRoundBtn(kAngleMinusX, "-");
@@ -377,7 +370,7 @@ void CastleDuelActivity::drawHud() const {
   drawCentered(toybox::kUiFontId, kAngleMinusX + kBtnR, kBtnY - 16,
                kAnglePlusX - kAngleMinusX - kBtnR * 2, 32, buf, true);
 
-  const char* pwrTitle = isViLang() ? "Lực" : "Power";
+  const char* pwrTitle = tr(STR_CASTLE_POWER);
   const int pw = renderer.getTextWidth(toybox::kTileFontId, pwrTitle);
   renderer.drawText(toybox::kTileFontId, (kPowerMinusX + kPowerPlusX - pw) / 2, kHudY + 6, pwrTitle, true);
   drawRoundBtn(kPowerMinusX, "-");
@@ -386,9 +379,9 @@ void CastleDuelActivity::drawHud() const {
   drawCentered(toybox::kUiFontId, kPowerMinusX + kBtnR, kBtnY - 16,
                kPowerPlusX - kPowerMinusX - kBtnR * 2, 32, buf, true);
 
-  const char* turnLbl = aiPending_ ? (isViLang() ? "Sticky ngắm..." : "Sticky aims...")
-                                   : (turn_ == 0 ? (isViLang() ? "Lượt Cờ Đặc" : "Solid flag")
-                                                 : (vsAi_ ? "Sticky" : (isViLang() ? "Lượt Cờ Viền" : "Ring flag")));
+  const char* turnLbl =
+      aiPending_ ? tr(STR_CASTLE_AI_AIMS)
+                 : (turn_ == 0 ? tr(STR_CASTLE_SOLID_TURN) : (vsAi_ ? "Sticky" : tr(STR_CASTLE_RING_TURN)));
   const int tw = renderer.getTextWidth(toybox::kTileFontId, turnLbl);
   renderer.drawText(toybox::kTileFontId, 635 - tw / 2, kBtnY - 8, turnLbl, true);
 
@@ -396,15 +389,15 @@ void CastleDuelActivity::drawHud() const {
   renderer.drawRoundedRect(kFireX - kFireR, kFireY - kFireR, kFireR * 2, kFireR * 2, 2, kFireR, true);
   renderer.drawRoundedRect(kFireX - (kFireR - 4), kFireY - (kFireR - 4), (kFireR - 4) * 2, (kFireR - 4) * 2, 2,
                            kFireR - 4, true);
-  drawCentered(toybox::kButtonFontId, kFireX - kFireR, kFireY - kFireR, kFireR * 2, kFireR * 2,
-               isViLang() ? "BẮN" : "FIRE", true);
+  drawCentered(toybox::kButtonFontId, kFireX - kFireR, kFireY - kFireR, kFireR * 2, kFireR * 2, tr(STR_CASTLE_FIRE),
+               true);
 }
 
 void CastleDuelActivity::render(RenderLock&&) {
   renderer.clearScreen();
 
   char title[48];
-  std::snprintf(title, sizeof(title), isViLang() ? "PHÁO THÀNH  %d:%d" : "CASTLE DUEL  %d:%d", hp_[0], hp_[1]);
+  std::snprintf(title, sizeof(title), tr(STR_CASTLE_HEADER_FORMAT), hp_[0], hp_[1]);
   pixelui::drawHeader(renderer, title, true);
 
   drawField(true);
@@ -489,7 +482,7 @@ bool CastleDuelActivity::handleTap(int x, int y) {
     const float ddy = static_cast<float>(ky - y);
     angle_[turn_] = clampInt(static_cast<int>(std::lround(std::atan2(ddy, std::max(ddx, 1.0f)) / kDegToRad)), 5, 85);
     power_[turn_] = clampInt(static_cast<int>(std::sqrt(ddx * ddx + ddy * ddy) / 2.5f), 10, 100);
-    std::snprintf(statusMsg_, sizeof(statusMsg_), "%s", isViLang() ? "Đang ngắm" : "Aiming");
+    std::snprintf(statusMsg_, sizeof(statusMsg_), "%s", tr(STR_CASTLE_AIMING));
     haptic_feedback::touchAction();
     return true;
   }

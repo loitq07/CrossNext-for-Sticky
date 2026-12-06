@@ -361,19 +361,19 @@ void ruler(GfxRenderer& renderer) {
   const int cardY = (h - cardH) / 2;
   renderer.drawRect(cardX, cardY, cardW, cardH, 2, true);
 
-  renderer.drawText(UI_12_FONT_ID, cardX + 30, cardY + 25, "BEZEL CALIBRATION RULER");
-  renderer.drawText(SMALL_FONT_ID, cardX + 30, cardY + 70, "Device: Seeed Sticky (480x800)");
+  renderer.drawText(UI_12_FONT_ID, cardX + 30, cardY + 25, tr(STR_BEZEL_TITLE));
+  renderer.drawText(SMALL_FONT_ID, cardX + 30, cardY + 70, tr(STR_BEZEL_DEVICE));
 
-  char insetsBuf[64];
+  char insetsBuf[80];
   int top = 0, right = 0, bottom = 0, left = 0;
   renderer.getOrientedViewableTRBL(&top, &right, &bottom, &left);
-  std::snprintf(insetsBuf, sizeof(insetsBuf), "Current Insets: T:%d R:%d B:%d L:%d", top, right, bottom, left);
+  std::snprintf(insetsBuf, sizeof(insetsBuf), tr(STR_BEZEL_INSETS_FORMAT), top, right, bottom, left);
   renderer.drawText(SMALL_FONT_ID, cardX + 30, cardY + 110, insetsBuf);
 
-  renderer.drawText(SMALL_FONT_ID, cardX + 30, cardY + 160, "Look straight on at the screen edges.");
-  renderer.drawText(SMALL_FONT_ID, cardX + 30, cardY + 185, "The smallest tick visible is the hidden px.");
+  renderer.drawText(SMALL_FONT_ID, cardX + 30, cardY + 160, tr(STR_BEZEL_HINT_1));
+  renderer.drawText(SMALL_FONT_ID, cardX + 30, cardY + 185, tr(STR_BEZEL_HINT_2));
 
   renderer.drawRect(cardX + 40, cardY + 235, cardW - 80, 50, 2, true);
-  renderer.drawText(UI_10_FONT_ID, cardX + 85, cardY + 252, "TAP SCREEN TO EXIT");
+  renderer.drawText(UI_10_FONT_ID, cardX + 85, cardY + 252, tr(STR_BEZEL_EXIT));
 }
 }  // namespace toolsui

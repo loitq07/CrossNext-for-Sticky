@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <BatteryMonitor.h>
 #include <EnvironmentSensor.h>
+#include <I18n.h>
 #include <Imu.h>
 
 #include <algorithm>
@@ -162,10 +163,10 @@ void StickyLabActivity::loop() {
 void StickyLabActivity::render(RenderLock&&) {
   if (!impl_) return;
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "STICKY LAB WORKBENCH", false);
+  pixelui::drawHeader(renderer, tr(STR_LAB_TITLE), false);
 
   if (impl_->station == Station::DitherLab) {
-    renderer.drawText(toybox::kUiFontId, 20, 82, "Dither & Pattern Test", true);
+    renderer.drawText(toybox::kUiFontId, 20, 82, tr(STR_LAB_DITHER_TITLE), true);
     renderer.fillRectDither(20, 126, 100, 110, White);
     renderer.drawRect(20, 126, 100, 110, true);
     renderer.fillRectDither(130, 126, 100, 110, LightGray);
@@ -174,7 +175,7 @@ void StickyLabActivity::render(RenderLock&&) {
     renderer.drawRect(240, 126, 100, 110, true);
     renderer.fillRect(350, 126, 110, 110, true);
 
-    renderer.drawText(toybox::kTileFontId, 44, 246, "White        LightGray      DarkGray        Black", true);
+    renderer.drawText(toybox::kTileFontId, 44, 246, tr(STR_LAB_SWATCHES), true);
 
     // Resolution stripes 1px..4px
     for (int step = 1; step <= 4; ++step) {
@@ -182,16 +183,16 @@ void StickyLabActivity::render(RenderLock&&) {
       for (int x = 20; x < 460; x += step * 2) {
         renderer.fillRect(x, sy, step, 68, true);
       }
-      char lb[24];
-      std::snprintf(lb, sizeof(lb), "%dpx pitch (%d%% duty)", step, 50);
+      char lb[48];
+      std::snprintf(lb, sizeof(lb), tr(STR_LAB_PITCH_FORMAT), step, 50);
       renderer.drawText(toybox::kTileFontId, 20, sy + 74, lb, true);
     }
   } else if (impl_->station == Station::RefreshBench) {
-    renderer.drawText(toybox::kDisplayFontId, 24, 92, "Waveform & Latency", true);
-    char b[64];
-    std::snprintf(b, sizeof(b), "Last FULL refresh: %lu ms", static_cast<unsigned long>(impl_->lastFullMs));
+    renderer.drawText(toybox::kDisplayFontId, 24, 92, tr(STR_LAB_WAVEFORM), true);
+    char b[80];
+    std::snprintf(b, sizeof(b), tr(STR_LAB_LAST_FULL_FORMAT), static_cast<unsigned long>(impl_->lastFullMs));
     renderer.drawText(toybox::kUiFontId, 24, 152, b, true);
-    std::snprintf(b, sizeof(b), "Last FAST refresh: %lu ms", static_cast<unsigned long>(impl_->lastFastMs));
+    std::snprintf(b, sizeof(b), tr(STR_LAB_LAST_FAST_FORMAT), static_cast<unsigned long>(impl_->lastFastMs));
     renderer.drawText(toybox::kUiFontId, 24, 194, b, true);
 
     // High-contrast checkerboard stress pattern
@@ -202,13 +203,22 @@ void StickyLabActivity::render(RenderLock&&) {
     }
 
     renderer.fillRoundedRect(30, 380, 200, 74, 10, Black);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 66, 380, 74, "FULL TEST", false);
+    const char* fullLbl = tr(STR_LAB_FULL_TEST);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             30 + (200 - renderer.getTextWidth(toybox::kButtonFontId, fullLbl)) / 2, 380, 74, fullLbl,
+                             false);
     renderer.drawRoundedRect(250, 380, 200, 74, 2, 10, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 286, 380, 74, "FAST TEST", true);
+    const char* fastLbl = tr(STR_LAB_FAST_TEST);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             250 + (200 - renderer.getTextWidth(toybox::kButtonFontId, fastLbl)) / 2, 380, 74, fastLbl,
+                             true);
   } else if (impl_->station == Station::TouchPad) {
-    renderer.drawText(toybox::kUiFontId, 20, 82, "GT911 Touch Crosshair & Trail", true);
+    renderer.drawText(toybox::kUiFontId, 20, 82, tr(STR_LAB_TOUCH_TITLE), true);
     renderer.drawRoundedRect(330, 74, 130, 44, 1, 8, true);
-    toybox::drawCapsCentered(renderer, toybox::kButtonFontId, 366, 74, 44, "CLEAR", true);
+    const char* clrLbl = tr(STR_LAB_CLEAR);
+    toybox::drawCapsCentered(renderer, toybox::kButtonFontId,
+                             330 + (130 - renderer.getTextWidth(toybox::kButtonFontId, clrLbl)) / 2, 74, 44, clrLbl,
+                             true);
     renderer.drawRect(16, 130, kW - 32, 570, true);
 
     const int n = std::min(impl_->touchCount, 32);
@@ -218,15 +228,15 @@ void StickyLabActivity::render(RenderLock&&) {
     }
     if (impl_->touchCount > 0) {
       const auto& last = impl_->touchPts[(impl_->touchCount - 1) % 32];
-      char xy[32];
-      std::snprintf(xy, sizeof(xy), "Last touch: (%d, %d) [%d]", last.first, last.second, impl_->touchCount);
+      char xy[48];
+      std::snprintf(xy, sizeof(xy), tr(STR_LAB_LAST_TOUCH_FORMAT), last.first, last.second, impl_->touchCount);
       renderer.drawText(toybox::kTileFontId, 24, 704, xy, true);
     }
   } else {
-    renderer.drawText(toybox::kDisplayFontId, 20, 86, "Live Hardware Probes", true);
-    char b[72];
+    renderer.drawText(toybox::kDisplayFontId, 20, 86, tr(STR_LAB_PROBES_TITLE), true);
+    char b[80];
     renderer.drawRoundedRect(20, 146, kW - 40, 140, 2, 10, true);
-    renderer.drawText(toybox::kButtonFontId, 34, 160, "6-AXIS IMU", true);
+    renderer.drawText(toybox::kButtonFontId, 34, 160, tr(STR_LAB_IMU_CARD), true);
     if (impl_->imuOk) {
       std::snprintf(b, sizeof(b), "Accel: X=%+.2fg  Y=%+.2fg  Z=%+.2fg", impl_->imuSample.ax, impl_->imuSample.ay,
                     impl_->imuSample.az);
@@ -235,25 +245,26 @@ void StickyLabActivity::render(RenderLock&&) {
                     impl_->imuSample.gz);
       renderer.drawText(toybox::kButtonFontId, 34, 240, b, true);
     } else {
-      renderer.drawText(toybox::kUiFontId, 34, 204, "IMU not detected", true);
+      renderer.drawText(toybox::kUiFontId, 34, 204, tr(STR_LAB_IMU_NONE), true);
     }
 
     renderer.drawRoundedRect(20, 304, kW - 40, 130, 2, 10, true);
-    renderer.drawText(toybox::kButtonFontId, 34, 318, "ENVIRONMENT (SHT40)", true);
+    renderer.drawText(toybox::kButtonFontId, 34, 318, tr(STR_LAB_ENV_CARD), true);
     if (impl_->envOk) {
       const float dew = impl_->tempC - ((100.0f - impl_->humPct) / 5.0f);
       std::snprintf(b, sizeof(b), "%.1f C    |    %.0f%% RH", impl_->tempC, impl_->humPct);
       renderer.drawText(toybox::kDisplayFontId, 34, 352, b, true);
-      std::snprintf(b, sizeof(b), "Approx dew point: %.1f C", dew);
+      std::snprintf(b, sizeof(b), tr(STR_LAB_DEW_FORMAT), dew);
       renderer.drawText(toybox::kTileFontId, 34, 398, b, true);
     } else {
-      renderer.drawText(toybox::kUiFontId, 34, 360, "SHT40 unavailable", true);
+      renderer.drawText(toybox::kUiFontId, 34, 360, tr(STR_LAB_ENV_NONE), true);
     }
 
     renderer.drawRoundedRect(20, 452, kW - 40, 140, 2, 10, true);
-    renderer.drawText(toybox::kButtonFontId, 34, 466, "POWER & FUEL GAUGE", true);
+    renderer.drawText(toybox::kButtonFontId, 34, 466, tr(STR_LAB_PWR_CARD), true);
     std::snprintf(b, sizeof(b), "SoC: %u%%   Cell: %u mV   %s", static_cast<unsigned>(impl_->bat.percentage),
-                  static_cast<unsigned>(impl_->bat.millivolts), impl_->bat.charging ? "CHARGING" : "DISCHARGING");
+                  static_cast<unsigned>(impl_->bat.millivolts),
+                  impl_->bat.charging ? tr(STR_LAB_CHG) : tr(STR_LAB_DISCHG));
     renderer.drawText(toybox::kUiFontId, 34, 504, b, true);
     std::snprintf(b, sizeof(b), "PM1 VIN: %ld mV   VOUT: %ld mV", static_cast<long>(impl_->bat.pm1VinMv),
                   static_cast<long>(impl_->bat.pm1VinOutMv));
@@ -261,7 +272,8 @@ void StickyLabActivity::render(RenderLock&&) {
   }
 
   renderer.drawLine(0, 724, kW, 724, true);
-  const char* tabs[4] = {"DITHER", "REFRESH", "TOUCH", "SENSORS"};
+  const char* tabs[4] = {tr(STR_LAB_TAB_DITHER), tr(STR_LAB_TAB_REFRESH), tr(STR_LAB_TAB_TOUCH),
+                         tr(STR_LAB_TAB_SENSORS)};
   for (int i = 0; i < 4; ++i) {
     const int x = i * (kW / 4);
     const bool active = (static_cast<int>(impl_->station) == i);

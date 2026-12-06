@@ -69,8 +69,10 @@ class PickerTool : public ToolApp {
 
   const char* title() const override {
     if (_screen == Screen::Typing)
-      return _typeFor == TypeFor::Item ? "ADD A CHOICE" : _typeFor == TypeFor::NewList ? "NEW LIST" : "RENAME LIST";
-    if (_screen == Screen::Lists) return "LISTS";
+      return _typeFor == TypeFor::Item ? tr(STR_TB_PICK_ADD_CHOICE)
+                                      : (_typeFor == TypeFor::NewList ? tr(STR_TB_PICK_NEW_LIST)
+                                                                      : tr(STR_TB_PICK_RENAME_LIST));
+    if (_screen == Screen::Lists) return tr(STR_TB_PICK_LISTS);
     return _bar;
   }
 
@@ -128,7 +130,7 @@ class PickerTool : public ToolApp {
     const TRect R = REEL;
     c.drawRect(R.x, R.y, R.w, R.h, 3, true);
     if (_count == 0) {
-      c.textInBox(R.x, R.y, R.w, R.h, "no choices yet", TS_LARGE, true, true);
+      c.textInBox(R.x, R.y, R.w, R.h, tr(STR_TB_PICK_NO_CHOICES), TS_LARGE, true, true);
     } else {
       const bool landed = _picked >= 0 && _rollLeft == 0;
       for (int k = 0; k < REEL_ROWS; k++) {
@@ -154,27 +156,27 @@ class PickerTool : public ToolApp {
 
     // --- what it landed on -------------------------------------------------
     if (_picked >= 0 && _rollLeft == 0 && _picked < _count) {
-      c.textTrackedCentered(c.width() / 2, 372, "IT LANDED ON", TS_MED, true, true, 3);
+      c.textTrackedCentered(c.width() / 2, 372, tr(STR_TB_PICK_LANDED), TS_MED, true, true, 3);
       const int len = uni::count(_items[_picked]);
       const TSize sz = len <= 10 ? TS_HUGE : TS_LARGE;
       c.textCentered(c.width() / 2, 408, _items[_picked], scriptFloor(_items[_picked], sz), true, true);
     } else if (_rollLeft > 0) {
-      c.textCentered(c.width() / 2, 392, "rolling...", TS_LARGE, true);
+      c.textCentered(c.width() / 2, 392, tr(STR_TB_PICK_ROLLING), TS_LARGE, true);
     } else {
-      c.textCentered(c.width() / 2, 392, _count ? "spin, and it stops on one" : "add some choices first",
-                     TS_MED, true);
+      c.textCentered(c.width() / 2, 392, _count ? tr(STR_TB_PICK_SPIN_HINT) : tr(STR_TB_PICK_ADD_HINT), TS_MED, true);
     }
 
-    c.button(SPIN.x, SPIN.y, SPIN.w, SPIN.h, _picked >= 0 ? "Spin again" : "Spin", _count > 0, TS_LARGE);
-    c.button(LIST_BTN.x, LIST_BTN.y, LIST_BTN.w, LIST_BTN.h, "List", false, TS_LARGE);
+    c.button(SPIN.x, SPIN.y, SPIN.w, SPIN.h, _picked >= 0 ? tr(STR_TB_PICK_SPIN_AGAIN) : tr(STR_TB_PICK_SPIN),
+             _count > 0, TS_LARGE);
+    c.button(LIST_BTN.x, LIST_BTN.y, LIST_BTN.w, LIST_BTN.h, tr(STR_TB_PICK_LIST_BTN), false, TS_LARGE);
 
-    c.text(20, KEEP_BTN.y - 34, "EACH SPIN", TS_MED, true, true);
-    choice(c, KEEP_BTN, "Any of them", !_removeMode);
-    choice(c, NOREP_BTN, "No repeats", _removeMode);
+    c.text(20, KEEP_BTN.y - 34, tr(STR_TB_PICK_EACH_SPIN), TS_MED, true, true);
+    choice(c, KEEP_BTN, tr(STR_TB_PICK_ANY), !_removeMode);
+    choice(c, NOREP_BTN, tr(STR_TB_PICK_NO_REPEAT), _removeMode);
     if (_removeMode)
-      snprintf(buf, sizeof(buf), "%d of %d left this round", remaining(), _count);
+      snprintf(buf, sizeof(buf), tr(STR_TB_PICK_LEFT_FORMAT), remaining(), _count);
     else
-      snprintf(buf, sizeof(buf), "%d choices  -  edit them under List", _count);
+      snprintf(buf, sizeof(buf), tr(STR_TB_PICK_COUNT_FORMAT), _count);
     c.textCentered(c.width() / 2, 700, buf, TS_MED, true);
   }
 
@@ -268,9 +270,9 @@ class PickerTool : public ToolApp {
   void renderItems(ToolsCanvas& c) {
     using namespace pickui;
     barTop(c);
-    char buf[40];
+    char buf[64];
     if (_page >= pages()) _page = pages() - 1;
-    if (_count == 0) c.textInBox(LIST_X, LIST_Y, LIST_W, 3 * ROW_H, "no choices yet", TS_LARGE, true, true);
+    if (_count == 0) c.textInBox(LIST_X, LIST_Y, LIST_W, 3 * ROW_H, tr(STR_TB_PICK_NO_CHOICES), TS_LARGE, true, true);
     const int first = _page * LIST_ROWS;
     for (int k = 0; k < LIST_ROWS && first + k < _count; k++) {
       const int i = first + k;
@@ -282,7 +284,7 @@ class PickerTool : public ToolApp {
       c.textInBox(d.x, d.y, d.w, d.h, "x", TS_LARGE, true);
     }
     if (pages() > 1) {
-      snprintf(buf, sizeof(buf), "page %d of %d", _page + 1, pages());
+      snprintf(buf, sizeof(buf), tr(STR_TB_PAGE_OF_FORMAT), _page + 1, pages());
       c.textInBox(PG_PREV.x + PG_PREV.w, PG_PREV.y, PG_NEXT.x - PG_PREV.x - PG_PREV.w, PG_PREV.h, buf, TS_MED, true);
       if (_page > 0) {
         c.drawRect(PG_PREV.x, PG_PREV.y, PG_PREV.w, PG_PREV.h, 1, true);
@@ -293,11 +295,11 @@ class PickerTool : public ToolApp {
         c.textInBox(PG_NEXT.x, PG_NEXT.y, PG_NEXT.w, PG_NEXT.h, ">", TS_LARGE, true, true);
       }
     }
-    c.button(ADD_BTN.x, ADD_BTN.y, ADD_BTN.w, ADD_BTN.h, "Add one", false, TS_MED);
-    c.button(PHONE_BTN.x, PHONE_BTN.y, PHONE_BTN.w, PHONE_BTN.h, "From your phone", false, TS_MED);
-    if (_clearArm) chrome2::armed(c, CLEAR_BTN, "Clear every choice?");
-    else c.button(CLEAR_BTN.x, CLEAR_BTN.y, CLEAR_BTN.w, CLEAR_BTN.h, "Clear all", false, TS_MED);
-    snprintf(buf, sizeof(buf), "%d of %d choices", _count, MAX_ITEMS);
+    c.button(ADD_BTN.x, ADD_BTN.y, ADD_BTN.w, ADD_BTN.h, tr(STR_TB_PICK_ADD_ONE), false, TS_MED);
+    c.button(PHONE_BTN.x, PHONE_BTN.y, PHONE_BTN.w, PHONE_BTN.h, tr(STR_TB_PICK_FROM_PHONE), false, TS_MED);
+    if (_clearArm) chrome2::armed(c, CLEAR_BTN, tr(STR_TB_PICK_CLR_ASK));
+    else c.button(CLEAR_BTN.x, CLEAR_BTN.y, CLEAR_BTN.w, CLEAR_BTN.h, tr(STR_TB_PICK_CLR_ALL), false, TS_MED);
+    snprintf(buf, sizeof(buf), tr(STR_TB_PICK_OF_CHOICES_FORMAT), _count, MAX_ITEMS);
     c.textCentered(c.width() / 2, 700, buf, TS_MED, true);
   }
 
@@ -383,8 +385,8 @@ class PickerTool : public ToolApp {
       c.textClipped(r.x + 16, r.y + (r.h - c.textHeight(nsz)) / 2, nameW, _names[i], nsz, true, cur);
       if (armed) {
         const TRect rn = lrenRect(i), dl = ldelRect(i);
-        c.button(rn.x, rn.y, rn.w, rn.h, "Rename", false, TS_MED);
-        if (_nLists > 1) c.button(dl.x, dl.y, dl.w, dl.h, "Delete", true, TS_MED);
+        c.button(rn.x, rn.y, rn.w, rn.h, tr(STR_TB_PICK_RENAME_BTN), false, TS_MED);
+        if (_nLists > 1) c.button(dl.x, dl.y, dl.w, dl.h, tr(STR_LOTUS_DELETE), true, TS_MED);
       } else {
         snprintf(buf, sizeof(buf), "%d", _listN[i]);
         c.text(r.x + r.w - 44 - c.textWidth(buf, TS_MED), r.y + (r.h - c.textHeight(TS_MED)) / 2, buf, TS_MED,
@@ -393,8 +395,8 @@ class PickerTool : public ToolApp {
       }
     }
     if (_nLists < plist::MAX_LISTS)
-      c.button(NEW_BTN.x, NEW_BTN.y, NEW_BTN.w, NEW_BTN.h, "New list", false, TS_MED);
-    snprintf(buf, sizeof(buf), "%d of %d lists", _nLists, plist::MAX_LISTS);
+      c.button(NEW_BTN.x, NEW_BTN.y, NEW_BTN.w, NEW_BTN.h, tr(STR_TB_PICK_NEW_LIST_BTN), false, TS_MED);
+    snprintf(buf, sizeof(buf), tr(STR_TB_PICK_LISTS_COUNT_FORMAT), _nLists, plist::MAX_LISTS);
     c.textCentered(c.width() / 2, 734, buf, TS_MED, true);
   }
 
@@ -526,14 +528,14 @@ class PickerTool : public ToolApp {
     using namespace pickui;
     host().topBar(title());
     const bool item = _typeFor == TypeFor::Item;
-    c.text(16, 52, item ? "A new choice" : "The list's name", TS_MED, true);
+    c.text(16, 52, item ? tr(STR_TB_PICK_PROMPT_CHOICE) : tr(STR_TB_PICK_PROMPT_LIST), TS_MED, true);
     c.drawRect(TEXT_BOX.x, TEXT_BOX.y, TEXT_BOX.w, TEXT_BOX.h, 2, true);
     char shown[MAX_BYTES + 2];
     snprintf(shown, sizeof(shown), "%s_", _draft);
     c.textClipped(TEXT_BOX.x + 12, TEXT_BOX.y + (TEXT_BOX.h - c.textHeight(TS_MED)) / 2, TEXT_BOX.w - 24, shown,
                   scriptFloor(_draft, TS_MED), true);
     // What is already there, as a reminder.
-    c.text(16, 176, item ? "IN THE LIST" : "YOUR LISTS", TS_MED, true, true);
+    c.text(16, 176, item ? tr(STR_TB_PICK_IN_LIST) : tr(STR_TB_PICK_YOUR_LISTS), TS_MED, true, true);
     if (item) {
       const int shownN = _count < 6 ? _count : 6;
       for (int i = 0; i < shownN; i++)
@@ -626,7 +628,7 @@ class PickerTool : public ToolApp {
       host().refresh(false);  // "Joining ..." while the radio looks
       _netOk = _net.startHome(prefs(), "/list", provider(), lister(), receiver());
       _joining = false;
-      if (!_netOk) _netNote = "the home Wi-Fi did not answer";
+      if (!_netOk) _netNote = tr(STR_TB_NET_WIFI_NO_ANS);
     }
     if (!_netOk) _netOk = _net.start(provider(), lister(), receiver());
     importui::setWifiPopup(prefs(), _netNote != nullptr);
@@ -711,29 +713,29 @@ class PickerTool : public ToolApp {
 
   void renderPair(ToolsCanvas& c) {
     using namespace pickui;
-    host().topBar("FROM YOUR PHONE");
+    host().topBar(tr(STR_TB_FROM_PHONE_HDR));
     if (_joining) return importui::drawJoining(c, _joinName);
     if (!_netOk) {
-      c.textCentered(c.width() / 2, 300, "could not start Wi-Fi", TS_LARGE, true, true);
-      c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, "Back", true, TS_LARGE);
+      c.textCentered(c.width() / 2, 300, tr(STR_TB_NET_WIFI_ERR), TS_LARGE, true, true);
+      c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, tr(STR_LOTUS_BACK), true, TS_LARGE);
       return;
     }
     char buf[64];
     if (_gotCount > 0) {
       snprintf(buf, sizeof(buf), "%d", _gotCount);
       c.textCentered(c.width() / 2, 120, buf, TS_HUGE, true, true);
-      c.textCentered(c.width() / 2, 176, _gotCount == 1 ? "choice on the Sticky" : "choices on the Sticky", TS_MED,
-                     true);
+      c.textCentered(c.width() / 2, 176,
+                     _gotCount == 1 ? tr(STR_TB_PICK_ONE_SAVED) : tr(STR_TB_PICK_MANY_SAVED), TS_MED, true);
       for (int i = 0; i < _count && i < 7; i++)
         c.textCentered(c.width() / 2, 236 + i * 40, _items[i], scriptFloor(_items[i], TS_MED), true);
       if (_count > 7) c.textCentered(c.width() / 2, 236 + 7 * 40, "...", TS_MED, true);
-      c.textCentered(c.width() / 2, 620, "save again on the phone to change it", TS_MED, true);
-      c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, "Done", true, TS_LARGE);
+      c.textCentered(c.width() / 2, 620, tr(STR_TB_PICK_SAVE_AGAIN), TS_MED, true);
+      c.button(DONE_BTN.x, DONE_BTN.y, DONE_BTN.w, DONE_BTN.h, tr(STR_TB_DONE), true, TS_LARGE);
       return;
     }
-    static const importui::Words W{"Scan to edit the list on your phone",
-                                   {"One choice a line", "Paste a whole list at once", "It shows here when saved"}};
-    importui::draw(c, _net, _altQr, W, _netNote);
+    const importui::Words w{tr(STR_TB_PICK_SCAN_TITLE),
+                            {tr(STR_TB_PICK_STEP1), tr(STR_TB_PICK_STEP2), tr(STR_TB_PICK_STEP3)}};
+    importui::draw(c, _net, _altQr, w, _netNote);
   }
 
   void tapPair(int x, int y) {

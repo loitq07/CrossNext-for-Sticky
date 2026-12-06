@@ -1,6 +1,7 @@
 #include "YahtzeeScreens.h"
 
 #include <FreeInkUIIcon.h>
+#include <I18n.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -170,11 +171,12 @@ void drawDie(toybox::Screen& screen, const fui::Rect& box, const int face, const
 }
 
 const char* categoryName(const int index) {
-  static const char* const kNames[yz::kCategories] = {
-      "ONES",           "TWOS",       "THREES",         "FOURS",          "FIVES",   "SIXES",  "THREE OF A KIND",
-      "FOUR OF A KIND", "FULL HOUSE", "SMALL STRAIGHT", "LARGE STRAIGHT", "YAHTZEE", "CHANCE",
+  static constexpr StrId kIds[yz::kCategories] = {
+      StrId::STR_YZ_ONES,      StrId::STR_YZ_TWOS,      StrId::STR_YZ_THREES,   StrId::STR_YZ_FOURS,      StrId::STR_YZ_FIVES,
+      StrId::STR_YZ_SIXES,     StrId::STR_YZ_THREE_KIND, StrId::STR_YZ_FOUR_KIND, StrId::STR_YZ_FULL_HOUSE, StrId::STR_YZ_SMALL_ST,
+      StrId::STR_YZ_LARGE_ST,  StrId::STR_YZ_TITLE,     StrId::STR_YZ_CHANCE,
   };
-  return kNames[index];
+  return I18N.get(kIds[index]);
 }
 
 // A number right-aligned at `right`, on its line.
@@ -272,12 +274,12 @@ int categoryAt(const fui::DeviceContext& device, const int x, const int y) {
 int howToPages() { return 4; }
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  toyboxChrome(screen, "YAHTZEE");
+  toyboxChrome(screen, tr(STR_YZ_TITLE));
 
   // The front door in the documented band order: record, rule, the personal
   // best and the hand that earned it as the ornament, doors anchored bottom.
   char record[48];
-  std::snprintf(record, sizeof(record), "%d PLAYED   %d WON", model.played, model.won);
+  std::snprintf(record, sizeof(record), tr(STR_KB_RECORD_FORMAT), model.played, model.won);
   const fui::Rect line = screen.takeTop(26);
   fui::TextStyle small;
   small.font = toybox::kTileFont;
@@ -287,12 +289,12 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
                        fui::Paint::solid(fui::Color::Black));
 
   fui::ListItem rows[static_cast<int>(MenuRow::Count)] = {};
-  rows[static_cast<int>(MenuRow::Play)].label = "PLAY";
+  rows[static_cast<int>(MenuRow::Play)].label = tr(STR_WORDLE_PLAY);
   rows[static_cast<int>(MenuRow::Play)].actionValue = static_cast<int16_t>(MenuRow::Play);
-  rows[static_cast<int>(MenuRow::PlayNearby)].label = "PLAY NEARBY";
+  rows[static_cast<int>(MenuRow::PlayNearby)].label = tr(STR_UI_PLAY_NEARBY_9DF8EA);
   rows[static_cast<int>(MenuRow::PlayNearby)].subtitle = model.nearbyName;
   rows[static_cast<int>(MenuRow::PlayNearby)].actionValue = static_cast<int16_t>(MenuRow::PlayNearby);
-  rows[static_cast<int>(MenuRow::HowTo)].label = "HOW TO PLAY";
+  rows[static_cast<int>(MenuRow::HowTo)].label = tr(STR_WORDLE_HELP);
   rows[static_cast<int>(MenuRow::HowTo)].actionValue = static_cast<int16_t>(MenuRow::HowTo);
 
   // Row 0 reads selected by default, jaipur's own trick: the most likely tap
@@ -328,7 +330,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   fui::TextStyle label;
   label.font = toybox::kTileFont;
   label.align = fui::TextAlign::Center;
-  screen.target().text(fui::makeRect(content.x, blockTop, content.width, 24), "PERSONAL BEST", label);
+  screen.target().text(fui::makeRect(content.x, blockTop, content.width, 24), tr(STR_YZ_BEST), label);
 
   char bestText[toybox::kIntTextChars];
   std::snprintf(bestText, sizeof(bestText), "%d", model.best);
@@ -345,8 +347,8 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
         fui::makeRect(static_cast<int16_t>(diceLeft(device) + i * (kDieSize + kDieGap)), diceTop, kDieSize, kDieSize);
     drawDie(screen, box, model.yahtzeeFace, false);
   }
-  char capText[32];
-  std::snprintf(capText, sizeof(capText), "%d YAHTZEES ROLLED", model.yahtzees);
+  char capText[48];
+  std::snprintf(capText, sizeof(capText), tr(STR_YZ_ROLLED_FORMAT), model.yahtzees);
   fui::TextStyle cap;
   cap.font = toybox::kTileFont;
   cap.align = fui::TextAlign::Center;
@@ -373,11 +375,11 @@ int16_t howToDiagram(toybox::Screen& screen, const int16_t top, const int page) 
     return kDieSize;
   }
 
-  // The pay table, name left, value right, the card's own hairline between
-  // rows.
-  static const char* const kNames[7] = {"THREE OF A KIND", "FOUR OF A KIND", "FULL HOUSE", "SMALL STRAIGHT",
-                                        "LARGE STRAIGHT",  "YAHTZEE",        "CHANCE"};
-  static const char* const kValues[7] = {"ALL FIVE DICE", "ALL FIVE DICE", "25", "30", "40", "50", "ALL FIVE DICE"};
+  const char* const kNames[7] = {tr(STR_YZ_THREE_KIND), tr(STR_YZ_FOUR_KIND), tr(STR_YZ_FULL_HOUSE),
+                                 tr(STR_YZ_SMALL_ST),   tr(STR_YZ_LARGE_ST),  tr(STR_YZ_TITLE),
+                                 tr(STR_YZ_CHANCE)};
+  const char* const kValues[7] = {tr(STR_YZ_ALL_FIVE), tr(STR_YZ_ALL_FIVE), "25", "30", "40", "50",
+                                  tr(STR_YZ_ALL_FIVE)};
   constexpr int16_t kRowH = 32;
   const int16_t width = static_cast<int16_t>(device.width - toybox::kMargin * 2);
   fui::TextStyle nameStyle;
@@ -398,11 +400,11 @@ int16_t howToDiagram(toybox::Screen& screen, const int16_t top, const int page) 
   return kRowH * 7;
 }
 
-const char* const kHowToLines[] = {
-    "ROLL FIVE DICE. TAP THE ONES YOU WANT TO KEEP AND ROLL AGAIN, UP TO THREE ROLLS.",
-    "THEN PUT THE HAND IN ONE BOX ON YOUR CARD. EVERY BOX IS USED EXACTLY ONCE.",
-    "SIXTY-THREE IN THE TOP HALF EARNS THIRTY-FIVE MORE. THIRTEEN TURNS EACH.",
-    "A SECOND YAHTZEE SCORES 100 MORE, AND MAY FORCE THE ONE MARKED BOX.",
+constexpr StrId kHowToIds[] = {
+    StrId::STR_YZ_HOW_1,
+    StrId::STR_YZ_HOW_2,
+    StrId::STR_YZ_HOW_3,
+    StrId::STR_YZ_HOW_4,
 };
 
 }  // namespace
@@ -412,12 +414,12 @@ void buildHowTo(toybox::Screen& screen, const HowToModel& model) {
 
   // The page counter lives in the black band, jaipur's way, so it costs no
   // body space; the diagram centres in the room that frees.
-  char progress[toybox::kOfCounterChars];
-  std::snprintf(progress, sizeof(progress), "%d OF %d", page + 1, howToPages());
-  toyboxChrome(screen, "HOW TO PLAY", progress);
+  char progress[32];
+  std::snprintf(progress, sizeof(progress), tr(STR_KB_OF_FORMAT), page + 1, howToPages());
+  toyboxChrome(screen, tr(STR_WORDLE_HELP), progress);
 
   fui::ButtonProps next;
-  next.label = page + 1 < howToPages() ? "NEXT" : "GOT IT";
+  next.label = page + 1 < howToPages() ? tr(STR_UI_NEXT_1992D5) : tr(STR_UI_GOT_IT_C3A894);
   next.action = ActionHowToNext;
   screen.button(next, screen.takeBottom(toybox::kPillHeight, toybox::kGutter));
 
@@ -427,7 +429,7 @@ void buildHowTo(toybox::Screen& screen, const HowToModel& model) {
   body.font = toybox::kBodyFont;
   body.align = fui::TextAlign::Center;
   body.maxLines = 4;
-  screen.target().text(fui::makeRect(area.x, area.y, area.width, 200), kHowToLines[page], body);
+  screen.target().text(fui::makeRect(area.x, area.y, area.width, 200), I18N.get(kHowToIds[page]), body);
 
   const int16_t bandTop = static_cast<int16_t>(area.y + 210);
   const int16_t height = page < 3 ? kDieSize : 32 * 7;
@@ -438,7 +440,7 @@ void buildHowTo(toybox::Screen& screen, const HowToModel& model) {
 
 void buildCard(toybox::Screen& screen, const CardModel& model) {
   fui::HeaderProps header;
-  header.title = "YAHTZEE";
+  header.title = tr(STR_YZ_TITLE);
   header.borderEdges = fui::EdgesNone;
   toybox::headerBand(screen, header);
   // The menu face draws this and the card face did not, which is the
@@ -459,28 +461,27 @@ void buildCard(toybox::Screen& screen, const CardModel& model) {
   // there is nothing to say while you can still roll, and nothing to roll once
   // you cannot.
   fui::ButtonProps action;
-  char rollLabel[24];
+  char rollLabel[48];
   // A capsule that cannot act DIMS. It was solid black with a white knockout,
   // identical to a live ROLL, so a player learns "the black bar is the button"
   // and then taps it twice for nothing. Jaipur and Battleship both already do
   // this on the same control.
   if (!model.yourTurn) {
-    action.label = "THEIR TURN";
+    action.label = tr(STR_UI_THEIR_TURN_7FEB6F);
     action.action = fui::NO_ACTION;
     action.styles = toybox::disabledButtonStyles();
   } else if (stage == yz::Stage::Spent) {
-    action.label = model.joker ? "YAHTZEE! TAKE THE MARKED BOX" : "TAKE A BOX";
+    action.label = model.joker ? tr(STR_YZ_TAKE_MARKED) : tr(STR_YZ_TAKE_BOX);
     action.action = fui::NO_ACTION;
     action.styles = toybox::disabledButtonStyles();
   } else {
     const int left = yz::kRollsPerTurn - game.rollsUsed;
     if (model.joker) {
-      // The one moment in Yahtzee where a free row refuses a tap. Unexplained,
-      // twelve boxes silently stop showing previews and the card reads as
-      // simply dead.
-      std::snprintf(rollLabel, sizeof(rollLabel), "YAHTZEE! ONE BOX ONLY");
+      std::snprintf(rollLabel, sizeof(rollLabel), "%s", tr(STR_YZ_ONE_BOX_ONLY));
+    } else if (left == yz::kRollsPerTurn) {
+      std::snprintf(rollLabel, sizeof(rollLabel), "%s", tr(STR_LOTUS_ROLL));
     } else {
-      std::snprintf(rollLabel, sizeof(rollLabel), left == yz::kRollsPerTurn ? "ROLL" : "ROLL AGAIN (%d LEFT)", left);
+      std::snprintf(rollLabel, sizeof(rollLabel), tr(STR_YZ_ROLL_AGAIN_FORMAT), left);
     }
     action.label = rollLabel;
     action.action = ActionRoll;
@@ -506,7 +507,7 @@ void buildCard(toybox::Screen& screen, const CardModel& model) {
                            fui::makeRect(toybox::kMargin, static_cast<int16_t>(contentTop() + kDiceBandHeight / 2 - 12),
                                          static_cast<int16_t>(device.width - toybox::kMargin * 2), 26),
                            prompt),
-        model.yourTurn ? "ROLL TO START YOUR TURN" : "THEY ARE ROLLING", prompt);
+        model.yourTurn ? tr(STR_YZ_ROLL_START) : tr(STR_YZ_THEY_ROLLING), prompt);
   }
 
   // Column headers.
@@ -514,10 +515,10 @@ void buildCard(toybox::Screen& screen, const CardModel& model) {
   small.font = toybox::kSmallFont;
   small.align = fui::TextAlign::Right;
   const int16_t headerY = static_cast<int16_t>(tableTop() - kColumnHeaderHeight);
-  screen.target().text(fui::makeRect(static_cast<int16_t>(kYourRight - 90), headerY, 90, kColumnHeaderHeight), "YOU",
-                       small);
+  screen.target().text(fui::makeRect(static_cast<int16_t>(kYourRight - 90), headerY, 90, kColumnHeaderHeight),
+                       tr(STR_UI_YOU_AF319E), small);
   screen.target().text(fui::makeRect(static_cast<int16_t>(kTheirRight - 90), headerY, 90, kColumnHeaderHeight),
-                       model.opponentName != nullptr ? "THEM" : "THEM", small);
+                       tr(STR_UI_THEM_78C509), small);
 
   fui::TextStyle name;
   name.font = toybox::kSmallFont;
@@ -550,29 +551,20 @@ void buildCard(toybox::Screen& screen, const CardModel& model) {
                                      toybox::kHairline),
                        fui::Paint::solid(fui::Color::Black));
   char bonusText[40];
-  std::snprintf(bonusText, sizeof(bonusText), "BONUS");
+  std::snprintf(bonusText, sizeof(bonusText), "%s", tr(STR_YZ_BONUS));
   screen.target().text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(bonusY + 4), 260, kLineHeight), bonusText,
                        name);
 
-  // BOTH columns get the same thing. It used to put your shortfall as a
-  // sentence in the NAME column and their bonusEarned as a bare integer 300px
-  // away -- one row carrying two quantities in two notations, and theirs was
-  // uninformative besides: it read 0 for the whole game whether they were three
-  // points off or mathematically out.
   for (int column = 0; column < 2; ++column) {
     const yz::Card& card = column == 0 ? yours : theirs;
     const int16_t right = column == 0 ? kYourRight : kTheirRight;
-    // "%d MORE"
-    constexpr int kCellChars = toybox::kIntChars + toybox::literalChars(" MORE") + 1;
-    char cell[kCellChars];
+    char cell[32];
     if (yz::bonusEarned(card) > 0) {
       std::snprintf(cell, sizeof(cell), "+%d", yz::kUpperBonus);
     } else if (yz::upperBonusStillPossible(card)) {
-      std::snprintf(cell, sizeof(cell), "%d MORE", yz::upperShortfall(card));
+      std::snprintf(cell, sizeof(cell), tr(STR_YZ_MORE_FORMAT), yz::upperShortfall(card));
     } else {
-      // Say it is gone rather than counting down toward a number that can no
-      // longer arrive. A shortfall you cannot close is worse than none.
-      std::snprintf(cell, sizeof(cell), "GONE");
+      std::snprintf(cell, sizeof(cell), "%s", tr(STR_YZ_GONE));
     }
     fui::TextStyle cellStyle;
     cellStyle.font = toybox::kSmallFont;
@@ -607,7 +599,7 @@ void buildCard(toybox::Screen& screen, const CardModel& model) {
   screen.target().text(
       toybox::inkCentred(screen.target(),
                          fui::makeRect(toybox::kMargin, static_cast<int16_t>(totalY + 6), 210, kLineHeight), totalName),
-      "TOTAL", totalName);
+      tr(STR_YZ_TOTAL), totalName);
   drawNumber(screen, kYourRight, static_cast<int16_t>(totalY + 6), yz::total(yours), true);
   drawNumber(screen, kTheirRight, static_cast<int16_t>(totalY + 6), yz::total(theirs), true);
 }
@@ -617,18 +609,18 @@ void buildResult(toybox::Screen& screen, const ResultModel& model) {
   const bool drawn = model.yourTotal == model.theirTotal;
 
   fui::HeaderProps header;
-  header.title = drawn ? "A TIE" : (won ? "YOU WIN" : "THEY WIN");
+  header.title = drawn ? tr(STR_YZ_TIE) : (won ? tr(STR_UI_YOU_WIN_3DB6AC) : tr(STR_UI_THEY_WIN_2A4FCA));
   header.borderEdges = fui::EdgesNone;
   toybox::headerBand(screen, header);
   screen.insetContent(fui::Insets{toybox::kGutter * 2, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
   fui::ButtonProps done;
-  done.label = "DONE";
+  done.label = tr(STR_UI_DONE_E782E7);
   done.action = ActionDone;
   screen.button(done, screen.takeBottom(toybox::kPillHeight, toybox::kGutter));
 
   fui::ButtonProps again;
-  again.label = "PLAY AGAIN";
+  again.label = tr(STR_WORDLE_PLAY_AGAIN);
   again.action = ActionAgain;
   screen.button(again, screen.takeBottom(toybox::kPillHeight, toybox::kGutter));
 
@@ -650,7 +642,7 @@ void buildResult(toybox::Screen& screen, const ResultModel& model) {
   right.align = fui::TextAlign::Right;
 
   int16_t y = static_cast<int16_t>(area.y + 110);
-  screen.target().text(fui::makeRect(area.x, y, 200, kLineHeight), "BIGGEST SWINGS", small);
+  screen.target().text(fui::makeRect(area.x, y, 200, kLineHeight), tr(STR_YZ_BIGGEST_SWINGS), small);
   y = static_cast<int16_t>(y + kLineHeight + 4);
 
   // The three boxes where the gap was widest, in either direction.
@@ -681,10 +673,8 @@ void buildResult(toybox::Screen& screen, const ResultModel& model) {
 
   // And the bonus, which is a 35-point swing that appears in no box at all.
   if (yahtzee::bonusEarned(model.yours) != yahtzee::bonusEarned(model.theirs)) {
-    // "TOP HALF BONUS  %d - %d"
-    constexpr int kBonusChars = toybox::kIntChars + toybox::kIntChars + toybox::literalChars("TOP HALF BONUS   - ") + 1;
-    char bonus[kBonusChars];
-    std::snprintf(bonus, sizeof(bonus), "TOP HALF BONUS  %d - %d", yahtzee::bonusEarned(model.yours),
+    char bonus[48];
+    std::snprintf(bonus, sizeof(bonus), tr(STR_YZ_TOP_BONUS_FORMAT), yahtzee::bonusEarned(model.yours),
                   yahtzee::bonusEarned(model.theirs));
     screen.target().text(fui::makeRect(area.x, y, area.width, kLineHeight), bonus, small);
   }

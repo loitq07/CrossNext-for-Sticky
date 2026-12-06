@@ -1,5 +1,6 @@
 #include "KnucklebonesScreens.h"
 
+#include <I18n.h>
 #include <cstdio>
 #include <cstdlib>
 
@@ -222,12 +223,12 @@ fui::Rect columnRect(const fui::DeviceContext& device, const int column, const b
 int howToPages() { return 3; }
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  toyboxChrome(screen, "KNUCKLEBONES");
+  toyboxChrome(screen, tr(STR_KB_TITLE));
 
   // The front door in the documented band order: record, rule, the last match
   // as the ornament, doors anchored to the bottom with PLAY loudest.
   char record[48];
-  std::snprintf(record, sizeof(record), "%d PLAYED   %d WON", model.wins + model.losses + model.draws, model.wins);
+  std::snprintf(record, sizeof(record), tr(STR_KB_RECORD_FORMAT), model.wins + model.losses + model.draws, model.wins);
   const fui::Rect line = screen.takeTop(26);
   fui::TextStyle small;
   small.font = toybox::kTileFont;
@@ -237,12 +238,12 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
                        fui::Paint::solid(fui::Color::Black));
 
   fui::ListItem rows[static_cast<int>(MenuRow::Count)] = {};
-  rows[static_cast<int>(MenuRow::Play)].label = "PLAY";
+  rows[static_cast<int>(MenuRow::Play)].label = tr(STR_WORDLE_PLAY);
   rows[static_cast<int>(MenuRow::Play)].actionValue = static_cast<int16_t>(MenuRow::Play);
-  rows[static_cast<int>(MenuRow::PlayNearby)].label = "PLAY NEARBY";
+  rows[static_cast<int>(MenuRow::PlayNearby)].label = tr(STR_UI_PLAY_NEARBY_9DF8EA);
   rows[static_cast<int>(MenuRow::PlayNearby)].subtitle = model.nearbyName;
   rows[static_cast<int>(MenuRow::PlayNearby)].actionValue = static_cast<int16_t>(MenuRow::PlayNearby);
-  rows[static_cast<int>(MenuRow::HowTo)].label = "HOW TO PLAY";
+  rows[static_cast<int>(MenuRow::HowTo)].label = tr(STR_WORDLE_HELP);
   rows[static_cast<int>(MenuRow::HowTo)].actionValue = static_cast<int16_t>(MenuRow::HowTo);
 
   // Row 0 reads selected by default, jaipur's own trick: the most likely tap
@@ -281,11 +282,8 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   const int16_t left = static_cast<int16_t>((device.width - width) / 2);
 
   miniGrid(screen, left, top, kMini, model.lastTheirs.cell, false);
-  // "%d W   %d L   %d D"
-  constexpr int kTallyChars =
-      toybox::kIntChars + toybox::kIntChars + toybox::kIntChars + toybox::literalChars(" W    L    D") + 1;
-  char tally[kTallyChars];
-  std::snprintf(tally, sizeof(tally), "%d W   %d L   %d D", model.wins, model.losses, model.draws);
+  char tally[48];
+  std::snprintf(tally, sizeof(tally), tr(STR_KB_TALLY_FORMAT), model.wins, model.losses, model.draws);
   fui::TextStyle mid;
   mid.font = toybox::kTileFont;
   mid.align = fui::TextAlign::Center;
@@ -322,26 +320,18 @@ void buildHowTo(toybox::Screen& screen, const HowToModel& model) {
 
   // The page counter lives in the black band, jaipur's way, so it costs no
   // body space.
-  char progress[toybox::kOfCounterChars];
-  std::snprintf(progress, sizeof(progress), "%d OF %d", page + 1, howToPages());
-  toyboxChrome(screen, "HOW TO PLAY", progress);
+  char progress[32];
+  std::snprintf(progress, sizeof(progress), tr(STR_KB_OF_FORMAT), page + 1, howToPages());
+  toyboxChrome(screen, tr(STR_WORDLE_HELP), progress);
 
-  // Each page is one sentence and one picture of the real game. The pictures
-  // were the whole problem before: page one said "three columns" and drew one,
-  // and page three described destroying their dice while showing a die in your
-  // own grid. A diagram that contradicts its caption is worse than none.
-  static const char* const kLines[] = {
-      "TWO BOARDS FACING. ROLL A DIE, DROP IT IN ONE OF YOUR THREE COLUMNS.",
-      "MATCHING DICE MULTIPLY. THREE 4s SCORE 36, NOT 12.",
-      "YOUR 5 DESTROYS EVERY 5 IN THEIR FACING COLUMN.",
+  static const StrId kLineIds[] = {
+      StrId::STR_KB_HOW_1,
+      StrId::STR_KB_HOW_2,
+      StrId::STR_KB_HOW_3,
   };
 
-  // Taken before anything else is drawn. The first version of this rewrite put
-  // it at the end, after three page-specific branches that each returned early,
-  // so two pages of three had no way forward at all. The test caught it; the
-  // fix is to make the branch unable to skip it rather than to remember.
   fui::ButtonProps next;
-  next.label = page + 1 < howToPages() ? "NEXT" : "GOT IT";
+  next.label = page + 1 < howToPages() ? tr(STR_UI_NEXT_1992D5) : tr(STR_UI_GOT_IT_C3A894);
   next.action = ActionHowToNext;
   screen.button(next, screen.takeBottom(toybox::kPillHeight, toybox::kGutter));
 
@@ -351,7 +341,7 @@ void buildHowTo(toybox::Screen& screen, const HowToModel& model) {
   body.font = toybox::kBodyFont;
   body.align = fui::TextAlign::Center;
   body.maxLines = 3;
-  screen.target().text(fui::makeRect(area.x, area.y, area.width, 130), kLines[page], body);
+  screen.target().text(fui::makeRect(area.x, area.y, area.width, 130), I18N.get(kLineIds[page]), body);
 
   const fui::DeviceContext device = screen.device();
   constexpr uint8_t kNone = kb::kEmpty;
@@ -454,7 +444,7 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
   // has no ellipsis glyph to truncate with. Chess does the same thing for the
   // same reason: the band is the device speaking, and who you are playing
   // belongs beside their face in the capsule, not in the chrome.
-  header.title = "KNUCKLEBONES";
+  header.title = tr(STR_KB_TITLE);
   header.borderEdges = fui::EdgesNone;
   toybox::headerBand(screen, header);
 
@@ -469,7 +459,8 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
   // MOVE, jaipur's YOUR MOVE, murdle's ACCUSE -- and its absence was what made
   // this screen read as a different app.
   fui::ButtonProps status;
-  status.label = model.waiting ? "THEIR ROLL" : (model.yourTurn ? "YOUR ROLL" : "THEIR ROLL");
+  status.label =
+      model.waiting ? tr(STR_KB_THEIR_ROLL) : (model.yourTurn ? tr(STR_KB_YOUR_ROLL) : tr(STR_KB_THEIR_ROLL));
   status.action = fui::NO_ACTION;
   status.borderEdges = fui::EdgesNone;
   const fui::Rect capsule = screen.takeBottom(toybox::kPillHeight, toybox::kGutter);
@@ -515,7 +506,7 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
     const int16_t zoneW = static_cast<int16_t>(dieLeft - toybox::kMargin - toybox::kGutter);
     nameStyle.align = fui::TextAlign::Left;
     numberStyle.align = fui::TextAlign::Left;
-    screen.target().text(fui::makeRect(toybox::kMargin, kDieTop, zoneW, 20), "THEM", nameStyle);
+    screen.target().text(fui::makeRect(toybox::kMargin, kDieTop, zoneW, 20), tr(STR_UI_THEM_78C509), nameStyle);
     screen.target().text(
         toybox::inkCentred(screen.target(),
                            fui::makeRect(toybox::kMargin, static_cast<int16_t>(kDieTop + 22), zoneW, 50), numberStyle),
@@ -524,7 +515,7 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
     const int16_t rightW = static_cast<int16_t>(device.width - toybox::kMargin - rightX);
     nameStyle.align = fui::TextAlign::Right;
     numberStyle.align = fui::TextAlign::Right;
-    screen.target().text(fui::makeRect(rightX, kDieTop, rightW, 20), "YOU", nameStyle);
+    screen.target().text(fui::makeRect(rightX, kDieTop, rightW, 20), tr(STR_UI_YOU_AF319E), nameStyle);
     screen.target().text(
         toybox::inkCentred(screen.target(), fui::makeRect(rightX, static_cast<int16_t>(kDieTop + 22), rightW, 50),
                            numberStyle),
@@ -558,7 +549,7 @@ void buildResult(toybox::Screen& screen, const ResultModel& model) {
   const bool drew = model.yourScore == model.theirScore;
 
   fui::HeaderProps header;
-  header.title = drew ? "A DRAW" : (won ? "YOU WIN" : "THEY WIN");
+  header.title = drew ? tr(STR_UI_A_DRAW_4D5967) : (won ? tr(STR_UI_YOU_WIN_3DB6AC) : tr(STR_UI_THEY_WIN_2A4FCA));
   header.borderEdges = fui::EdgesNone;
   toybox::headerBand(screen, header);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
@@ -580,12 +571,12 @@ void buildResult(toybox::Screen& screen, const ResultModel& model) {
   }
 
   fui::ButtonProps done;
-  done.label = "DONE";
+  done.label = tr(STR_UI_DONE_E782E7);
   done.action = ActionDone;
   screen.button(done, screen.takeBottom(toybox::kRowHeight, toybox::kGutter));
 
   fui::ButtonProps again;
-  again.label = "PLAY AGAIN";
+  again.label = tr(STR_WORDLE_PLAY_AGAIN);
   again.action = ActionAgain;
   screen.button(again, screen.takeBottom(toybox::kRowHeight, toybox::kGutter));
 }

@@ -31,6 +31,7 @@ class WhatsNewActivity final : public UiListActivity {
 
   static inline bool bootPending_ = false;
 
+  std::string headerTitle_;
   std::string rowLabels_[ITEM_COUNT];
   std::string rowSubtitles_[ITEM_COUNT];
   freeink::ui::ListItem rowItems_[ITEM_COUNT]{};

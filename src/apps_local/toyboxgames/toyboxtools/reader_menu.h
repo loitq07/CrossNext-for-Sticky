@@ -207,7 +207,9 @@ inline int hitStepper(int x, int y, int rowY, int w) {
 // or three sets of numbers. The gap is added to the line's own height, so it
 // means the same thing at every text size.
 inline constexpr int LEADS = 3;
-inline const char* leadName(int i) { return i <= 0 ? "tight" : (i == 1 ? "normal" : "airy"); }
+inline const char* leadName(int i) {
+  return i <= 0 ? tr(STR_TB_LEAD_TIGHT) : (i == 1 ? tr(STR_TB_SIZE_NORMAL) : tr(STR_TB_LEAD_AIRY));
+}
 inline int leadAir(int i) { return i <= 0 ? 6 : (i == 1 ? 10 : 18); }
 
 // --- rotation, as three buttons ---------------------------------------------

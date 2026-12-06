@@ -536,11 +536,7 @@ const char* label(const char* stableTitle) {
   if (std::strcmp(stableTitle, "FLASHCARDS") == 0) return tr(STR_UI_FLASHCARDS_E0439E);
   if (std::strcmp(stableTitle, "CARNIVORO") == 0) return tr(STR_CAR_TITLE);
   if (std::strcmp(stableTitle, "WORDS") == 0) return tr(STR_WORDS_APP);
-  if (std::strcmp(stableTitle, "CALCULATOR") == 0) {
-    if (I18N.getLanguage() == Language::VI) return "Máy tính";
-    if (I18N.getLanguage() == Language::ES) return "Calculadora";
-    return "Calculator";
-  }
+  if (std::strcmp(stableTitle, "CALCULATOR") == 0) return tr(STR_CALCULATOR_APP);
   if (std::strcmp(stableTitle, "INSTAPAPER") == 0) return "Instapaper";
   if (std::strcmp(stableTitle, "QUOTES") == 0) return tr(STR_UI_QUOTES_171E81);
   if (std::strcmp(stableTitle, "WALLPAPERS") == 0) return tr(STR_UI_WALLPAPERS_2AA278);
@@ -548,69 +544,50 @@ const char* label(const char* stableTitle) {
   if (std::strcmp(stableTitle, "CLOCK") == 0) return tr(STR_UI_CLOCK_6E3C9D);
   if (std::strcmp(stableTitle, "COUNTER") == 0) return tr(STR_UI_COUNTER_C1AA9D);
   if (std::strcmp(stableTitle, "FOCUS") == 0) return tr(STR_FOCUS_APP);
-  if (std::strcmp(stableTitle, "CALCULATOR") == 0) return tr(STR_CALCULATOR_APP);
   if (std::strcmp(stableTitle, "TO DO LIST") == 0) return tr(STR_UI_TO_DO_LIST_D61BE9);
   if (std::strcmp(stableTitle, "NOTES") == 0) return tr(STR_UI_NOTES_E69FC1);
   if (std::strcmp(stableTitle, "HABITS") == 0) return tr(STR_UI_HABITS_630758);
   if (std::strcmp(stableTitle, "Voice Notes") == 0 || std::strcmp(stableTitle, "VOICE NOTES") == 0) {
-    if (I18N.getLanguage() == Language::VI) return "Ghi chú thoại";
-    if (I18N.getLanguage() == Language::ES) return "Notas de voz";
-    return "Voice Notes";
+    return tr(STR_VOICENOTES_SHELF);
   }
   if (std::strcmp(stableTitle, "APP STORE") == 0) {
-    if (I18N.getLanguage() == Language::VI) return "Cửa hàng App";
-    if (I18N.getLanguage() == Language::ES) return "Tienda Apps";
-    return "App Store";
+    return tr(STR_APPSTORE_SHELF);
   }
-  // App Store games and apps with no string-table entry of their own. Spelled
-  // like the Store's own names (AppStoreCatalog.h), upper-cased like the rows
-  // around them; any other language shows the stable English title.
   struct Localized {
     const char* title;
-    const char* vi;
-    const char* es;
+    StrId id;
   };
   static constexpr Localized kLocalized[] = {
-      {"CONNECTIONS", "CONNECTIONS", nullptr},
-      {"KNUCKLEBONES", "CỜ XƯƠNG", nullptr},
-      {"YAHTZEE", "YAHTZEE", nullptr},
-      {"SEA SALT", "SEA SALT & PAPER", nullptr},
-      {"TRIVIA", "ĐỐ VUI", "TRIVIA"},
-      {"UNDERHAND", "UNDERHAND", nullptr},
-      {"WAVELENGTH", "WAVELENGTH", nullptr},
-      {"INSIDER", "KẺ NỘI GIÁN", nullptr},
-      {"DICE", "XÚC XẮC", "DADOS"},
-      {"XKCD", "TRUYỆN XKCD", nullptr},
-      {"HACKER NEWS", "HACKER NEWS", nullptr},
-      {"WIKIPEDIA", "WIKIPEDIA", nullptr},
-      {"CASTLE DUEL", "PHÁO THÀNH", nullptr},
-      {"STICKY LOTUS", "ĐẾM MẠNG MTG", nullptr},
-      {"BLACKJACK", "XÌ DÁCH BLACKJACK", nullptr},
-      {"TOWER OF HANOI", "THÁP HÀ NỘI", nullptr},
-      {"MEMORY", "LẬT HÌNH TRÍ NHỚ", nullptr},
-      {"CODEBREAKER", "PHÁ MẬT MÃ", nullptr},
-      {"HIGHER OR LOWER", "CAO HAY THẤP", nullptr},
-      {"POCKET BGG", "POCKET BGG", nullptr},
-      {"TOYBOX TOOLS", "BỘ CÔNG CỤ TOYBOX", nullptr},
-      {"HANDWRITING PAD", "SỔ VẼ TAY", nullptr},
-      {"PREGNANCY JOURNAL", "NHẬT KÝ THAI KỲ", nullptr},
-      {"INKSALAH PRAYER", "GIỜ CẦU NGUYỆN", nullptr},
-      {"BOOK OF ANSWERS", "SÁCH GIẢI ĐÁP", nullptr},
-      {"RX NUDGE", "NHẮC UỐNG THUỐC", nullptr},
-      {"GEOMETRY TUTOR", "GIA SƯ HÌNH HỌC", nullptr},
-      {"SD DEBUGGER", "KIỂM TRA THẺ SD", nullptr},
-      {"EDC TOOLS", "CÔNG CỤ BỎ TÚI", nullptr},
-      {"STICKY LAB", "PHÒNG THÍ NGHIỆM", nullptr},
-      {"STICKY TIEMPO", "THỜI TIẾT", nullptr},
-      {"BUS ETA", "XE BUÝT SG/HK", nullptr},
-      {"MICRONOTES", "GHI CHÚ BÀN PHÍM", nullptr},
-      {"STREAM DECK", "BẢNG PHÍM TẮT USB", nullptr},
+      {"KNUCKLEBONES", StrId::STR_SHELF_KNUCKLEBONES},
+      {"TRIVIA", StrId::STR_SHELF_TRIVIA},
+      {"DICE", StrId::STR_SHELF_DICE},
+      {"XKCD", StrId::STR_SHELF_XKCD},
+      {"CASTLE DUEL", StrId::STR_SHELF_CASTLE_DUEL},
+      {"STICKY LOTUS", StrId::STR_SHELF_STICKY_LOTUS},
+      {"BLACKJACK", StrId::STR_SHELF_BLACKJACK},
+      {"TOWER OF HANOI", StrId::STR_SHELF_TOWER_OF_HANOI},
+      {"MEMORY", StrId::STR_SHELF_MEMORY},
+      {"CODEBREAKER", StrId::STR_SHELF_CODEBREAKER},
+      {"HIGHER OR LOWER", StrId::STR_SHELF_HIGHER_OR_LOWER},
+      {"TOYBOX TOOLS", StrId::STR_SHELF_TOYBOX_TOOLS},
+      {"HANDWRITING PAD", StrId::STR_SHELF_HANDWRITING_PAD},
+      {"PREGNANCY JOURNAL", StrId::STR_SHELF_PREGNANCY_JOURNAL},
+      {"INKSALAH PRAYER", StrId::STR_SHELF_INKSALAH_PRAYER},
+      {"BOOK OF ANSWERS", StrId::STR_SHELF_BOOK_OF_ANSWERS},
+      {"RX NUDGE", StrId::STR_SHELF_RX_NUDGE},
+      {"GEOMETRY TUTOR", StrId::STR_SHELF_GEOMETRY_TUTOR},
+      {"SD DEBUGGER", StrId::STR_SHELF_SD_DEBUGGER},
+      {"EDC TOOLS", StrId::STR_SHELF_EDC_TOOLS},
+      {"STICKY LAB", StrId::STR_SHELF_STICKY_LAB},
+      {"STICKY TIEMPO", StrId::STR_SHELF_STICKY_TIEMPO},
+      {"BUS ETA", StrId::STR_SHELF_BUS_ETA},
+      {"MICRONOTES", StrId::STR_SHELF_MICRONOTES},
+      {"STREAM DECK", StrId::STR_SHELF_STREAM_DECK},
+      {"SEA SALT", StrId::STR_SHELF_SEA_SALT},
+      {"INSIDER", StrId::STR_SHELF_INSIDER},
   };
   for (const Localized& entry : kLocalized) {
-    if (std::strcmp(stableTitle, entry.title) != 0) continue;
-    if (I18N.getLanguage() == Language::VI && entry.vi) return entry.vi;
-    if (I18N.getLanguage() == Language::ES && entry.es) return entry.es;
-    return stableTitle;
+    if (std::strcmp(stableTitle, entry.title) == 0) return I18N.get(entry.id);
   }
   if (std::strcmp(stableTitle, "Games") == 0) return tr(STR_SHORT_GAMES);
   if (std::strcmp(stableTitle, "Apps") == 0) return tr(STR_SHORT_APPS);

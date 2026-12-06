@@ -42,8 +42,9 @@ for name, value in sorted(found.items()):
     print("constexpr long kService%s = %d;" % (name.title().replace("_", ""), value))
 PY
 
-"${CXX:-c++}" -std=c++17 -O1 -Wall -Wextra -Werror -I"$BUILD_DIR" \
+"${CXX:-c++}" -std=c++17 -O1 -Wall -Wextra -Werror -I"$BUILD_DIR" -I../../lib/I18n \
   ../../src/apps_local/live/LiveCore.cpp \
+  ../../lib/I18n/I18n.cpp ../../lib/I18n/I18nStrings.cpp \
   test_live.cpp -o "$BUILD_DIR/test_live"
 "$BUILD_DIR/test_live"
 

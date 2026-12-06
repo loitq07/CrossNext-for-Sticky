@@ -5,6 +5,7 @@
 #include <BleKeyboardHost.h>
 #include <BlePageTurner.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <WiFi.h>
 
 #include <algorithm>
@@ -291,7 +292,7 @@ void MicroNotesActivity::loop() {
     if (impl_->showBlePicker && impl_->ensureBleReady() && !ble.isConnected() && !ble.isScanning()) {
       ble.startScan(10000);
     } else if (impl_->showBlePicker && !impl_->bleReady) {
-      impl_->bleStatusMsg = "BLE init failed. Try turning off Wi-Fi or retrying.";
+      impl_->bleStatusMsg = tr(STR_MNOTE_BLE_INIT_ERR);
     }
     haptic_feedback::touchAction();
     requestUpdate();
@@ -303,7 +304,7 @@ void MicroNotesActivity::loop() {
       if (inRect(tx, ty, 28, 178 + static_cast<int>(i) * 52, kW - 56, 46)) {
         if (impl_->ensureBleReady()) {
           if (!ble.connect(entries[i].addr.c_str())) {
-            impl_->bleStatusMsg = "Connect start failed.";
+            impl_->bleStatusMsg = tr(STR_MNOTE_BLE_CONN_ERR);
           } else {
             impl_->bleStatusMsg.clear();
             impl_->showBlePicker = false;
@@ -320,7 +321,7 @@ void MicroNotesActivity::loop() {
       if (impl_->ensureBleReady()) {
         if (!ble.isScanning()) ble.startScan(10000);
       } else {
-        impl_->bleStatusMsg = "BLE init failed. Try again.";
+        impl_->bleStatusMsg = tr(STR_MNOTE_BLE_RETRY_ERR);
       }
       haptic_feedback::touchAction();
       requestUpdate();
@@ -400,7 +401,7 @@ void MicroNotesActivity::loop() {
 void MicroNotesActivity::render(RenderLock&&) {
   if (!impl_) return;
   renderer.clearScreen();
-  pixelui::drawHeader(renderer, "MICRONOTES", false);
+  pixelui::drawHeader(renderer, tr(STR_MNOTE_TITLE), false);
 
   auto& ble = freeink::BleKeyboardHost::getInstance();
 
@@ -414,31 +415,41 @@ void MicroNotesActivity::render(RenderLock&&) {
   renderer.drawRoundedRect(134, 66, 48, 46, 1, 6, true);
   toybox::drawCapsCentered(renderer, toybox::kUiFontId, 150, 66, 46, ">", true);
 
-  const char* blbl =
-      ble.isConnected() ? "BLE OK" : (ble.isConnecting() ? "CONN..." : (ble.isScanning() ? "SCAN..." : "BLE KB"));
+  const char* blbl = ble.isConnected()
+                         ? tr(STR_MNOTE_BLE_OK)
+                         : (ble.isConnecting() ? tr(STR_MNOTE_BLE_CONN)
+                                               : (ble.isScanning() ? tr(STR_MNOTE_BLE_SCAN) : tr(STR_MNOTE_BLE_KB)));
   renderer.drawRoundedRect(190, 66, 98, 46, ble.isConnected() ? 2 : 1, 6, true);
   toybox::drawCapsCentered(renderer, toybox::kTileFontId,
                            190 + (98 - renderer.getTextWidth(toybox::kTileFontId, blbl)) / 2, 66, 46, blbl, true);
 
   if (impl_->dirty) {
     renderer.fillRoundedRect(296, 66, 86, 46, 6, Black);
-    toybox::drawCapsCentered(renderer, toybox::kTileFontId, 314, 66, 46, "SAVE*", false);
+    const char* saveLbl = tr(STR_MNOTE_SAVE_DIRTY);
+    toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                             296 + (86 - renderer.getTextWidth(toybox::kTileFontId, saveLbl)) / 2, 66, 46, saveLbl,
+                             false);
   } else {
     renderer.drawRoundedRect(296, 66, 86, 46, 1, 6, true);
-    toybox::drawCapsCentered(renderer, toybox::kTileFontId, 316, 66, 46, "SAVED", true);
+    const char* savedLbl = tr(STR_MNOTE_SAVED);
+    toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                             296 + (86 - renderer.getTextWidth(toybox::kTileFontId, savedLbl)) / 2, 66, 46, savedLbl,
+                             true);
   }
 
   renderer.drawRoundedRect(390, 66, 78, 46, 1, 6, true);
-  toybox::drawCapsCentered(renderer, toybox::kTileFontId, 412, 66, 46, impl_->showOsk ? "HIDE" : "KEYS", true);
+  const char* keyLbl = impl_->showOsk ? tr(STR_MNOTE_HIDE) : tr(STR_MNOTE_KEYS);
+  toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                           390 + (78 - renderer.getTextWidth(toybox::kTileFontId, keyLbl)) / 2, 66, 46, keyLbl, true);
 
   // Writerdeck text sheet or inline BLE keyboard picker
   if (impl_->showBlePicker) {
     renderer.drawRoundedRect(14, 122, kW - 28, 386, 2, 8, true);
-    std::string header = "BLE KEYBOARDS";
+    std::string header = tr(STR_MNOTE_BLE_HDR);
     if (ble.isConnected() && ble.connectedName() && ble.connectedName()[0]) {
-      header = std::string("CONNECTED: ") + ble.connectedName();
+      header = std::string(tr(STR_MNOTE_CONNECTED_PREFIX)) + ble.connectedName();
     } else if (ble.isScanning()) {
-      header = "SCANNING BLE KEYBOARDS...";
+      header = tr(STR_MNOTE_SCANNING_HDR);
     }
     renderer.drawText(toybox::kUiFontId, 28, 136, header.c_str(), true);
 
@@ -446,7 +457,7 @@ void MicroNotesActivity::render(RenderLock&&) {
     if (entries.empty()) {
       const char* msg = !impl_->bleStatusMsg.empty()
                             ? impl_->bleStatusMsg.c_str()
-                            : (ble.isScanning() ? "Put keyboard in pairing mode..." : "No BLE devices found. Tap SCAN.");
+                            : (ble.isScanning() ? tr(STR_MNOTE_PAIR_HINT) : tr(STR_MNOTE_NO_BLE));
       renderer.drawText(toybox::kUiFontId, 28, 230, msg, true);
     } else {
       for (size_t i = 0; i < entries.size(); ++i) {
@@ -457,13 +468,22 @@ void MicroNotesActivity::render(RenderLock&&) {
     }
 
     renderer.drawRoundedRect(28, 452, 130, 44, 2, 6, true);
-    toybox::drawCapsCentered(renderer, toybox::kTileFontId, 66, 452, 44, "SCAN", true);
+    const char* scanLbl = tr(STR_MNOTE_SCAN_BTN);
+    toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                             28 + (130 - renderer.getTextWidth(toybox::kTileFontId, scanLbl)) / 2, 452, 44, scanLbl,
+                             true);
     if (ble.isConnected() || ble.isConnecting()) {
       renderer.drawRoundedRect(174, 452, 146, 44, 1, 6, true);
-      toybox::drawCapsCentered(renderer, toybox::kTileFontId, 198, 452, 44, "DISCONNECT", true);
+      const char* discLbl = tr(STR_MNOTE_DISC_BTN);
+      toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                               174 + (146 - renderer.getTextWidth(toybox::kTileFontId, discLbl)) / 2, 452, 44, discLbl,
+                               true);
     }
     renderer.fillRoundedRect(336, 452, 116, 44, 6, Black);
-    toybox::drawCapsCentered(renderer, toybox::kTileFontId, 366, 452, 44, "CLOSE", false);
+    const char* clsLbl = tr(STR_MNOTE_CLOSE_BTN);
+    toybox::drawCapsCentered(renderer, toybox::kTileFontId,
+                             336 + (116 - renderer.getTextWidth(toybox::kTileFontId, clsLbl)) / 2, 452, 44, clsLbl,
+                             false);
   } else {
     const int editorBottom = impl_->showOsk ? 512 : 760;
     renderer.drawRoundedRect(14, 122, kW - 28, editorBottom - 122, 1, 8, true);
@@ -495,8 +515,8 @@ void MicroNotesActivity::render(RenderLock&&) {
     }
 
     // Footer status
-    char stats[48];
-    std::snprintf(stats, sizeof(stats), "%d words   %u chars", countWords(impl_->text),
+    char stats[64];
+    std::snprintf(stats, sizeof(stats), tr(STR_MNOTE_STATS_FORMAT), countWords(impl_->text),
                   static_cast<unsigned>(impl_->text.size()));
     renderer.drawText(toybox::kTileFontId, 24, editorBottom - 24, stats, true);
   }
