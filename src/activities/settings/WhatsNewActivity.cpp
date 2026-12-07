@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Hồ sơ & chuyển đổi nhanh trong Quick Settings";
-    rowSubtitles_[0] = "Xem thông tin hồ sơ hiện tại và chuyển đổi trực tiếp ngay trong Quick Settings";
+    rowLabels_[0] = "1. Tùy chọn Làm tươi sạch giao diện";
+    rowSubtitles_[0] = "Mặc định tắt giữ tốc độ nhanh; bật trong Cài đặt > Hiển thị để giảm lưu ảnh";
 
-    rowLabels_[1] = "2. Power Menu kiểu Netflix trực quan";
-    rowSubtitles_[1] = "Tách mục chọn hồ sơ lên phần trên với avatar chữ cái đầu & trạng thái PIN";
+    rowLabels_[1] = "2. Thanh hồ sơ Quick Settings thoáng hơn";
+    rowSubtitles_[1] = "Tăng chiều cao và tách rõ hai dòng chữ tránh đè dấu tiếng Việt";
 
-    rowLabels_[2] = "3. Giảm bóng ma SSD2677 & xem trước What's New";
-    rowSubtitles_[2] = "Giảm sọc ngang màn hình e-ink và xem chi tiết thay đổi trước khi cập nhật OTA";
+    rowLabels_[2] = "3. Trang Cài đặt chính gọn trên 1 trang";
+    rowSubtitles_[2] = "Hiển thị đủ 8 mục cài đặt trong một màn hình không bị xuống dòng";
 
-    rowLabels_[3] = "4. Bao gồm đầy đủ tính năng từ v2.1.2";
-    rowSubtitles_[3] = "Popup chú thích EPUB, hồ sơ nhiều người dùng, i18n 39 ngôn ngữ & BookOrbit";
+    rowLabels_[3] = "4. Bao gồm đầy đủ tính năng từ v2.1.3";
+    rowSubtitles_[3] = "Chuyển hồ sơ nhanh, Power Menu kiểu Netflix, chú thích EPUB & đa hồ sơ";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";

@@ -118,7 +118,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "murdle", "MURDLE", "Murdle",
     "Logic murder mysteries", "Giải đố phá án",
-    StoreCategory::Games, "/games", "murdle.elf", 282632, "276.0 KB", true
+    StoreCategory::Games, "/games", "murdle.elf", 282620, "276.0 KB", true
   },
   {
     "carnivoro", "CARNIVORO", "Carnivoro",
@@ -458,7 +458,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "lang-vi", "VIETNAMESE", "Tiếng Việt",
     "Vietnamese interface language", "Gói ngôn ngữ giao diện tiếng Việt",
-    StoreCategory::Languages, "/languages", "vi.cplang", 500373, "488.6 KB", true, true
+    StoreCategory::Languages, "/languages", "vi.cplang", 500500, "488.8 KB", true, true
   },
   {
     "lang-ar", "ARABIC", "Tiếng Ả Rập",
