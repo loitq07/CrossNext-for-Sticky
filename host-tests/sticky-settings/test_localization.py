@@ -12,13 +12,15 @@ en = parse_yaml_file(ROOT / 'lib/I18n/translations/english.yaml')
 vi = parse_yaml_file(ROOT / 'lib/I18n/translations/vietnamese.yaml')
 paths = []
 for folder in ('src/activities', 'src/components', 'src/apps_local/home',
+               'src/apps_local/power', 'src/apps_local/profiles',
                'src/apps_local/readertext', 'src/apps_local/tools'):
     for suffix in ('*.cpp', '*.h'):
         paths.extend((ROOT / folder).rglob(suffix))
 paths.extend(ROOT / name for name in (
     'src/SettingsList.h', 'src/SideButtonSettings.h', 'src/main.cpp',
     'src/apps_local/ui/SettingsHome.h', 'src/apps_local/ui/SettingsMenuStyle.h',
-    'src/apps_local/ui/MenuFontScreen.h', 'src/apps_local/ui/QuickSettingsScreen.h'))
+    'src/apps_local/ui/MenuFontScreen.h', 'src/apps_local/ui/ProfileCardGrid.h',
+    'src/apps_local/ui/QuickSettingsScreen.h'))
 needed = set()
 for path in paths:
     needed.update(re.findall(r'\bSTR_[A-Z0-9_]+\b', path.read_text(encoding='utf-8')))

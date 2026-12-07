@@ -20,13 +20,21 @@ inline fui::Rect dirtyRegion(const Model& before, const Model& after, const Layo
   const int beforeRows = 1 + (before.extraCount + 3) / 4;
   const int afterRows = 1 + (after.extraCount + 3) / 4;
   if (before.light != after.light || before.temperature != after.temperature || before.touch != after.touch ||
-      before.night != after.night || beforeRows != afterRows)
+      before.night != after.night || beforeRows != afterRows ||
+      before.profilePickerOpen != after.profilePickerOpen)
+    return fui::makeRect(0, 0, width, layout.bottom);
+  if (after.profilePickerOpen &&
+      (before.profileCount != after.profileCount ||
+       std::memcmp(before.profiles, after.profiles, sizeof(before.profiles)) != 0))
     return fui::makeRect(0, 0, width, layout.bottom);
   if (hasBluetoothStatus(before.bluetooth) != hasBluetoothStatus(after.bluetooth))
     return fui::makeRect(0, 0, width, layout.bottom);
   if (std::strcmp(before.time, after.time) || before.battery != after.battery || before.charging != after.charging ||
       before.bluetooth != after.bluetooth || before.wifiConnected != after.wifiConnected)
     add(layout.header);
+  if (before.profileLocked != after.profileLocked || before.profileCount != after.profileCount ||
+      std::strcmp(before.profileName, after.profileName) != 0)
+    add(layout.profile);
   if (before.brightness != after.brightness || before.lightOn != after.lightOn) add(layout.brightness);
   if (before.warmth != after.warmth || before.lightOn != after.lightOn) add(layout.warmth);
   if (before.lightOn != after.lightOn || (before.warmth == 0) != (after.warmth == 0) ||

@@ -92,7 +92,11 @@ class FrontlightPanelActivity final : public Activity, private UiAppHost {
   // not use this — it closes the panel and promotes the repaint underneath
   // instead (GfxRenderer::promoteNextRefresh).
   bool cleanRefreshPending = false;
+  bool profilePickerOpen = false;
   uint8_t fastRefreshesSinceClean = 0;
+
+  void pickProfile(int index);
+  void openProfileManage();
 
  public:
   explicit FrontlightPanelActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);

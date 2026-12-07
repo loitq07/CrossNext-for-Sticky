@@ -9,6 +9,7 @@
 #include <cstring>
 #include <vector>
 
+#include "../../src/apps_local/power/PowerMenuScreen.h"
 #include "../../src/apps_local/ui/PixelMenu.h"
 #include "../../src/apps_local/ui/QuickActionSupport.h"
 #include "../../src/apps_local/ui/QuickMenuCore.h"
@@ -389,12 +390,107 @@ void testThreeRowPanelAndDirtyRegion() {
     }
   }
 }
+
+void testQuickSettingsProfileAndPowerMenu() {
+  I18N.setLanguage(Language::EN);
+
+  // Initials extraction (ASCII + UTF-8 multi-byte)
+  char initBuf[12]{};
+  profileui::extractInitials("Minh Anh", initBuf, sizeof(initBuf));
+  CHECK(std::strcmp(initBuf, "MA") == 0);
+  profileui::extractInitials("default", initBuf, sizeof(initBuf));
+  CHECK(std::strcmp(initBuf, "D") == 0);
+  profileui::extractInitials("\xC4\x90\xE1\xBB\xA9" "c", initBuf, sizeof(initBuf));
+  CHECK(std::strcmp(initBuf, "\xC4\x90") == 0);
+  profileui::extractInitials("   ", initBuf, sizeof(initBuf));
+  CHECK(std::strcmp(initBuf, "?") == 0);
+
+  for (bool lightHeader : {false, true}) {
+    chrome::lightHeader = lightHeader;
+    for (auto shape : {std::pair<int, int>{480, 800}, {800, 480}}) {
+      // 1. Quick Settings normal bar + inline Netflix-style profile picker
+      quickui::Model m;
+      m.light = true;
+      m.temperature = true;
+      m.touch = true;
+      m.shadeBackdrop = false;
+      std::snprintf(m.profileName, sizeof(m.profileName), "Minh Anh");
+      m.profileLocked = true;
+      m.profileCount = 5;
+      for (int i = 0; i < 5; ++i) {
+        std::snprintf(m.profiles[i].name, sizeof(m.profiles[i].name), "User %d", i + 1);
+        m.profiles[i].active = (i == 1);
+        m.profiles[i].locked = (i % 2 == 0);
+      }
+
+      Canvas normal(shape.first, shape.second);
+      const auto layNormal = quickui::layoutForModel(normal.device, m);
+      CHECK(layNormal.bottom <= shape.second);
+      CHECK(!layNormal.profile.empty());
+      CHECK(layNormal.profile.bottom() <= layNormal.tiles.y);
+      quickui::Work work;
+      quickui::build(normal.screen, m, work);
+      const auto* toggleHit = normal.findAction(quickui::ProfileToggle);
+      CHECK(toggleHit != nullptr);
+      if (toggleHit) CHECK(quickui::intersect(toggleHit->rect, layNormal.tiles).empty());
+
+      quickui::Model renamed = m;
+      std::snprintf(renamed.profileName, sizeof(renamed.profileName), "Alice");
+      const auto profDirty = quickui::dirtyRegion(m, renamed, layNormal, shape.first);
+      CHECK(profDirty.x == layNormal.profile.x && profDirty.y == layNormal.profile.y &&
+            profDirty.width == layNormal.profile.width && profDirty.height == layNormal.profile.height);
+
+      quickui::Model picker = m;
+      picker.profilePickerOpen = true;
+      const auto pickerDirty = quickui::dirtyRegion(m, picker, layNormal, shape.first);
+      CHECK(pickerDirty.y == 0 && pickerDirty.bottom() == layNormal.bottom);
+
+      Canvas pickCanvas(shape.first, shape.second);
+      const auto layPick = quickui::layoutForModel(pickCanvas.device, picker);
+      CHECK(layPick.bottom <= shape.second);
+      quickui::build(pickCanvas.screen, picker, work);
+      CHECK(!pickCanvas.interactions.overflowed());
+      for (int i = 0; i < 5; ++i) {
+        CHECK(pickCanvas.findAction(quickui::ProfilePick, int16_t(i), true) != nullptr);
+      }
+      CHECK(pickCanvas.findAction(quickui::ProfileManage) != nullptr);
+      CHECK(pickCanvas.findAction(quickui::ProfileToggle) != nullptr);
+      CHECK(pickCanvas.findAction(quickui::Tile, -1, true) != nullptr);
+
+      // 2. Power Menu upper Netflix section + lower Power actions (1, 3, and 8 profiles)
+      for (int count : {1, 3, 8}) {
+        std::vector<profileui::TileInfo> tiles(static_cast<size_t>(count));
+        std::vector<std::string> names(static_cast<size_t>(count));
+        for (int i = 0; i < count; ++i) {
+          names[static_cast<size_t>(i)] = "Reader " + std::to_string(i + 1);
+          tiles[static_cast<size_t>(i)] = {names[static_cast<size_t>(i)].c_str(), i == 0, (i % 2) == 1};
+        }
+        Canvas pm(shape.first, shape.second);
+        powermenu::build(pm.screen, tiles.data(), count, 0, true);
+        CHECK(!pm.interactions.overflowed());
+        for (int i = 0; i < count; ++i) {
+          CHECK(pm.findAction(powermenu::ActionProfile, int16_t(i), true) != nullptr);
+        }
+        CHECK(pm.findAction(powermenu::ActionManage) != nullptr);
+        CHECK(pm.findAction(powermenu::ActionPower, 1, true) != nullptr);
+        CHECK(pm.findAction(powermenu::ActionPower, 2, true) != nullptr);
+        CHECK(pm.findAction(powermenu::ActionPower, 3, true) != nullptr);
+        for (size_t i = 0; i < pm.interactions.count(); ++i) {
+          for (size_t j = i + 1; j < pm.interactions.count(); ++j) {
+            CHECK(quickui::intersect(pm.interactions.data()[i].rect, pm.interactions.data()[j].rect).empty());
+          }
+        }
+      }
+    }
+  }
+}
 }  // namespace
 
 int main() {
   testResolveStickyDefaults();
   testQuickMenuCoreAndEncode();
   testThreeRowPanelAndDirtyRegion();
+  testQuickSettingsProfileAndPowerMenu();
   std::printf("quick-settings-panel: %d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

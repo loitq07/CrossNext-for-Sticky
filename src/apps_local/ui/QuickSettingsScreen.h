@@ -14,6 +14,7 @@
 #include "FitText.h"
 #include "HomeIcons.h"
 #include "PixelMenu.h"
+#include "ProfileCardGrid.h"
 #include "QuickAction.h"
 #include "SettingsOptionIcons.h"
 #include "UnifiedDesignTokens.h"
@@ -185,12 +186,20 @@ enum : fui::ActionId {
   ToggleWarmth,
   BluetoothSettings,
   WifiSettings,
-  Customize
+  Customize,
+  ProfileToggle,
+  ProfilePick,
+  ProfileManage
 };
 struct Model {
   struct CustomTile {
     const char* label = nullptr;
     const freeink::Icon* icon = nullptr;
+  };
+  struct ProfileItem {
+    char name[28]{};
+    bool active = false;
+    bool locked = false;
   };
   char time[9] = "--:--";
   int brightness = 60, warmth = 50, battery = 100;
@@ -206,6 +215,11 @@ struct Model {
   bool keySoundOn = false, tiltOn = false, wifiActive = false, plugins = false;
   // "24.5°C · 62%" from the on-board climate sensor; empty = no sensor/reading.
   char climate[24] = "";
+  char profileName[28] = "";
+  bool profileLocked = false;
+  uint8_t profileCount = 1;
+  bool profilePickerOpen = false;
+  ProfileItem profiles[8]{};
   int tileRows() const { return !touch ? 0 : (1 + (extraCount + 3) / 4); }
 };
 struct Work {
@@ -214,7 +228,7 @@ struct Work {
   char label[96]{};
 };
 struct Layout {
-  fui::Rect header, tiles, brightness, warmth;
+  fui::Rect header, profile, tiles, brightness, warmth;
   int tileRowHeight = 0, tileRowGap = 0;
   int bottom = 0;
 };
@@ -240,22 +254,26 @@ inline Layout layoutForRows(const fui::DeviceContext& device, bool light, bool t
   const int headerHeight =
       headerBarHeight(device, bluetooth) + (bluetooth ? kBluetoothSpacing.gap + kBluetoothSpacing.banner : 0);
   out.header = fui::makeRect(x, safe.y + 4, width, headerHeight);
+  const int profileH = (wide && light && tileRows >= 3) ? 34 : (chrome::lightHeader ? 42 : 44);
+  const int profileGap = (wide && tileRows >= 3) ? 4 : (bluetooth ? 8 : 6);
+  out.profile = fui::makeRect(x, out.header.bottom() + profileGap, width, profileH);
   if (chrome::lightHeader) {
-    int y = out.header.bottom() + (bluetooth ? 20 : 6);
+    int y = out.profile.bottom() + (bluetooth ? 12 : 6);
     if (light) {
+      const int sliderH = (wide && tileRows >= 3) ? 72 : (tileRows >= 3 ? 84 : 92);
       const int rowWidth = wide && temperature ? (width - 24) / 2 : width;
-      out.brightness = fui::makeRect(x, y, rowWidth, 92);
+      out.brightness = fui::makeRect(x, y, rowWidth, sliderH);
       if (temperature)
-        out.warmth = wide ? fui::makeRect(x + rowWidth + 24, y, rowWidth, 92)
-                          : fui::makeRect(x, y + 92 + (bluetooth ? kBluetoothSpacing.rowGap : 12), rowWidth, 92);
+        out.warmth = wide ? fui::makeRect(x + rowWidth + 24, y, rowWidth, sliderH)
+                          : fui::makeRect(x, y + sliderH + (bluetooth ? 16 : 10), rowWidth, sliderH);
       y = temperature ? out.warmth.bottom() : out.brightness.bottom();
     }
-    const int rowH = tileRows >= 3 ? (wide ? 78 : 88) : (bluetooth ? 104 : 96);
+    const int rowH = tileRows >= 3 ? (wide ? (light ? 64 : 74) : 84) : (bluetooth ? 98 : 92);
     const int gap = tileRows >= 3 ? 4 : 8;
     out.tileRowHeight = touch ? rowH : 0;
     out.tileRowGap = touch && tileRows > 1 ? gap : 0;
     out.tiles =
-        fui::makeRect(x, y + (bluetooth ? (tileRows >= 3 && wide ? 12 : 20) : 14), width,
+        fui::makeRect(x, y + (bluetooth ? (tileRows >= 3 && wide ? 8 : 14) : 12), width,
                       touch ? (rowH * tileRows + gap * (tileRows - 1)) : 0);
     out.bottom = std::min<int>(safe.bottom(), out.tiles.bottom() + (bluetooth ? kBluetoothSpacing.footer : 46));
     return out;
@@ -263,21 +281,21 @@ inline Layout layoutForRows(const fui::DeviceContext& device, bool light, bool t
   int rowH = 0;
   int gap = wide ? 8 : 10;
   if (tileRows == 1) {
-    rowH = wide ? (bluetooth ? 120 : 128) : 152;
+    rowH = wide ? (bluetooth ? 114 : 122) : 144;
   } else if (tileRows == 2) {
-    rowH = wide ? (bluetooth ? 112 : 118) : 140;
+    rowH = wide ? (bluetooth ? 104 : 112) : 132;
   } else {
     gap = wide ? 4 : (light ? 6 : 8);
-    rowH = wide ? (light ? 54 : 92) : (light ? 96 : 132);
+    rowH = wide ? (light ? 50 : 80) : (light ? 88 : 124);
   }
   out.tileRowHeight = touch ? rowH : 0;
   out.tileRowGap = touch && tileRows > 1 ? gap : 0;
-  out.tiles = fui::makeRect(x, out.header.bottom() + (bluetooth ? (wide ? 12 : kBluetoothSpacing.tilesGap) : 10), width,
+  out.tiles = fui::makeRect(x, out.profile.bottom() + (bluetooth ? (wide ? 8 : 12) : 10), width,
                             touch ? (rowH * tileRows + gap * (tileRows - 1)) : 0);
-  int y = out.tiles.bottom() + (touch ? (bluetooth ? (wide ? 16 : kBluetoothSpacing.sectionGap) : 24) : 8);
+  int y = out.tiles.bottom() + (touch ? (bluetooth ? (wide ? 10 : 18) : 20) : 8);
   if (light) {
     const int rowW = wide && temperature ? (width - 24) / 2 : width;
-    const int sliderH = (wide && tileRows >= 3) ? 114 : 120;
+    const int sliderH = (wide && tileRows >= 3) ? 98 : (tileRows >= 3 ? 110 : 120);
     out.brightness = fui::makeRect(x, y, rowW, sliderH);
     if (temperature)
       out.warmth = wide ? fui::makeRect(x + rowW + 24, y, rowW, sliderH)
@@ -290,6 +308,28 @@ inline Layout layoutForRows(const fui::DeviceContext& device, bool light, bool t
 inline Layout layout(const fui::DeviceContext& device, bool light, bool temperature, bool touch,
                      bool bluetooth = false, bool extraRow = false) {
   return layoutForRows(device, light, temperature, touch, bluetooth, extraRow ? 2 : 1);
+}
+inline Layout layoutForModel(const fui::DeviceContext& device, const Model& model) {
+  const bool bluetooth = hasBluetoothStatus(model.bluetooth);
+  if (!model.profilePickerOpen) {
+    return layoutForRows(device, model.light, model.temperature, model.touch, bluetooth, std::max(1, model.tileRows()));
+  }
+  const auto safe = device.safeRect();
+  const bool wide = device.width > device.height;
+  const int x = safe.x + 18, width = safe.width - 36;
+  Layout out;
+  const int headerHeight =
+      headerBarHeight(device, bluetooth) + (bluetooth ? kBluetoothSpacing.gap + kBluetoothSpacing.banner : 0);
+  out.header = fui::makeRect(x, safe.y + 4, width, headerHeight);
+  const int count = std::max<int>(1, model.profileCount);
+  const int secHeaderH = 34;
+  const int gridTop = out.header.bottom() + 10 + secHeaderH + 8;
+  const int maxGridH = std::max(110, int(safe.bottom()) - gridTop - (chrome::lightHeader ? 52 : 58));
+  const auto grid = profileui::computeGrid(count, width, maxGridH, wide);
+  const int gridH = grid.rows * grid.cardH + (grid.rows - 1) * grid.rowGap;
+  out.profile = fui::makeRect(x, out.header.bottom() + 10, width, secHeaderH + 8 + gridH);
+  out.bottom = std::min<int>(safe.bottom(), out.profile.bottom() + (chrome::lightHeader ? 54 : 60));
+  return out;
 }
 // The footer band along the sheet's bottom edge: close chevron in the middle,
 // Customize at the right, the climate reading in the bottom-left corner.
@@ -466,10 +506,82 @@ void drawTileRow(Screen& screen, const Model& model, Work& work, fui::Rect tiles
   }
 }
 template <typename Screen>
+void drawProfileBar(Screen& screen, const Model& model, Work& work, fui::Rect box) {
+  if (box.empty()) return;
+  const uint8_t r = lightui::radius();
+  screen.target().fill(box, lightui::paper, r);
+  screen.target().stroke(box, lightui::ink, chrome::lightHeader ? 1 : pixelui::kBorder, r);
+
+  const char* activeName = model.profileName[0] ? model.profileName : tr(STR_DEFAULT_VALUE);
+  const int avSize = std::max(24, std::min(32, int(box.height) - 8));
+  const auto avatar = fui::makeRect(box.x + 8, box.y + (box.height - avSize) / 2, avSize, avSize);
+  profileui::drawAvatar(screen.target(), avatar, activeName, true, model.profileLocked, false, pixelui::kSmall, false);
+
+  const int switchW = std::min<int>(108, std::max<int>(82, box.width / 4));
+  const int switchH = std::max(24, int(box.height) - 10);
+  const auto switchRect = fui::makeRect(box.right() - switchW - 6, box.y + (box.height - switchH) / 2, switchW, switchH);
+  const uint8_t pillR = chrome::lightHeader ? 4 : 0;
+  screen.target().fill(switchRect, lightui::paper, pillR);
+  screen.target().stroke(switchRect, lightui::ink, 1, pillR);
+  fui::TextStyle switchStyle;
+  switchStyle.font = fui::HEADER_CLOCK_FONT;
+  switchStyle.color = fui::Color::Black;
+  switchStyle.bold = true;
+  switchStyle.align = fui::TextAlign::Center;
+  switchStyle.maxLines = 1;
+  fittext::draw(screen.target(), switchRect.inset({2, 6, 2, 6}), tr(STR_PROFILE_SWITCH_SHORT), switchStyle, 1);
+
+  char statusBuf[64]{};
+  if (model.profileCount > 1 && model.profileLocked) {
+    char countBuf[32]{};
+    std::snprintf(countBuf, sizeof(countBuf), tr(STR_PROFILE_COUNT_FORMAT), static_cast<int>(model.profileCount));
+    std::snprintf(statusBuf, sizeof(statusBuf), "%s \xC2\xB7 %s", tr(STR_PROFILE_LOCKED), countBuf);
+  } else if (model.profileCount > 1) {
+    std::snprintf(statusBuf, sizeof(statusBuf), tr(STR_PROFILE_COUNT_FORMAT), static_cast<int>(model.profileCount));
+  } else if (model.profileLocked) {
+    std::snprintf(statusBuf, sizeof(statusBuf), "%s", tr(STR_PROFILE_LOCKED));
+  } else {
+    std::snprintf(statusBuf, sizeof(statusBuf), "%s", tr(STR_PROFILE_NO_PIN));
+  }
+
+  const int textX = avatar.right() + 10;
+  const int textW = std::max(0, int(switchRect.x) - textX - 8);
+  if (box.height >= 40) {
+    const auto nameRect = fui::makeRect(textX, box.y + 3, textW, 19);
+    const auto statusRect = fui::makeRect(textX, box.y + 22, textW, 16);
+    fui::TextStyle nameStyle;
+    nameStyle.font = pixelui::kSmall;
+    nameStyle.color = fui::Color::Black;
+    nameStyle.bold = true;
+    nameStyle.align = fui::TextAlign::Left;
+    nameStyle.maxLines = 1;
+    fittext::draw(screen.target(), nameRect, activeName, nameStyle, 1);
+
+    fui::TextStyle statusStyle;
+    statusStyle.font = 3;
+    statusStyle.color = fui::Color::Black;
+    statusStyle.align = fui::TextAlign::Left;
+    statusStyle.maxLines = 1;
+    fittext::draw(screen.target(), statusRect, statusBuf, statusStyle, 1);
+  } else {
+    std::snprintf(work.label, sizeof(work.label), "%s \xC2\xB7 %s", activeName, statusBuf);
+    fui::TextStyle lineStyle;
+    lineStyle.font = fui::HEADER_CLOCK_FONT;
+    lineStyle.color = fui::Color::Black;
+    lineStyle.bold = true;
+    lineStyle.align = fui::TextAlign::Left;
+    lineStyle.maxLines = 1;
+    fittext::draw(screen.target(), fui::makeRect(textX, box.y + 3, textW, box.height - 6), work.label, lineStyle, 1);
+  }
+
+  if (screen.device().hasTouch) {
+    screen.frame().hit(box, ProfileToggle, 0, fui::InputTouch);
+  }
+}
+template <typename Screen>
 void build(Screen& screen, const Model& model, Work& work) {
   const bool bluetooth = hasBluetoothStatus(model.bluetooth);
-  const int tileRows = std::max(1, model.tileRows());
-  const auto g = layoutForRows(screen.device(), model.light, model.temperature, model.touch, bluetooth, tileRows);
+  const auto g = layoutForModel(screen.device(), model);
   const auto bar = fui::makeRect(g.header.x, g.header.y, g.header.width, headerBarHeight(screen.device(), bluetooth));
   fui::SheetProps sheet;
   sheet.radius = 0;
@@ -512,6 +624,53 @@ void build(Screen& screen, const Model& model, Work& work) {
     status.align = fui::TextAlign::Center;
     fittext::draw(screen.target(), banner.inset({4, 12, 4, 12}), work.label, status, 1);
   }
+  if (model.profilePickerOpen) {
+    const int secHeaderH = 34;
+    const int manageW = std::min<int>(120, g.profile.width / 3);
+    const auto titleRect = fui::makeRect(g.profile.x, g.profile.y, g.profile.width - manageW - 10, secHeaderH);
+    fui::TextStyle secStyle;
+    secStyle.font = pixelui::kBody;
+    secStyle.color = fui::Color::Black;
+    secStyle.bold = true;
+    secStyle.maxLines = 1;
+    fittext::draw(screen.target(), titleRect, tr(STR_PROFILE_WHO_READING), secStyle, 1);
+
+    const auto manageRect = fui::makeRect(g.profile.right() - manageW, g.profile.y + 1, manageW, secHeaderH - 2);
+    profileui::drawManageButton(screen, manageRect, tr(STR_PROFILE_MANAGE_SHORT), ProfileManage, false);
+
+    const int count = std::min<int>(8, std::max<int>(1, model.profileCount));
+    profileui::TileInfo tiles[8]{};
+    for (int i = 0; i < count; ++i) {
+      const char* name = model.profiles[i].name[0] ? model.profiles[i].name : tr(STR_DEFAULT_VALUE);
+      tiles[i] = {name, model.profiles[i].active, model.profiles[i].locked};
+    }
+    const auto gridArea =
+        fui::makeRect(g.profile.x, g.profile.y + secHeaderH + 8, g.profile.width, g.profile.height - secHeaderH - 8);
+    profileui::drawProfileGrid(screen, gridArea, tiles, count, -1, ProfilePick,
+                               screen.device().width > screen.device().height);
+
+    const int footerY = quickui::footerY(g);
+    const int footerH = footerHeight();
+    const auto backRect = fui::makeRect(g.header.x, footerY + 4, 110, footerH - 8);
+    profileui::drawManageButton(screen, backRect, tr(STR_BACK), ProfileToggle, false);
+
+    work.button = {};
+    work.button.styles.explicitlySet = true;
+    work.button.action = Tile;
+    work.button.value = -1;
+    work.button.minTouchSize = 0;
+    const int x = screen.device().width / 2, y = g.bottom - (chrome::lightHeader ? 22 : 28);
+    screen.button(work.button, fui::makeRect(x - 48, footerY, 96, footerH));
+    const auto ink = fui::Paint::solid(fui::Color::Black);
+    if (chrome::lightHeader)
+      screen.target().fill(fui::makeRect(x - 28, y - 2, 56, 4), ink, 2);
+    else {
+      screen.target().line({int16_t(x - 20), int16_t(y + 5)}, {int16_t(x), int16_t(y - 5)}, 4, ink);
+      screen.target().line({int16_t(x), int16_t(y - 5)}, {int16_t(x + 20), int16_t(y + 5)}, 4, ink);
+    }
+    return;
+  }
+  drawProfileBar(screen, model, work, g.profile);
   if (model.touch) {
     const int row1Count = std::min<int>(4, model.row1Count);
     if (row1Count > 0) drawTileRow(screen, model, work, g.tiles, g.tiles.y, g.tileRowHeight, model.shortcuts, row1Count);

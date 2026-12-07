@@ -33,6 +33,9 @@
 #include "apps_local/Shelf.h"
 #include "apps_local/appstore/AppStoreActivity.h"
 #include "apps_local/power/PowerMenuActivity.h"
+#include "apps_local/profiles/PinEntryActivity.h"
+#include "apps_local/profiles/ProfileManageActivity.h"
+#include "apps_local/profiles/ProfileManager.h"
 #include "apps_local/reading/ReadingStatsActivity.h"
 #include "apps_local/tools/QuickMenuStore.h"
 #include "apps_local/tools/QuickSettingsConfigActivity.h"
@@ -76,6 +79,7 @@ void FrontlightPanelActivity::onEnter() {
 
   syncLightState(true);
   lightOnChanged = false;
+  profilePickerOpen = false;
   backdropPainted = false;
   lastClockPoll = millis();
   bluetoothState = bluetoothui::current(SETTINGS.ble);
@@ -113,6 +117,32 @@ void FrontlightPanelActivity::onEnter() {
         auto* self = static_cast<FrontlightPanelActivity*>(user);
         self->app.clearTapFlash();
         self->openQuickSettingsConfig();
+      },
+      this);
+  app.on(
+      quickui::ProfileToggle,
+      [](const fui::ActionEvent&, void* user) {
+        auto* self = static_cast<FrontlightPanelActivity*>(user);
+        self->app.clearTapFlash();
+        self->profilePickerOpen = !self->profilePickerOpen;
+        self->resetUi();
+        self->requestUpdate();
+      },
+      this);
+  app.on(
+      quickui::ProfilePick,
+      [](const fui::ActionEvent& event, void* user) {
+        auto* self = static_cast<FrontlightPanelActivity*>(user);
+        self->app.clearTapFlash();
+        self->pickProfile(event.value);
+      },
+      this);
+  app.on(
+      quickui::ProfileManage,
+      [](const fui::ActionEvent&, void* user) {
+        auto* self = static_cast<FrontlightPanelActivity*>(user);
+        self->app.clearTapFlash();
+        self->openProfileManage();
       },
       this);
   app.setScreen(&FrontlightPanelActivity::panelScreen, this);
@@ -498,6 +528,62 @@ void FrontlightPanelActivity::openQuickSettingsConfig() {
   });
 }
 
+void FrontlightPanelActivity::pickProfile(const int index) {
+  auto& mgr = profiles::Manager::getInstance();
+  const auto& list = mgr.registry().profiles;
+  if (index < 0 || index >= static_cast<int>(list.size())) return;
+  const auto& target = list[static_cast<size_t>(index)];
+  if (std::strcmp(target.id, mgr.activeProfile().id) == 0) {
+    profilePickerOpen = false;
+    resetUi();
+    requestUpdate();
+    return;
+  }
+  persistLightSettings();
+  if (target.hasPin()) {
+    const std::string targetId = target.id;
+    auto pinAct = makeUniqueNoThrow<PinEntryActivity>(renderer, mappedInput, PinEntryActivity::Mode::Verify,
+                                                      profiles::displayName(target), targetId);
+    if (!pinAct) {
+      LOG_ERR("QUICK", "OOM: pin entry");
+      return;
+    }
+    startActivityForResult(std::move(pinAct), [this, targetId](const ActivityResult& res) {
+      if (!res.isCancelled) {
+        profiles::Manager::getInstance().switchToProfile(targetId.c_str());
+        return;
+      }
+      RenderLock lock;
+      syncLightState(true);
+      renderer.clearScreen();
+      panelBottom = 0;
+      backdropPainted = false;
+      resetUi();
+      requestUpdate();
+    });
+    return;
+  }
+  mgr.switchToProfile(target.id);
+}
+
+void FrontlightPanelActivity::openProfileManage() {
+  persistLightSettings();
+  auto next = makeUniqueNoThrow<ProfileManageActivity>(renderer, mappedInput);
+  if (!next) {
+    LOG_ERR("QUICK", "OOM: profile manage");
+    return;
+  }
+  startActivityForResult(std::move(next), [this](const ActivityResult&) {
+    RenderLock lock;
+    syncLightState(true);
+    renderer.clearScreen();
+    panelBottom = 0;
+    backdropPainted = false;
+    resetUi();
+    requestUpdate();
+  });
+}
+
 void FrontlightPanelActivity::toggleWifi() {
   if (WiFi.status() == WL_CONNECTED || WiFi.getMode() != WIFI_MODE_NULL) {
     WiFi.disconnect(true);
@@ -662,6 +748,12 @@ void FrontlightPanelActivity::loop() {
   if (!touch.snap.touchHeld && readClimate(false)) requestUpdate();
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+    if (profilePickerOpen) {
+      profilePickerOpen = false;
+      resetUi();
+      requestUpdate();
+      return;
+    }
     close();
     return;
   }
@@ -741,6 +833,22 @@ void FrontlightPanelActivity::preparePanelModel() {
   model.lightOn = lightOn;
   model.shadeBackdrop = !backdropPainted;
   std::memcpy(model.climate, climateText, sizeof(model.climate));
+  {
+    const auto& mgr = profiles::Manager::getInstance();
+    const auto& active = mgr.activeProfile();
+    const auto& reg = mgr.registry();
+    std::snprintf(model.profileName, sizeof(model.profileName), "%s", profiles::displayName(active));
+    model.profileLocked = active.hasPin();
+    model.profilePickerOpen = profilePickerOpen;
+    const size_t count = std::min<size_t>(8, std::max<size_t>(1, reg.profiles.size()));
+    model.profileCount = static_cast<uint8_t>(count);
+    for (size_t i = 0; i < reg.profiles.size() && i < 8; ++i) {
+      const auto& p = reg.profiles[i];
+      std::snprintf(model.profiles[i].name, sizeof(model.profiles[i].name), "%s", profiles::displayName(p));
+      model.profiles[i].active = std::strcmp(p.id, active.id) == 0;
+      model.profiles[i].locked = p.hasPin();
+    }
+  }
 }
 
 void FrontlightPanelActivity::buildPanelScreen(UiScreen& screen) {
@@ -753,9 +861,7 @@ void FrontlightPanelActivity::buildPanelScreen(UiScreen& screen) {
 void FrontlightPanelActivity::render(RenderLock&&) {
   preparePanelModel();
   const auto device = uiTarget.deviceContext();
-  const auto layout = quickui::layoutForRows(device, panelModel.light, panelModel.temperature, panelModel.touch,
-                                             quickui::hasBluetoothStatus(panelModel.bluetooth),
-                                             std::max(1, panelModel.tileRows()));
+  const auto layout = quickui::layoutForModel(device, panelModel);
   constexpr uint8_t kPanelCleanEveryFastRefreshes = 10;
   const bool periodicClean = !draggingSlider && fastRefreshesSinceClean >= kPanelCleanEveryFastRefreshes;
   const bool full = !backdropPainted || cleanRefreshPending || periodicClean || paintedWidth != device.width ||
