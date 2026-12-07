@@ -40,18 +40,18 @@
 #include "util/InterfaceThemeStyle.h"
 
 namespace {
-// Metalio: B/W sleep images use the full 0xF7 waveform instead of HALF (two
-// 0xFC partials), matching the clean pass before absolute gray below.
-#if FREEINK_DEVICE_METALIO_EINK4
+// Metalio and Sticky: B/W sleep images use the full waveform instead of HALF,
+// matching the clean pass before absolute gray below.
+#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_STICKY
 constexpr auto kSleepClean = HalDisplay::FULL_REFRESH;
 #else
 constexpr auto kSleepClean = HalDisplay::HALF_REFRESH;
 #endif
 
-// The absolute gray paint has no base pass. On Metalio the prior screen shows
-// through it after the panel sits unpowered, so clean with 0xF7 first.
+// The absolute gray paint has no base pass. On Metalio and Sticky the prior
+// screen shows through it, so clean with a full B/W refresh first.
 void cleanBeforeAbsoluteGray(GfxRenderer& renderer) {
-#if FREEINK_DEVICE_METALIO_EINK4
+#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_STICKY
   renderer.displayBuffer(HalDisplay::FULL_REFRESH);
 #else
   (void)renderer;
@@ -1006,6 +1006,7 @@ bool SleepActivity::renderTransparentOverlayPng(const std::string& path) const {
   }
   const bool absolute = renderer.grayscaleCapabilities(sleepGrayscaleMode(renderer)).supported();
   if (absolute) {
+    cleanBeforeAbsoluteGray(renderer);
     if (!renderer.displayGrayscaleBase(sleepGrayscaleMode(renderer))) return false;
   } else {
     renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);

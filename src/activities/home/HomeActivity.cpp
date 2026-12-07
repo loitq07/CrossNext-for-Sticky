@@ -3,6 +3,7 @@
 #include "../../util/LibrarySync.h"
 
 #include <Bitmap.h>
+#include <BoardConfig.h>
 #include <ContentVisibility.h>
 #include <Epub.h>
 #include <FsHelpers.h>
@@ -750,6 +751,7 @@ void HomeActivity::loop() {
         coverGridUi->setPage(shelfPage, shelfPages);
         recentsLoaded = recentsLoading = false;
         gridPreparationIndex = shelfNativeIndex = 0;
+        if (BoardConfig::isSticky()) cleanNextRefresh = true;
         requestUpdate();
         return;
       }
@@ -794,6 +796,7 @@ void HomeActivity::loop() {
       freeCoverBuffer();
       recentsLoaded = false;
       dashboardDirty = true;
+      if (BoardConfig::isSticky()) cleanNextRefresh = true;
       requestUpdate();
     }
     return;
@@ -968,25 +971,30 @@ void HomeActivity::render(RenderLock&&) {
         target.deviceContext().safeRect(), coverGridUi ? coverGridUi->coverArea(0) : dashboard.geometry().cover,
         SETTINGS.homeLayout == CrossPointSettings::HOME_FRAMED);
     libraryui::loadingNotice(target, noticeArea, tr(STR_LIBRARY_LOADING_COVERS));
-    constexpr uint8_t kHomeCleanEveryFastRefreshes = 10;
     const auto shellMode = cleanInitialRefresh ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH;
     renderer.displayBuffer(shellMode);
     fastRefreshesSinceClean = (shellMode == HalDisplay::FAST_REFRESH) ? fastRefreshesSinceClean + 1 : 0;
+    cleanNextRefresh = false;
     firstRenderDone = true;
+    lastHomePaint = paintclock::counter();
     entryPhase = EntryPhase::Preparing;
     return;
   }
-  constexpr uint8_t kHomeCleanEveryFastRefreshes = 10;
-  const auto displayHome = [this](const bool forceClean) {
-    const bool needClean = forceClean || fastRefreshesSinceClean >= kHomeCleanEveryFastRefreshes;
+  const uint8_t cleanEvery = BoardConfig::isSticky() ? 4 : 10;
+  const auto displayHome = [this, cleanEvery](const bool forceClean) {
+    const bool interruptedByOverlay =
+        BoardConfig::isSticky() && firstRenderDone && lastHomePaint != paintclock::counter();
+    const bool needClean =
+        forceClean || cleanNextRefresh || interruptedByOverlay || fastRefreshesSinceClean >= cleanEvery;
     renderer.displayBuffer(needClean ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
     fastRefreshesSinceClean = needClean ? 0 : fastRefreshesSinceClean + 1;
+    cleanNextRefresh = false;
   };
   libraryWarmup.cancel();
   // Another activity/popup may have used the single framebuffer while Home was stacked.
   if (!coverGridUi && firstRenderDone && !dashboardDirty && lastHomePaint == paintclock::counter() &&
       lastHomeMenuRevision == homemenu::Store::instance().revision() &&
-      fastRefreshesSinceClean < kHomeCleanEveryFastRefreshes && dashboard.canRepaintSelection(paintedSelection())) {
+      fastRefreshesSinceClean < cleanEvery && dashboard.canRepaintSelection(paintedSelection())) {
     if (dashboard.repaintSelection(paintedSelection())) {
       renderer.displayBuffer(HalDisplay::FAST_REFRESH);
       fastRefreshesSinceClean++;

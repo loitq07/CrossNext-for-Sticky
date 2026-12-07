@@ -126,13 +126,17 @@ bool BmpViewerActivity::renderImage() {
 
   if (!drawImage()) return false;
   if (!jpeg) {
-    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    renderer.displayBuffer(BoardConfig::isSticky() ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
     return true;
   }
 
   const bool absolute = renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
-  if (absolute && !renderer.displayGrayscaleBase(HalDisplay::GrayscaleMode::Absolute)) return false;
-  if (!absolute) renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
+  if (absolute) {
+    if (BoardConfig::isSticky()) renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+    if (!renderer.displayGrayscaleBase(HalDisplay::GrayscaleMode::Absolute)) return false;
+  } else {
+    renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
+  }
   bool ready = true;
   // ponytail: decode each plane; add a pixel cache if large-image latency needs it.
   for (const auto mode : {GfxRenderer::GRAYSCALE_LSB, GfxRenderer::GRAYSCALE_MSB}) {
@@ -237,8 +241,12 @@ void BmpViewerActivity::onEnter() {
       GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       if (bitmap.hasGreyscale()) {
         const bool absolute = renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
-        if (absolute && !renderer.displayGrayscaleBase(HalDisplay::GrayscaleMode::Absolute)) return;
-        if (!absolute) renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
+        if (absolute) {
+          if (BoardConfig::isSticky()) renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+          if (!renderer.displayGrayscaleBase(HalDisplay::GrayscaleMode::Absolute)) return;
+        } else {
+          renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
+        }
         bool planesReady = true;
         for (const auto mode : {GfxRenderer::GRAYSCALE_LSB, GfxRenderer::GRAYSCALE_MSB}) {
           if (bitmap.rewindToData() != BmpReaderError::Ok) {

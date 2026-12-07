@@ -1,8 +1,10 @@
 #include "UiListActivity.h"
 
+#include <BoardConfig.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
 #include <Logging.h>
+#include <PaintClock.h>
 
 #include <algorithm>
 
@@ -26,6 +28,8 @@ void UiListActivity::onEnter() {
   Activity::onEnter();
   activeNav().reset();
   buttonFocus = !mappedInput.hasTouch();
+  fastRefreshesSinceClean = 0;
+  lastListPaint = 0;
   resetUi();
   app.on(ACTION_ROW, &UiListActivity::rowActionTrampoline, this);
   app.setScreen(&UiListActivity::screenTrampoline, this);
@@ -200,9 +204,11 @@ void UiListActivity::render(RenderLock&&) {
   if (rebuilds) LOG_DBG("LIST", "%s layout correction passes=%d", name.c_str(), rebuilds);
   drawFooter();
   const auto prepared = millis();
-  constexpr uint8_t kListCleanEveryFastRefreshes = 15;
-  const bool needClean = (++fastRefreshesSinceClean >= kListCleanEveryFastRefreshes);
+  const uint8_t cleanEvery = BoardConfig::isSticky() ? 8 : 15;
+  const bool screenChanged = BoardConfig::isSticky() && (lastListPaint == 0 || lastListPaint != paintclock::counter());
+  const bool needClean = screenChanged || (++fastRefreshesSinceClean >= cleanEvery);
   if (needClean) fastRefreshesSinceClean = 0;
   renderer.displayBuffer(needClean ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+  lastListPaint = paintclock::counter();
   LOG_DBG("LIST", "%s prepare=%lu ms display=%lu ms", name.c_str(), prepared - started, millis() - prepared);
 }
