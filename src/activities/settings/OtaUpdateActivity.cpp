@@ -10,6 +10,7 @@
 #include "CrossPointSettings.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
+#include "OtaWhatsNewActivity.h"
 #include "SilentRestart.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "apps_local/ui/FitText.h"
@@ -67,17 +68,41 @@ void OtaUpdateActivity::onWifiSelectionComplete(const bool success) {
     RenderLock lock(*this);
     state = WAITING_CONFIRMATION;
   }
-  const char* options[] = {tr(STR_CANCEL), tr(STR_UPDATE)};
+  showConfirmPopup();
+  requestUpdate();
+}
+
+void OtaUpdateActivity::showConfirmPopup() {
+  const char* options[] = {tr(STR_CANCEL), tr(STR_WHATS_NEW), tr(STR_UPDATE)};
   // Default the selection to Update so the hardware Confirm button installs,
   // matching the pre-popup layout (Back = cancel, Confirm = update).
-  confirmPopup.show(tr(STR_NEW_UPDATE), options, 2, 1, [this](const int idx) {
-    if (idx == 1) {
+  confirmPopup.show(tr(STR_NEW_UPDATE), options, 3, 2, [this](const int idx) {
+    if (idx == 2) {
       runUpdateInstall();
+    } else if (idx == 1) {
+      openWhatsNew();
     } else {
       finish();
     }
   });
-  requestUpdate();
+}
+
+void OtaUpdateActivity::openWhatsNew() {
+  auto act = makeUniqueNoThrow<OtaWhatsNewActivity>(renderer, mappedInput, updater.getLatestVersion(),
+                                                   SETTINGS.betaUpdates != 0);
+  if (!act) {
+    showConfirmPopup();
+    requestUpdate();
+    return;
+  }
+  startActivityForResult(std::move(act), [this](const ActivityResult& result) {
+    if (!result.isCancelled) {
+      runUpdateInstall();
+    } else {
+      showConfirmPopup();
+      requestUpdate();
+    }
+  });
 }
 
 void OtaUpdateActivity::onEnter() {

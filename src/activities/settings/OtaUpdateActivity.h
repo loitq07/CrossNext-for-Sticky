@@ -31,6 +31,8 @@ class OtaUpdateActivity : public Activity {
   OptionPopup confirmPopup;
 
   void onWifiSelectionComplete(bool success);
+  void showConfirmPopup();
+  void openWhatsNew();
   void runUpdateInstall();
 
  public:

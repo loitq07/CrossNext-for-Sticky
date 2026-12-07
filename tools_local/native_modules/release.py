@@ -107,7 +107,9 @@ def main():
             os.makedirs(os.path.join(dest, folder), exist_ok=True)
             for f in os.listdir(os.path.join(OUT, folder)):
                 shutil.copy2(os.path.join(OUT, folder, f), os.path.join(dest, folder, f))
-        step(["git", "-C", publish, "add", "modules/" + abi])
+        step([PY, os.path.join(ROOT, "tools_local", "build_whatsnew.py"),
+              "--output", os.path.join(publish, "whatsnew.json"), "--sync-gh"])
+        step(["git", "-C", publish, "add", "modules/" + abi, "whatsnew.json"])
         step(["git", "-C", publish, "commit", "-m",
               "Native modules for firmware ABI " + abi + chr(10) + chr(10) +
               "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"])

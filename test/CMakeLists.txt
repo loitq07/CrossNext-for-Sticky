@@ -100,6 +100,7 @@ add_subdirectory(image_bw)
 add_subdirectory(dictionary_lookup_word)
 add_subdirectory(reader_font_catalog)
 add_subdirectory(language_pack)
+add_subdirectory(whats_new_json_parser)
 add_test(NAME LanguagePackCompiler COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/language_pack/test_language_packs.py)
 
 add_subdirectory(../host-tests/reader-font-cache reader_font_cache)
