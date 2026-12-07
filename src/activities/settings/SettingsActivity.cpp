@@ -132,6 +132,7 @@ StrId settingHelp(const SettingInfo& setting) {
   if (setting.nameId == StrId::STR_SIDE_LEFT_ACTION || setting.nameId == StrId::STR_SIDE_RIGHT_ACTION)
     return StrId::STR_SIDE_ACTION_HELP;
   if (setting.valuePtr == &CrossPointSettings::xtcInvertPageDirection) return StrId::STR_XTC_INVERT_DIRECTION_HELP;
+  if (setting.valuePtr == &CrossPointSettings::cleanUiRefresh) return StrId::STR_CLEAN_UI_REFRESH_HELP;
   if (setting.valuePtr == &CrossPointSettings::removeReadBooksFromRecents ||
       setting.valuePtr == &CrossPointSettings::moveFinishedToReadFolder)
     return StrId::STR_SETTINGS_FINISHED_HELP;

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 
+#include "CrossPointSettings.h"
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
 #include "apps_local/ui/PixelMenuTheme.h"
@@ -204,8 +205,9 @@ void UiListActivity::render(RenderLock&&) {
   if (rebuilds) LOG_DBG("LIST", "%s layout correction passes=%d", name.c_str(), rebuilds);
   drawFooter();
   const auto prepared = millis();
-  const uint8_t cleanEvery = BoardConfig::isSticky() ? 8 : 15;
-  const bool screenChanged = BoardConfig::isSticky() && (lastListPaint == 0 || lastListPaint != paintclock::counter());
+  const bool stickyClean = BoardConfig::isSticky() && SETTINGS.cleanUiRefresh;
+  const uint8_t cleanEvery = stickyClean ? 8 : 15;
+  const bool screenChanged = stickyClean && (lastListPaint == 0 || lastListPaint != paintclock::counter());
   const bool needClean = screenChanged || (++fastRefreshesSinceClean >= cleanEvery);
   if (needClean) fastRefreshesSinceClean = 0;
   renderer.displayBuffer(needClean ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);

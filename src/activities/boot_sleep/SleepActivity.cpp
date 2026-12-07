@@ -40,19 +40,27 @@
 #include "util/InterfaceThemeStyle.h"
 
 namespace {
-// Metalio and Sticky: B/W sleep images use the full waveform instead of HALF,
-// matching the clean pass before absolute gray below.
-#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_STICKY
-constexpr auto kSleepClean = HalDisplay::FULL_REFRESH;
+// Metalio (and Sticky when cleanUiRefresh is enabled): B/W sleep images use
+// the full waveform instead of HALF, matching the clean pass before absolute gray below.
+HalDisplay::RefreshMode sleepCleanMode() {
+#if FREEINK_DEVICE_METALIO_EINK4
+  return HalDisplay::FULL_REFRESH;
+#elif FREEINK_DEVICE_STICKY
+  return SETTINGS.cleanUiRefresh ? HalDisplay::FULL_REFRESH : HalDisplay::HALF_REFRESH;
 #else
-constexpr auto kSleepClean = HalDisplay::HALF_REFRESH;
+  return HalDisplay::HALF_REFRESH;
 #endif
+}
 
-// The absolute gray paint has no base pass. On Metalio and Sticky the prior
-// screen shows through it, so clean with a full B/W refresh first.
+// The absolute gray paint has no base pass. On Metalio (and Sticky when
+// cleanUiRefresh is enabled) the prior screen shows through it, so clean first.
 void cleanBeforeAbsoluteGray(GfxRenderer& renderer) {
-#if FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_STICKY
+#if FREEINK_DEVICE_METALIO_EINK4
   renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+#elif FREEINK_DEVICE_STICKY
+  if (SETTINGS.cleanUiRefresh) {
+    renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+  }
 #else
   (void)renderer;
 #endif
@@ -877,7 +885,7 @@ void SleepActivity::renderDefaultSleepScreen() const {
     renderer.invertScreen();
   }
 
-  presentFrame(kSleepClean);
+  presentFrame(sleepCleanMode());
 }
 
 void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool preserveBackground) const {
@@ -898,7 +906,7 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool pre
                                                           CrossPointSettings::SLEEP_SCREEN_COVER_FILTER::NO_FILTER);
 
   if (!renderer.drawBitmap(bitmap, x, y, pageWidth, pageHeight, cropX, cropY, preserveBackground)) {
-    presentFrame(kSleepClean);
+    presentFrame(sleepCleanMode());
     return;
   }
 
@@ -911,7 +919,7 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool pre
   drawClimateOverlay();
 
   if (showingBookOrbitPreview) {
-    presentFrame(kSleepClean);
+    presentFrame(sleepCleanMode());
     return;
   }
 
@@ -926,7 +934,7 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool pre
     // the differential nudge then lands unevenly (blotchy noise in gray areas).
     renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
   } else {
-    renderer.displayBuffer(kSleepClean);
+    renderer.displayBuffer(sleepCleanMode());
   }
 
   if (hasGreyscale) {
@@ -960,7 +968,7 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool pre
 bool SleepActivity::renderSleepOverlayFile(HalFile& file, const char* pathForLog) const {
   const auto alphaResult = tryRenderTransparentOverlayBmp(file, renderer, pathForLog, climateOverlay, showingBookOrbitPreview);
   if (alphaResult == AlphaOverlayResult::Rendered) {
-    if (showingBookOrbitPreview) presentFrame(kSleepClean);
+    if (showingBookOrbitPreview) presentFrame(sleepCleanMode());
     return true;
   }
   if (alphaResult == AlphaOverlayResult::Error) return false;
@@ -1001,7 +1009,7 @@ bool SleepActivity::renderTransparentOverlayPng(const std::string& path) const {
   if (!converter.decodeToFramebuffer(path, renderer, config)) return false;
   drawClimateOverlay();
   if (showingBookOrbitPreview) {
-    presentFrame(kSleepClean);
+    presentFrame(sleepCleanMode());
     return true;
   }
   const bool absolute = renderer.grayscaleCapabilities(sleepGrayscaleMode(renderer)).supported();
@@ -1150,5 +1158,5 @@ void SleepActivity::renderLastScreenSleepScreen() const {
 void SleepActivity::renderBlankSleepScreen() const {
   renderer.clearScreen();
   drawClimateOverlay();
-  presentFrame(kSleepClean);
+  presentFrame(sleepCleanMode());
 }

@@ -751,7 +751,7 @@ void HomeActivity::loop() {
         coverGridUi->setPage(shelfPage, shelfPages);
         recentsLoaded = recentsLoading = false;
         gridPreparationIndex = shelfNativeIndex = 0;
-        if (BoardConfig::isSticky()) cleanNextRefresh = true;
+        if (BoardConfig::isSticky() && SETTINGS.cleanUiRefresh) cleanNextRefresh = true;
         requestUpdate();
         return;
       }
@@ -796,7 +796,7 @@ void HomeActivity::loop() {
       freeCoverBuffer();
       recentsLoaded = false;
       dashboardDirty = true;
-      if (BoardConfig::isSticky()) cleanNextRefresh = true;
+      if (BoardConfig::isSticky() && SETTINGS.cleanUiRefresh) cleanNextRefresh = true;
       requestUpdate();
     }
     return;
@@ -980,10 +980,10 @@ void HomeActivity::render(RenderLock&&) {
     entryPhase = EntryPhase::Preparing;
     return;
   }
-  const uint8_t cleanEvery = BoardConfig::isSticky() ? 4 : 10;
-  const auto displayHome = [this, cleanEvery](const bool forceClean) {
-    const bool interruptedByOverlay =
-        BoardConfig::isSticky() && firstRenderDone && lastHomePaint != paintclock::counter();
+  const bool stickyClean = BoardConfig::isSticky() && SETTINGS.cleanUiRefresh;
+  const uint8_t cleanEvery = stickyClean ? 4 : 10;
+  const auto displayHome = [this, stickyClean, cleanEvery](const bool forceClean) {
+    const bool interruptedByOverlay = stickyClean && firstRenderDone && lastHomePaint != paintclock::counter();
     const bool needClean =
         forceClean || cleanNextRefresh || interruptedByOverlay || fastRefreshesSinceClean >= cleanEvery;
     renderer.displayBuffer(needClean ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);

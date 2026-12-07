@@ -23,6 +23,7 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
     if (!Frontlight.present() &&
         (info.nameId == StrId::STR_LEFT_EDGE_LIGHT || info.nameId == StrId::STR_RIGHT_EDGE_LIGHT))
       return;
+    if (!BoardConfig::isSticky() && info.nameId == StrId::STR_CLEAN_UI_REFRESH) return;
     visit(context, info);
   };
   static constexpr StrId dateFormatValues[] = {StrId::STR_DATE_FORMAT_DMY, StrId::STR_DATE_FORMAT_MDY,
@@ -86,6 +87,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                          {StrId::STR_PAGES_1, StrId::STR_PAGES_5, StrId::STR_PAGES_10, StrId::STR_PAGES_15,
                           StrId::STR_PAGES_30, StrId::STR_NEVER},
                          "refreshFrequency", StrId::STR_CAT_DISPLAY));
+  emit(SettingInfo::Toggle(StrId::STR_CLEAN_UI_REFRESH, &CrossPointSettings::cleanUiRefresh, "cleanUiRefresh",
+                           StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Enum(
       StrId::STR_HOME_LAYOUT, &CrossPointSettings::homeLayout,
       {StrId::STR_HOME_FRAMED, StrId::STR_HOME_FOCUS_CAROUSEL, StrId::STR_HOME_BOOX, StrId::STR_HOME_LICORICE},

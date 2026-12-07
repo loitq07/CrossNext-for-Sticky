@@ -677,8 +677,9 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefr
       initialMenuItem = HomeMenuItem::READING_STATS;
     }
   }
-  replaceActivity(
-      std::make_unique<HomeActivity>(renderer, mappedInput, initialMenuItem, cleanInitialRefresh || BoardConfig::isSticky()));
+  replaceActivity(std::make_unique<HomeActivity>(
+      renderer, mappedInput, initialMenuItem,
+      cleanInitialRefresh || (BoardConfig::isSticky() && SETTINGS.cleanUiRefresh)));
 }
 void ActivityManager::goToCrashReport() { replaceActivity(std::make_unique<CrashActivity>(renderer, mappedInput)); }
 

@@ -126,13 +126,14 @@ bool BmpViewerActivity::renderImage() {
 
   if (!drawImage()) return false;
   if (!jpeg) {
-    renderer.displayBuffer(BoardConfig::isSticky() ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+    renderer.displayBuffer((BoardConfig::isSticky() && SETTINGS.cleanUiRefresh) ? HalDisplay::HALF_REFRESH
+                                                                               : HalDisplay::FAST_REFRESH);
     return true;
   }
 
   const bool absolute = renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
   if (absolute) {
-    if (BoardConfig::isSticky()) renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+    if (BoardConfig::isSticky() && SETTINGS.cleanUiRefresh) renderer.displayBuffer(HalDisplay::FULL_REFRESH);
     if (!renderer.displayGrayscaleBase(HalDisplay::GrayscaleMode::Absolute)) return false;
   } else {
     renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
@@ -242,7 +243,7 @@ void BmpViewerActivity::onEnter() {
       if (bitmap.hasGreyscale()) {
         const bool absolute = renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
         if (absolute) {
-          if (BoardConfig::isSticky()) renderer.displayBuffer(HalDisplay::FULL_REFRESH);
+          if (BoardConfig::isSticky() && SETTINGS.cleanUiRefresh) renderer.displayBuffer(HalDisplay::FULL_REFRESH);
           if (!renderer.displayGrayscaleBase(HalDisplay::GrayscaleMode::Absolute)) return;
         } else {
           renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
