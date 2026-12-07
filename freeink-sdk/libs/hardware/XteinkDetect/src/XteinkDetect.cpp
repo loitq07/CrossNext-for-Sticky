@@ -422,6 +422,12 @@ bool probeSaysUltraChip(uint8_t verOut[5]) {
 
 }  // namespace
 
+// Last confirmed IC model, kept in RTC slow memory: it survives deep sleep (and
+// the USB-powered "power off" that ends in deep sleep) but resets to Unknown on
+// a real power cut. Lets a wake whose ID readback comes back inconclusive keep
+// the driver the panel was already running instead of guessing SSD1677.
+RTC_DATA_ATTR static uint8_t s_lastIcModel = static_cast<uint8_t>(EpdIcModel::Unknown);
+
 EpdIcModel detect_ic_model() {
   const auto& d = BoardConfig::ACTIVE.display;
   const EpdProbePins p{d.sclk, d.mosi, d.cs, d.dc, d.rst, d.busy};
@@ -430,8 +436,16 @@ EpdIcModel detect_ic_model() {
     return EpdIcModel::SSD1677;
   }
 
-  // Ensure EPD power rail is active so the controller can respond
+  // Ensure EPD power rail is active so the controller can respond.
+  // gpio_hold_dis first: PowerManager::powerDownRailsForSleep() holds this pin
+  // LOW through deep sleep and the hold survives the wake reset. This probe runs
+  // before EpdBus::begin() (which releases it too), so without the release the
+  // HIGH write bounces off the latch, the panel stays unpowered, the ID reads
+  // 0x00 and an SSD2677 unit gets the SSD1677 driver -- whose active-high BUSY
+  // wait then times out (30 s) on every command: the "frozen after power off /
+  // sleep" report on the new screen revision.
   if (d.powerEnable >= 0) {
+    gpio_hold_dis(static_cast<gpio_num_t>(d.powerEnable));
     pinMode(d.powerEnable, OUTPUT);
     digitalWrite(d.powerEnable, HIGH);
     delay(10);
@@ -467,8 +481,21 @@ EpdIcModel detect_ic_model() {
 
   // 0x07 confirms SSD2677; default gracefully to SSD1677 on anything else
   if (chip_id == 0x07) {
+    s_lastIcModel = static_cast<uint8_t>(EpdIcModel::SSD2677);
     return EpdIcModel::SSD2677;
   }
+  // A floating/unanswered readback is inconclusive. If this power session has
+  // already confirmed an SSD2677 (we are waking from deep sleep), keep it rather
+  // than falling back to the SSD1677 driver, which hangs on this panel.
+  if ((chip_id == 0x00 || chip_id == 0xFF) &&
+      s_lastIcModel == static_cast<uint8_t>(EpdIcModel::SSD2677)) {
+    if (Serial) {
+      Serial.printf("[%lu] [ICDET] inconclusive chip_id=0x%02X; keeping SSD2677 from before sleep\n", millis(),
+                    chip_id);
+    }
+    return EpdIcModel::SSD2677;
+  }
+  s_lastIcModel = static_cast<uint8_t>(EpdIcModel::SSD1677);
   return EpdIcModel::SSD1677;
 }
 

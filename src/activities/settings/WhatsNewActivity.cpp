@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Hướng dẫn thiết lập Dropbox & Drive trên UI";
-    rowSubtitles_[0] = "Nút Hướng dẫn ngay trên máy E-ink khi chưa cấu hình hoặc đăng nhập lỗi";
+    rowLabels_[0] = "1. Sửa lỗi treo máy màn hình mới khi tắt nguồn";
+    rowSubtitles_[0] = "Máy dùng màn SSD2677 mở lại bình thường sau khi tắt nguồn hoặc ngủ";
 
-    rowLabels_[1] = "2. Tab Dịch vụ & Plugin trên Web UI";
-    rowSubtitles_[1] = "Tự tải thẻ plugin trong /settings để nhập key và đổi token nhanh";
+    rowLabels_[1] = "2. Đa hồ sơ & Power Menu kiểu Netflix";
+    rowSubtitles_[1] = "Mỗi người đọc có tiến độ, cài đặt riêng; chuyển nhanh trong Quick Settings";
 
-    rowLabels_[2] = "3. Phát hiện thiếu config.json trước khi quét QR";
-    rowSubtitles_[2] = "Báo rõ khi Google Drive chưa cấu hình thay vì lỗi Đăng nhập thất bại";
+    rowLabels_[2] = "3. Chú thích EPUB hiện ngay trên trang";
+    rowSubtitles_[2] = "Xem chú thích dạng popup, có nút Xem trong sách và Quay lại";
 
-    rowLabels_[3] = "4. Bao gồm đầy đủ tính năng từ v2.1.4";
-    rowSubtitles_[3] = "Làm tươi sạch giao diện, Quick Settings & Cài đặt 1 trang";
+    rowLabels_[3] = "4. Hướng dẫn plugin & Làm tươi sạch giao diện";
+    rowSubtitles_[3] = "Nút Hướng dẫn cho Dropbox/Drive, tùy chọn giảm lưu ảnh trong Hiển thị";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
