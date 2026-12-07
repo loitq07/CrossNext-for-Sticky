@@ -1,0 +1,597 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "version": "2.1.3",
+      "prerelease": true,
+      "vi": [
+        "Quick Settings tích hợp hồ sơ & chuyển đổi nhanh: Hiển thị ngay thanh Hồ sơ hiện tại với avatar chữ cái đầu, tên hồ sơ, trạng thái mã PIN / số lượng hồ sơ và nút Chuyển; Chạm để mở lưới chọn hồ sơ trực tiếp ngay trong Quick Settings (hỗ trợ xác thực PIN và nút Quản lý hồ sơ).",
+        "Power Menu kiểu Netflix trực quan: Tách phần Chuyển hồ sơ (Ai đang đọc?) lên section phía trên với lưới thẻ avatar chữ cái đầu, đánh dấu hồ sơ đang dùng và biểu tượng khóa PIN, kèm nút Quản lý ở góc phải; Section Nguồn nằm gọn bên dưới với các nút Ngủ, Tắt nguồn, Khởi động lại (hỗ trợ cả cảm ứng và phím cứng, màn hình dọc & ngang).",
+        "Hiển thị & cập nhật hệ thống: Giảm bóng ma và sọc ngang trên màn hình SSD2677; Xem trước danh sách thay đổi qua các phiên bản trung gian trước khi bấm cập nhật OTA.",
+        "Bổ sung đầy đủ chuỗi dịch i18n: Đầy đủ chuỗi dịch tiếng Anh, tiếng Việt và tiếng Tây Ban Nha cho toàn bộ giao diện hồ sơ mới.",
+        "Kế thừa toàn bộ tính năng từ v2.1.2 (Beta): Popup chú thích EPUB kèm Xem trong sách & Quay lại, hồ sơ nhiều người dùng độc lập dữ liệu, phủ i18n 39 ngôn ngữ và BookOrbit sync."
+      ],
+      "en": [
+        "Profile Info & Switcher in Quick Settings: Displays an active profile bar right inside Quick Settings with an initials avatar, active profile name, PIN/profile-count status, and a Switch button; Tapping opens an inline Netflix-style profile switcher inside Quick Settings with PIN verification and quick access to Manage.",
+        "Netflix-style Power Menu: Separates Switch Profile (Who's reading?) into a visual upper section with centered initials avatar cards, active profile highlight, PIN lock badges, and a Manage button; Keeps Sleep, Power off, and Restart cleanly grouped in the lower section across both portrait and landscape orientations.",
+        "Display & OTA Improvements: Reduces SSD2677 e-ink ghosting and horizontal banding; View intermediate What's New changelogs before installing an OTA update.",
+        "Complete i18n Coverage: Full translations added for English, Vietnamese, and Spanish across the new profile UI.",
+        "Includes everything from v2.1.2 (Beta): EPUB footnote popup with Show in book & Return, multi-user isolated profiles, 39-language i18n, and BookOrbit sync."
+      ]
+    },
+    {
+      "version": "2.1.2",
+      "prerelease": true,
+      "vi": [
+        "Popup Footnote khi đọc sách EPUB: Chạm vào chú thích hoặc mở từ menu Các liên kết và chú thích cuối trang sẽ hiển thị popup nổi ngay trên trang đang đọc thay vì đẩy thẳng sang trang chứa chú thích; Hỗ trợ phân trang cho chú thích dài (< 1 / N >), đóng nhanh bằng nút X hoặc chạm ra ngoài popup để tiếp tục đọc ngay tại chỗ.",
+        "  - Bổ sung nút Xem trong sách (Show in book) để nhảy đến trang gốc của chú thích khi cần, và giữ nút nổi Quay lại (Return) ở góc màn hình để quay về đúng đoạn sách đang đọc dở.",
+        "  - Trích xuất XHTML theo luồng cho mọi cấu trúc EPUB phổ biến (<aside>, <li>, <p>, <div id>, <a id/name> nội tuyến, <dt>/<dd>).",
+        "Hồ sơ nhiều người dùng (Multi-user Profiles): Thêm Cài đặt → Hệ thống → Hồ sơ để tạo, chuyển đổi, đổi tên và xoá hồ sơ người dùng; Tách riêng tiến độ đọc, cài đặt, thống kê, từ điển và dữ liệu ứng dụng cho từng hồ sơ.",
+        "Phủ i18n toàn diện: Bổ sung và đồng bộ chuỗi dịch đầy đủ cho toàn bộ giao diện, ứng dụng và 39 tệp ngôn ngữ (kèm gói tiếng Việt /languages/vi.cplang).",
+        "Kế thừa toàn bộ tính năng từ v2.1.1: BookOrbit sync & catalog, popup tra từ điển trực tiếp, Quotes mới, cỡ chữ vector 22 pt, Home Button Gestures, Power Off wallpaper, chống ghosting SSD2677 và cảm biến SHT40."
+      ],
+      "en": [
+        "EPUB Footnote Popup with Show in Book & Return: Tapping a footnote link (or opening it from Links and footnotes) now displays an inline overlay popup directly over the current reading page instead of pushing you away from your place.",
+        "  - Supports multi-page footnotes (< 1 / N >), quick dismissal via X or tapping outside, and a Show in book button when you want to jump to the note's location.",
+        "  - Jumping via Show in book displays the floating Return button on the footnote page so you can jump right back to where you were reading.",
+        "  - Streaming Expat XHTML extractor supports common EPUB note structures (<aside>, <li>, <p>, <div id>, inline <a id/name>, <dt>/<dd>).",
+        "Multi-user Profiles: Adds Settings → System → Profiles to create, switch, rename, and delete user profiles with isolated reading progress, settings, stats, and app saves.",
+        "Full UI & 39-Language i18n Coverage: Complete localization pass across UI screens, apps, and the new footnote popup across all 39 translation files and .cplang packs.",
+        "Includes everything from v2.1.1: BookOrbit sync & catalog, inline dictionary popup, Quotes redesign, 22 pt vector font, Home button gestures, Power Off wallpaper, SSD2677 anti-ghosting, and SHT40 climate overlays."
+      ]
+    },
+    {
+      "version": "2.1.1",
+      "prerelease": false,
+      "vi": [
+        "BookOrbit (2.1.0) — đồng bộ vị trí đọc & duyệt catalog từ xa: Hỗ trợ đồng bộ tự động khi ngủ và khi thức (Sync on sleep / Sync on wake) giữa các thiết bị, kèm popup xem trước ngay trên màn hình ngủ và tự huỷ an toàn nếu nhấn nút nguồn đánh thức lại.",
+        "  - Thêm mục Cài đặt → Kết nối → BookOrbit, mục Đồng bộ với BookOrbit trong menu đọc sách EPUB, đồng bộ hàng loạt các sách đang chờ và tải sách trực tiếp từ catalog BookOrbit.",
+        "Popup tra từ điển trực tiếp & cải tiến Từ điển: Chạm/chọn từ để mở popup định nghĩa nhỏ gọn ngay trên trang đang đọc mà không che toàn màn hình, hỗ trợ tra liên hoàn, đánh dấu đã tra, và đọc sâu hơn từ bảng chi tiết.",
+        "Thiết kế mới cho Trích dẫn (Quotes) & Quản lý thư viện: Giao diện Trích dẫn (Quotes) được làm mới hoàn toàn, hỗ trợ đánh dấu/ghim trích dẫn và hiển thị trích dẫn làm màn hình ngủ (Highlights); Thêm tuỳ chọn Đặt lại thống kê sách (Reset book statistics) trong chi tiết sách.",
+        "  - Tối ưu phát hiện và ghi nhớ sách không có ảnh bìa (CoverAbsence) để Home tải lưới bìa nhanh hơn đáng kể.",
+        "Trình đọc EPUB, Quick Settings & Phím điều khiển: EPUB Reader nhanh & mượt hơn: dựng menu More và danh sách cỡ chữ lười (lazy loading), bổ sung cỡ chữ vector 22 pt, tối ưu sao chép framebuffer khi mở/đóng bảng đọc, và sửa điều hướng quay lại từ chú thích (footnote back); Quick Settings: sửa lỗi cắt chữ khi hiển thị đồng hồ 12h/24h.",
+        "  - Home Button Gestures: tuỳ chọn độ trễ cử chỉ nút Home (None / 100 ms / 200 ms, nhấn đơn cố định về Home).",
+        "Desktop Book Preparer (2.0.7): Đồng bộ công cụ chuẩn bị sách trên máy tính với nhiều sửa lỗi transaction cache và trạng thái thư viện, giữ nguyên định danh Sticky.",
+        "Giữ nguyên toàn bộ cải tiến đặc thù của Sticky từ v2.1.0: Power Off wallpaper & nền sáng, chống ghosting SSD2677, cảm biến nhiệt độ/độ ẩm SHT40, MicroNotes BLE, RxNudge, 22 app mới & 54 từ điển StarDict."
+      ],
+      "en": [
+        "BookOrbit (2.1.0) — automatic reading position sync & remote catalog: Adds automatic Sync on sleep and Sync on wake across devices with an inline sleep-screen progress preview that cancels cleanly if you wake the reader with the power button.",
+        "  - Adds Settings → Connectivity → BookOrbit, Sync with BookOrbit in the EPUB reader menu, batch sync for pending books, and direct downloads from the BookOrbit catalog.",
+        "Inline Dictionary Popup & Dictionary Improvements: Word lookup now opens a compact overlay popup directly over the reading page with chained lookups and word tracking.",
+        "Quotes Redesign, Book Stats Reset & Faster Cover Grid: Redesigned Quotes experience with streamlined browsing and sleep highlight support; Adds Reset book statistics per book while keeping reading position and bookmarks intact; Caches books with no declared cover (CoverAbsence) so the Home cover grid loads significantly faster.",
+        "EPUB Reader Optimizations, 22 pt Font, Quick Settings & Home Gestures: Lazy construction of reader menu rows and font size lists, new 22 pt vector font size, faster stored BW buffer copying, and improved footnote back navigation; Fixes 12h/24h clock display width in Quick Settings.",
+        "  - Simplifies Home button timing presets (None / 100 ms / 200 ms) with single press fixed to Home.",
+        "Desktop Book Preparer (2.0.7): Updated desktop preparer shell and engine with safer cache transactions and library status reporting while preserving Sticky branding.",
+        "Includes all Sticky-specific features from v2.1.0: Power Off wallpaper & light default, SSD2677 anti-ghosting & idle panel power-off, SHT40 climate overlays, MicroNotes BLE, RxNudge user/medication management, 22 App Store apps, and 54 StarDict dictionaries."
+      ]
+    },
+    {
+      "version": "2.1.0",
+      "prerelease": false,
+      "vi": [
+        "Sửa Auto-Sleep, Power Off & chống ghosting e-ink: Auto-Sleep & Deep Sleep: sửa lỗi bit trạng thái 0x10 của bộ điều khiển cảm ứng GT911 phát sinh sự kiện phím Home ảo liên tục trên thiết bị không có phím Home điện dung, đồng thời bật pull-up/pull-down RTC GPIO cho chân wake nguồn EXT1.",
+        "  - Power Off theo hình nền & mặc định nền sáng: tách riêng hoàn toàn khỏi Sleep/Quick Resume, ưu tiên /poweroff.bmp (/.crosspoint/poweroff.bmp) hoặc theo chế độ Sleep Wallpaper đang chọn, và dùng nền trắng sạch thay cho màn hình đen toàn phần ở chế độ mặc định.",
+        "  - Chống ghosting màn hình SSD2677: xử lý ghosting nặng khi đọc sách, tự hạ cao áp panel khi để không (SSD2677 / SSD1677) và làm tươi sạch định kỳ ở Home, Quick Settings, danh sách, và các trò chơi.",
+        "  - Tối ưu đánh chỉ mục sách (BookPrep): tránh báo lỗi đánh chỉ mục nhầm và bỏ qua các bước re-index dư thừa.",
+        "22 ứng dụng mới, 54 từ điển đa ngữ & giao diện đồng bộ: Bổ sung 22 ứng dụng tiện ích & trò chơi mới từ Playground / PocketPlay (RxNudge, MicroNotes, ToyBox Tools, các game bàn cờ/logic...), bộ icon mới đồng bộ cho từng app/game, hỗ trợ nút Tải tất cả trong App Store và bộ lọc danh mục.",
+        "  - Tích hợp 54 bộ từ điển StarDict đa ngữ trong App Store, cho phép tải và tra từ ngoại tuyến.",
+        "  - Đồng bộ toàn bộ 23 game Pocket Play + 5 game Toybox theo hệ thống CrossDesign System (CDS) (header sáng/tối thống nhất, tiếng Việt cho Toybox & Sticky Lotus).",
+        "Nâng cấp MicroNotes, RxNudge & ToyBox Tools: MicroNotes: sửa lỗi nút SCAN trong bảng chọn bàn phím BLE không quét khi Bluetooth đang bật (tách quyền điều khiển BleKeyboardHost khỏi trình page turner, tự giải phóng Wi-Fi trước khi scan, hiển thị lỗi kết nối rõ ràng).",
+        "  - RxNudge: bổ sung trình quản lý hồ sơ (chuyển user, đổi tên, xóa cả user mặc định Anna/Ben, thêm + NEW USER) và trình tạo/xóa thuốc tùy chỉnh (+ CUSTOM MED với bàn phím cảm ứng nội bộ + chuyển danh sách MY MEDS / PRESETS).",
+        "  - ToyBox Tools (Kitchen Recipes & Decision Picker): hỗ trợ kết nối Wi-Fi nhà (toybox.local), SoftAP TOYBOX-XXXX và mã QR quét thật từ điện thoại.",
+        "Cảm biến khí hậu SHT40 & Home Menu/Quick Settings: Hiển thị nhiệt độ & độ ẩm từ cảm biến SHT40 trên màn hình Clock, tất cả Sleep Screen và footer của Quick Settings; Menu Home & Quick Settings tự dọn shortcut của app đã gỡ, cho phép chỉnh sửa trực tiếp không còn bị khóa readOnly và bổ sung nút điều chỉnh trong Quick Settings."
+      ],
+      "en": [
+        "Auto-Sleep, Power Off Wallpaper & SSD2677 Anti-Ghosting: Auto-Sleep & Deep Sleep: fixed GT911 status bit 0x10 firing spurious virtual home-key touch activity on touch-only boards without a capacitive Home key (which kept resetting the inactivity timer), and configured explicit RTC GPIO pull-up/pull-down on the EXT1 power wake pin.",
+        "  - Power Off Wallpaper & Clean Light Default: cleanly separated Power Off from Sleep/Quick Resume, added support for /poweroff.bmp (/.crosspoint/poweroff.bmp) and selected Sleep Wallpapers, and changed the default Power Off look to a clean white background instead of inverted all-black.",
+        "  - SSD2677 Anti-Ghosting & Idle Panel Power-Off: eliminated heavy ghosting while reading on SSD2677 panels, added idle panel power-off (SSD2677 / SSD1677), and added periodic clean refreshes across Home, Quick Settings, lists, and games.",
+        "  - BookPrep Reliability: avoided false book indexing errors and redundant re-indexing.",
+        "22 New Apps, 54 StarDict Dictionaries & Refreshed Icons: Added 22 utility apps and games ported from Playground & PocketPlay with unique icons, category filtering, and one-tap Download all in the App Store; Added 54 multi-language StarDict dictionaries to the App Store for offline lookup.",
+        "  - Unified all 23 Pocket Play + 5 Toybox games on CrossDesign System (CDS) with light/dark header support and Vietnamese localization for Toybox games & Sticky Lotus.",
+        "MicroNotes BLE, RxNudge & ToyBox Tools Improvements: MicroNotes: fixed BLE keyboard SCAN doing nothing while Bluetooth is enabled (prevents bleturner from tearing down BleKeyboardHost, coordinates Wi-Fi teardown before scanning, and reports connection errors inline).",
+        "  - RxNudge: added full profile management (switch, rename, delete any user including default Anna/Ben, + NEW USER) and custom medication management (+ CUSTOM MED via inline touch keyboard plus MY MEDS / PRESETS switching and deletion).",
+        "  - ToyBox Tools (Kitchen Recipes & Decision Picker): real Wi-Fi mDNS (toybox.local), TOYBOX-XXXX SoftAP captive portal, and scannable QR codes.",
+        "SHT40 Climate & Live Menu Updates: Displays live SHT40 temperature & humidity in Clock, all Sleep Screens, and the Quick Settings footer; Auto-prunes uninstalled apps from Home/Quick Settings, removes the menu-store write lock for live reordering, and adds a Quick Settings adjust button."
+      ]
+    },
+    {
+      "version": "2.0.17",
+      "prerelease": true,
+      "vi": [
+        "Tách riêng Power Off và Sleep (HalPowerManager, SleepActivity, main.cpp): Chọn Power off (từ Power Menu hoặc nút nguồn trong Quick Settings) giờ giữ showBootScreen = true, không ghi đè Quick Resume hay vẽ màn hình \"Sleeping\", mà hiển thị màn hình \"Power off\" riêng biệt rõ ràng.",
+        "  - Bổ sung bước chờ nhả nút nguồn + debounce 40ms trước khi ngắt PWR_HOLD / PWR_LOCK (GPIO45 / GPIO46), tránh nhiễu phím gây nhảy vào deep-sleep reboot hoặc giữ nhầm trạng thái Sleep.",
+        "Sửa Home Menu & Quick Settings khi xóa hoặc sắp xếp ứng dụng: Tự động dọn (prune) các shortcut trỏ tới app/plugin đã xóa trong AppStoreActivity, và lọc chỉ hiển thị app còn tồn tại trên thẻ nhớ (shelf::hasItem) ở cả Home lẫn Quick Settings.",
+        "  - Sửa lỗi file config menu bị hỏng khiến HomeMenuStore / QuickMenuStore khóa readOnly, giúp thay đổi thứ tự menu lưu và cập nhật trực tiếp lên màn hình Home ngay lập tức.",
+        "  - Hiển thị ghi chú ở màn hình tùy biến menu khi đang dùng bố cục Boox (icon cố định).",
+        "Kích hoạt Wi-Fi & QR thật cho ToyBox Tools (toyboxtools):",
+        "  - Thay thế các stub giả lập trong Kitchen Recipes và Decision Picker bằng kết nối Wi-Fi thật + vẽ mã QR (qrcode.h), hỗ trợ Wi-Fi nhà đã lưu (toybox.local qua mDNS), tự động fallback sang SoftAP TOYBOX-XXXX kèm captive portal DNS, xử lý tắt BLE trước khi bật Wi-Fi (bleturner::switchOff()), tạm nhường devmode, và fetch công thức trực tiếp qua...",
+        "Cải tiến RxNudge & MicroNotes: RxNudge: thêm nút + cạnh nhãn hồ sơ để tạo thêm người dùng mới (User 2, User 3, ...) trực tiếp trên màn hình; MicroNotes: chạm BLE KB để mở bảng quét và chọn kết nối / ngắt kết nối bàn phím BLE trực tiếp.",
+        "Kế thừa đầy đủ từ v2.0.16: đồng bộ CrossDesign System (CDS) toàn bộ game, tiếng Việt cho 5 game Toybox & Sticky Lotus, chống ghosting định kỳ."
+      ],
+      "en": [
+        "Dedicated Power Off vs Sleep (HalPowerManager, SleepActivity, main.cpp): Selecting Power off (from Power Menu or Quick Settings) now keeps showBootScreen = true, skips Sleep/Quick Resume state, disables timer wake, and displays a dedicated \"Power off\" screen instead of \"Sleeping\".",
+        "  - Added power-button release wait + 40ms debounce before dropping PWR_HOLD / PWR_LOCK (GPIO45 / GPIO46) latches to prevent key bounce from aborting deep sleep into esp_restart().",
+        "Menu Pruning & Live Home Refresh: Automatically prunes deleted app shortcuts from Home Menu and Quick Settings when uninstalling apps in AppStoreActivity, and filters unavailable shortcuts across Home/Quick Settings.",
+        "  - Removed the readOnly lock on corrupted menu store files in HomeMenuStore / QuickMenuStore so menu reorganizations save cleanly and refresh live on Home, plus added a notice for fixed icons under the Boox home layout.",
+        "Real Wi-Fi & QR Support in ToyBox Tools (toyboxtools): Replaced the Wi-Fi/QR stubs in Kitchen Recipes and Decision Picker with full QR rendering (qrcode.h), saved home Wi-Fi mDNS (toybox.local), and SoftAP captive portal fallback (TOYBOX-XXXX), including BLE teardown before starting Wi-Fi, devmode handoff, and HTTPS recipe fetching via SecureHttpClient.",
+        "RxNudge & MicroNotes UX Improvements: RxNudge: added a + button next to the profile pill to create additional users right in the app; MicroNotes: tapping BLE KB now opens an inline BLE keyboard scanner/picker to connect or disconnect peripherals directly.",
+        "Includes everything from v2.0.16: CrossDesign System sync across all native/Pocket Play games, Vietnamese localization for Toybox & Sticky Lotus, and periodic anti-ghosting."
+      ]
+    },
+    {
+      "version": "2.0.16",
+      "prerelease": true,
+      "vi": [
+        "Đồng bộ CrossDesign System (CDS) cho toàn bộ game (Giai đoạn 1–3): Thống nhất UnifiedDesignTokens, ToyboxTokens, ToyboxScreen, PixelMenu và CardPanels theo chế độ Header Sáng / Tối (chrome::lightHeader), bo góc, nét viền và màu chữ tương phản chuẩn trên toàn bộ game native.",
+        "  - Cập nhật 23 game Pocket Play (pocketplay/ui, PocketPlayActivity) dùng header CDS với cụm pin/Wi-Fi/Bluetooth/đồng hồ, nút Back chuẩn, bo góc theo theme và làm tươi sạch (HALF_REFRESH) định kỳ.",
+        "Nâng cấp 5 game Toybox + tiếng Việt đầy đủ: Blackjack, Memory, Hi-Lo, Codebreaker, Tower of Hanoi chuyển sang header CDS 72px (bố cục dịch xuống sạch sẽ, không ảnh hưởng toyboxtools), làm tươi HALF_REFRESH định kỳ và hiển thị tiếng Việt có dấu đầy đủ khi chọn ngôn ngữ Tiếng Việt.",
+        "Sửa lỗi & chống ghosting cho Castle Duel, Wavelength, Sticky Lotus: Castle Duel: sửa chiều cao vùng chơi tránh đè header 72px, căn nút Back theo HeaderBackTapTarget, đường kẻ dither ở theme sáng và HALF_REFRESH định kỳ; Wavelength: sửa nút chọn hai đầu thang ở theme sáng (trước đây bị chữ trắng trên nền trắng) và thêm HALF_REFRESH định kỳ.",
+        "  - Sticky Lotus: bổ sung giao diện tiếng Việt cho Cài đặt/Xúc xắc/Hồ sơ, bo góc theo theme sáng/tối và HALF_REFRESH định kỳ mỗi 12 lần chạm.",
+        "Kế thừa đầy đủ từ v2.0.15: tự hạ nguồn cao áp chống mờ khi để không (SSD2677 / SSD1677) và giảm ghosting ở Home, Quick Settings, danh sách."
+      ],
+      "en": [
+        "CrossDesign System (CDS) Sync Across All Games (Phases 1–3): Unified UnifiedDesignTokens, ToyboxTokens, ToyboxScreen, PixelMenu, and CardPanels for both Light and Dark header themes (chrome::lightHeader), corner radii, stroke weights, and contrast fixes across native games.",
+        "  - Upgraded all 23 Pocket Play games (pocketplay/ui, PocketPlayActivity) with the CDS header status cluster (battery, Wi-Fi, Bluetooth, clock), touch back target, theme-aware radii, and periodic HALF_REFRESH.",
+        "Upgraded 5 Toybox Games + Vietnamese Localization: Blackjack, Memory, Hi-Lo, Codebreaker, and Tower of Hanoi now use the 72px CDS header (cleanly keeping toyboxtools untouched), periodic HALF_REFRESH, and full Vietnamese UI localization.",
+        "Fixes & Anti-Ghosting for Castle Duel, Wavelength, and Sticky Lotus: Castle Duel: fixed playfield clearance below the 72px CDS header, aligned touch back with HeaderBackTapTarget, dithered divider in light theme, and periodic HALF_REFRESH; Wavelength: fixed invisible white-on-white endpoint buttons in light theme and added periodic HALF_REFRESH.",
+        "  - Sticky Lotus: added Vietnamese localization for Settings, Dice, and Profiles, light/dark corner polarity, and periodic HALF_REFRESH every 12 taps.",
+        "Includes everything from v2.0.15: idle panel power-off (SSD2677 / SSD1677) to prevent e-ink fading and periodic clean refreshes on Home, Quick Settings, and list screens."
+      ]
+    },
+    {
+      "version": "2.0.15",
+      "prerelease": true,
+      "vi": [
+        "Chống mờ màn hình khi để không (Idle Panel Power-Off): Khắc phục lỗi driver SSD2677 giữ nguồn cao áp / VCOM (PON) bật liên tục sau FAST_REFRESH hoặc grayscale, và hạ nguồn sau 1,5 giây nhàn rỗi trên cả SSD2677 lẫn SSD1677 (sau grayscale). Nhờ vậy màn hình và thanh header đen không còn bị mờ dần khi để yên.",
+        "Giảm ghosting rõ rệt ở header & màn hình UI: Bổ sung làm tươi sạch (HALF_REFRESH) định kỳ cho Home (sau mỗi 10 lần FAST_REFRESH), Quick Settings (sau mỗi 10 lần cập nhật) và các màn hình danh sách (Cài đặt, Thư viện, Duyệt file... sau mỗi 15 lần vẽ); Tránh đánh thức Home vẽ lại vô ích mỗi phút khi layout hiện tại không hiển thị đồng hồ.",
+        "Kế thừa đầy đủ từ v2.0.14: 54 bộ từ điển (21 ngôn ngữ) & bộ lọc Ngôn ngữ trên App Store, dropdown danh mục, tải hàng loạt & hiển thị SHT40 trên Quick Settings."
+      ],
+      "en": [
+        "Fix E-Ink Fading While Idle (Idle Panel Power-Off):",
+        "  - Fixed the SSD2677 driver leaving high-voltage / VCOM (PON) energized after FAST_REFRESH and grayscale updates, and automatically powers down panel analog rails after 1.5 s of display inactivity on both SSD2677 and SSD1677 (after grayscale). Screens and dark header bars stay crisp instead of washing out when left idle.",
+        "Reduce Header & UI Ghosting: Added periodic clean refreshes (HALF_REFRESH) for Home (every 10 fast updates), Quick Settings (every 10 fast/window updates), and list screens (Settings, Library, File Browser, etc. every 15 renders); Skipped unnecessary 1-minute Home repaints when the active layout has no visible clock.",
+        "Includes everything from v2.0.14: 54 dictionaries across 21 languages with Language filtering in App Store, category dropdown, Download All, and live SHT40 climate readout in Quick Settings."
+      ]
+    },
+    {
+      "version": "2.0.14",
+      "prerelease": true,
+      "vi": [
+        "Mở rộng kho từ điển lên 54 bộ (21 ngôn ngữ):",
+        "  - Bổ sung nhiều bộ từ điển đơn ngữ và song ngữ quốc tế phổ biến: Ả Rập (Anh–Ả Rập, Ả Rập–Anh), Hàn (Hàn–Anh), Pháp / Đức / Ý / Bồ Đào Nha / Nhật / Trung / Hà Lan / Ba Lan (cả đơn ngữ lẫn song ngữ với tiếng Anh), Thổ Nhĩ Kỳ, Thụy Điển, Séc, Hy Lạp, Thái, Indonesia, Hindi, bên cạnh bộ Anh – Việt / Việt – Anh / Tiếng Việt và các cặp Việt ngữ khác.",
+        "  - Sắp xếp lại danh sách mặc định (Tất cả) để trang đầu hiển thị đa dạng nhiều ngôn ngữ phổ biến thay vì dồn một nhóm ngôn ngữ lên đầu.",
+        "Bộ lọc ngôn ngữ trong App Store → Từ điển: Thêm dropdown Ngôn ngữ ngay dưới Danh mục khi xem Từ điển, hiển thị số lượng từng ngôn ngữ (ví dụ: Tiếng Anh (42), Tiếng Việt (8), Tiếng Ả Rập (2), Tiếng Nhật (4),...) để lọc chỉ bằng 1 chạm.",
+        "Kế thừa đầy đủ từ v2.0.13: menu dropdown chọn danh mục App Store, xác thực SHA-256 & resume tải dở."
+      ],
+      "en": [
+        "Expanded Dictionary Store to 54 dictionaries across 21 languages:",
+        "  - Added popular monolingual and bilingual dictionaries for Arabic (EN–AR, AR–EN), Korean (KO–EN), French, German, Italian, Portuguese, Japanese, Chinese, Dutch, Polish (monolingual & EN pairs), Turkish, Swedish, Czech, Greek, Thai, Indonesian, Hindi, alongside English–Vietnamese / Vietnamese–English and other pairs.",
+        "  - Reordered the default All view so popular international languages appear right at the top instead of clustering one language first.",
+        "Language Filter Dropdown in App Store → Dictionaries: Added a Language dropdown right below Category when browsing Dictionaries, showing per-language counts (e.g., English (42), Arabic (2), Japanese (4), Vietnamese (8)) for one-tap filtering.",
+        "Includes everything from v2.0.13: App Store category dropdown, SHA-256 verification, and resumable Wi-Fi downloads."
+      ]
+    },
+    {
+      "version": "2.0.13",
+      "prerelease": true,
+      "vi": [
+        "Tải từ điển StarDict trực tiếp trên App Store (Danh mục Từ điển): Thay thanh tab chật hẹp bằng menu dropdown chọn danh mục (Tất cả, Trò chơi, Ứng dụng, Ngôn ngữ, Từ điển, Tài nguyên) giúp hiển thị đầy đủ, rõ ràng trên màn hình 3.7\".",
+        "  - Thêm mục Từ điển, đọc danh mục động (dictionaries.json) từ máy chủ và lưu cache cục bộ tại /.crosspoint/dictionaries-catalog.json để xem lại cả khi ngoại tuyến.",
+        "  - Sẵn sàng 26 bộ từ điển phổ biến:",
+        "  - Tiếng Việt: Anh – Việt (386k từ, Hồ Ngọc Đức / OVDP, hỗ trợ tự động tách gốc từ tiếng Anh), Việt – Anh (42k từ), Từ điển Tiếng Việt (23.8k từ), Nhật – Việt, Trung – Việt, Hàn – Việt, Việt – Hàn, Pháp – Việt.",
+        "  - Quốc tế: English Simple, Spanish Wiktionary và các cặp song ngữ WikDict (Anh ↔ Tây Ban Nha, Pháp, Đức, Bồ Đào Nha, Ý, Nga, Nhật, Trung).",
+        "  - Kiểm tra dung lượng thẻ nhớ trước khi tải, hỗ trợ tải tiếp phần dở nếu rớt mạng, xác thực SHA-256 từng tệp, và hỗ trợ xoá gọn từ điển ngay trong App Store.",
+        "  - Sau khi tải xong, vào Cài đặt → Đọc sách → Định nghĩa từ / Dịch từ để chọn từ điển sử dụng khi đọc EPUB.",
+        "Kế thừa đầy đủ từ v2.0.12: nút Tải tất cả ở đáy App Store, bộ 50 icon riêng không trùng, và hiển thị nhiệt độ/độ ẩm SHT40 trong Quick Settings."
+      ],
+      "en": [
+        "On-device StarDict Dictionary Store & Category Dropdown in App Store: Replaced the crowded horizontal tab bar with a clean Category dropdown selector (All, Games, Apps, Languages, Dictionaries, Resources) so full labels remain readable on the 3.7\" screen.",
+        "  - Added the Dictionaries category powered by a dynamic dictionaries.json catalog (cached locally at /.crosspoint/dictionaries-catalog.json for offline browsing), letting users install dictionaries over Wi-Fi without a computer.",
+        "  - Pre-populated with 26 popular dictionaries:",
+        "  - Vietnamese: English – Vietnamese (386k entries, OVDP, with irregular English lemmatization enabled), Vietnamese – English (42k entries), Vietnamese Monolingual (23.8k entries), plus Japanese/Chinese/Korean/French ↔ Vietnamese.",
+        "  - Global Languages: English Simple, Spanish Wiktionary, and WikDict bilingual pairs (EN ↔ ES, FR, DE, PT, IT, RU, JA, ZH).",
+        "  - Checks microSD free space before transfer, resumes completed files after interrupted downloads, verifies every file with SHA-256, and supports clean deletion from the Store.",
+        "  - Once installed, select your dictionaries under Settings → Reader → Define words / Translate words.",
+        "Includes everything from v2.0.12: bottom Download all button in App Store, 50 unique 1-bit app/game icons, and SHT40 temperature/humidity readout in Quick Settings."
+      ]
+    },
+    {
+      "version": "2.0.12",
+      "prerelease": true,
+      "vi": [
+        "Nút \"Tải tất cả\" ở đáy App Store: Hiển thị nút Tải tất cả (N) cố định bên dưới danh sách trên các tab Tất cả, Trò chơi, Ứng dụng và Tài nguyên (hỗ trợ cả chạm cảm ứng lẫn điều hướng phím cứng lên/xuống).",
+        "  - Popup xác nhận hiển thị tổng số mục và dung lượng ước tính (MB/KB), tự kiểm tra dung lượng trống trên thẻ nhớ trước khi tải tuần tự qua Wi-Fi và cho phép huỷ giữa chừng bất kỳ lúc nào.",
+        "Icon riêng biệt & đồng bộ cho toàn bộ App Store và Shelf:",
+        "  - Bổ sung 50 icon 32×32 đơn sắc riêng cho 8 game (Dice, Castle Duel, Sticky Lotus, Blackjack, Tower of Hanoi, Memory, Codebreaker, Higher or Lower), 16 app (Words, Pocket BGG, Toybox Tools, Handwriting Pad, Pregnancy Journal, InkSalah Prayer, Book of Answers, Rx Nudge, Geometry Tutor, SD Debugger, EDC Tools, Sticky Lab, Sticky Tiempo, Bus ETA...",
+        "  - Đảm bảo không còn trùng icon giữa bất kỳ app/game nào (kiểm tra tự động bằng static_assert khi biên dịch) và hiển thị đầy đủ icon bên cạnh từng mục ngay trong App Store.",
+        "Hiển thị SHT40 trong Quick Settings: Góc dưới trái của bảng Quick Settings hiển thị trực tiếp nhiệt độ & độ ẩm (°C · %) đọc từ cảm biến SHT40 trên bo mạch.",
+        "Kế thừa đầy đủ từ v2.0.11: toàn bộ 22 app & game MIT mới port từ Sticky Playground và PocketPlay."
+      ],
+      "en": [
+        "Bottom \"Download all\" button in App Store: Pinned Download all (N) button at the bottom of the All, Games, Apps, and Resources tabs (accessible via both touch and physical navigation buttons).",
+        "  - Confirmation prompt shows item count and estimated total download size, verifies microSD free space before starting the Wi-Fi batch queue, and supports mid-queue cancellation via Back or screen tap.",
+        "Unique Icons Everywhere (Shelf & App Store): Crafted 50 bespoke 32×32 1-bit icons for all missing/duplicated Shelf games & apps, all 23 dynamic PocketPlay /games/*.elf titles, and the 3 resource packs.",
+        "  - Compile-time uniqueness enforcement guarantees zero duplicate icons across all games/apps, and every item now displays its icon directly inside the App Store list.",
+        "SHT40 Climate Readout in Quick Settings: Live onboard SHT40 temperature & humidity (°C · %) displayed in the bottom-left Quick Settings footer.",
+        "Includes everything from v2.0.11: all 22 MIT apps and games ported from reTerminal Sticky Playground and PocketPlay."
+      ]
+    },
+    {
+      "version": "2.0.11",
+      "prerelease": true,
+      "vi": [
+        "+7 Trò chơi mới trên App Store (MIT Native Modules): CASTLE DUEL (Pháo Thành đối kháng 1–2 người), STICKY LOTUS (Đếm mạng Magic Commander 2–4 người), BLACKJACK, TOWER OF HANOI (Tháp Hà Nội), MEMORY (Lật hình trí nhớ), CODEBREAKER (Phá mật mã), HIGHER OR LOWER (Cao hay Thấp).",
+        "+15 Ứng dụng & Tiện ích mới trên App Store (MIT Native Modules):",
+        "  - POCKET BGG (duyệt bộ sưu tập BoardGameGeek), TOYBOX TOOLS (Tung xu, Vòng quay chọn ngẫu nhiên & Sổ công thức nấu ăn), HANDWRITING PAD (sổ vẽ tay 20 trang, 4 kiểu bút, Undo/Redo), GEOMETRY TUTOR (21 bài học & bài tập hình học), PREGNANCY JOURNAL (theo dõi thai kỳ & đếm thai máy), INKSALAH PRAYER (giờ cầu nguyện & Qibla), BOOK OF ANSWERS (Sách Giải...",
+        "Ghi nhận đầy đủ bản quyền: Credit toàn bộ các tác giả & kho mã nguồn MIT trong THIRD-PARTY-NOTICES.md và README.md.",
+        "Kế thừa từ v2.0.10: Nút Adjust ngay trong Quick Settings, bộ icon đồng bộ & hiển thị nhiệt độ/độ ẩm SHT40 trên Clock và màn hình chờ."
+      ],
+      "en": [
+        "7 New App Store Games (MIT Native Modules): CASTLE DUEL, STICKY LOTUS, BLACKJACK, TOWER OF HANOI, MEMORY, CODEBREAKER, HIGHER OR LOWER.",
+        "15 New App Store Apps & Utilities (MIT Native Modules):",
+        "  - POCKET BGG, TOYBOX TOOLS (Coin Flip, Decision Picker & Recipes), HANDWRITING PAD (20-page 4-style sketchbook), GEOMETRY TUTOR (21 interactive geometry lessons & exercises), PREGNANCY JOURNAL (weekly growth & kick counter), INKSALAH PRAYER, BOOK OF ANSWERS, RX NUDGE, SD DEBUGGER, EDC TOOLS (IMU bubble level, converter & ICE card), STICKY LAB (display...",
+        "Full MIT Attribution: Credited all upstream authors and repositories in THIRD-PARTY-NOTICES.md and README.md.",
+        "Includes everything from v2.0.10: Direct Quick Settings Adjust button, unified icons, and live SHT40 temperature/humidity on Clock & Sleep screens."
+      ]
+    },
+    {
+      "version": "2.0.10",
+      "prerelease": true,
+      "vi": [
+        "Nút Adjust ngay trong panel Quick Settings: Thêm icon thanh trượt (Adjust) ở góc dưới bên phải panel Quick Settings (cùng hàng với nút đóng panel), chạm để nhảy thẳng vào trang tùy biến Quick Settings và tự cập nhật lại panel ngay khi quay ra.",
+        "Đồng bộ icon Quick Settings với các màn hình khác: Cập nhật icon của Plugins (blocks), App Store (download), Send file / File Transfer (máy bay giấy), cùng Browse Files, Library, Read Later, Reading Stats, Games, Apps, Settings và USB Drive đồng nhất với Home Menu, Shelf và Transfer.",
+        "Hiển thị Nhiệt độ & Độ ẩm (SHT40): Đọc cảm biến SHT40 tích hợp trên Sticky để hiển thị nhiệt độ (°C) và độ ẩm (%) trong ứng dụng Clock (cả đồng hồ số và đồng hồ kim, dọc/ngang) và trên tất cả màn hình chờ (Sleep screens) (bật/tắt tại Cài đặt → Hiển thị).",
+        "Kế thừa đầy đủ từ v2.0.9: Tùy biến Quick Settings tối đa 3 hàng (12 mục), thêm mục Home Menu & tối đa 4 lối tắt Game/App, sửa nhãn BLUETOOTH và Screenshot."
+      ],
+      "en": [
+        "Direct Adjust Button in Quick Settings: Added a sliders (Adjust) icon at the bottom-right of the Quick Settings panel (inline with the close grabber) to jump straight into Quick Settings customization and refresh the panel immediately on return.",
+        "Unified Quick Settings Icons: Synchronized icons for Plugins, App Store, File Transfer (paper-plane send icon), Browse Files, Library, Read Later, Reading Stats, Games, Apps, Settings, and USB Drive with the Home Menu, Shelf, and Transfer screens.",
+        "SHT40 Temperature & Humidity Display: Shows live ambient temperature (°C) and humidity (%) from Sticky's SHT40 sensor in the Clock app (digital and analog, portrait and landscape) and across all Sleep screens (configurable under Settings → Display).",
+        "Includes everything from v2.0.9: Up to 3-row / 12-tile Quick Settings customization with Home items and up to 4 pinned Game/App shortcuts, plus cleaned-up BLUETOOTH and Screenshot labels."
+      ]
+    },
+    {
+      "version": "2.0.9",
+      "prerelease": false,
+      "vi": [
+        "Tùy biến Quick Settings toàn diện (tối đa 3 hàng ~ 12 mục): Vào Cài đặt → Hiển thị → Quick Settings (Settings → Display → Quick Settings) để Ẩn / Hiện mục, Sắp xếp thứ tự, + Add Game và + Add App tương tự Home Menu.",
+        "  - Hỗ trợ đưa các mục từ Home Menu lên bảng kéo xuống: Reading Stats, File Transfer, Plugins (hoặc OPDS Browser), Read Later, Browse Files, Recent Books, Games, Apps, App Store, Settings, USB Drive cùng tối đa 4 lối tắt Game/App ghim trực tiếp.",
+        "  - Cấu hình được lưu riêng an toàn tại /.crosspoint/quick-menu-{a,b}.bin; giữ mặc định 8 nút (2 hàng) cho Sticky và tự mở rộng 3 hàng khi bật từ 9–12 mục.",
+        "Sửa nhãn hiển thị Quick Settings: Ô Bluetooth hiển thị gọn BLUETOOTH / Bluetooth (sửa lỗi BluetoothOff); Ô Screenshot hiển thị gọn Screenshot (thay cho TAKE SCREENSHOT).",
+        "Kế thừa đầy đủ từ v2.0.8: Đủ 38 ngôn ngữ trên App Store, tai nổi chỉ báo vuốt cạnh, sửa lỗi đen trang đọc sách EPUB khi bật khử răng cưa chữ (AA)."
+      ],
+      "en": [
+        "Home-Menu–Style Quick Settings Customization (up to 3 rows / 12 tiles): Open Settings → Display → Quick Settings to Show / Hide Items, Reorder (Row X · Slot Y), + Add Game, and + Add App just like Home Menu customization.",
+        "  - Move less-used Home Menu items onto Quick Settings: Reading Stats, File Transfer, Plugins (or OPDS Browser), Read Later, Browse Files, Recent Books, Games, Apps, App Store, Settings, USB Drive, plus up to 4 pinned Game/App shortcuts.",
+        "  - Stored safely via ping-pong persistence (/.crosspoint/quick-menu-{a,b}.bin); keeps the 8-tile (2-row) Sticky default and dynamically expands up to 3 rows (12 tiles) in both portrait and landscape orientations.",
+        "Clean Quick Settings captions: Fixed Bluetooth caption (BLUETOOTH / Bluetooth, removing the Off suffix); Fixed Screenshot caption (Screenshot in English instead of TAKE SCREENSHOT).",
+        "Includes everything from v2.0.8: All 38 interface languages on App Store, Boox-style edge swipe indicator, and fixed AA EPUB black-page rendering."
+      ]
+    },
+    {
+      "version": "2.0.8",
+      "prerelease": false,
+      "vi": [
+        "Đầy đủ 38 ngôn ngữ giao diện trên App Store: Tab Ngôn ngữ trong App Store nay hiển thị toàn bộ 38 gói ngôn ngữ giống firmware CrossNext gốc (bao gồm Tiếng Việt, Tiếng Ukraina, Tiếng Tây Ban Nha, Pháp, Đức, Nhật, Trung, Hàn/Thái/Ả Rập/Nga...); Sửa menu thao tác cho gói ngôn ngữ đã cài trong App Store (Tải lại / Xoá / Huỷ) thay vì hiện nút Mở app.",
+        "  - CrossNext-Sticky-Resources.zip đính kèm sẵn languages/fonts/ (font giao diện bổ sung cho chữ non-Latin) và languages/keyboards/.",
+        "Bảng Quick Settings mới cho Sticky & Chụp ảnh màn hình (Screenshot): Loại bỏ Tilt Page Turn, sắp xếp lại 2 hàng 8 nút cân đối: Hàng 1: Wi-Fi → Bluetooth → Key Sound → Night Mode; Hàng 2: Refresh → Screenshot → Rotate → Sleep",
+        "  - Chụp ảnh màn hình: Chạm Screenshot trên Quick Settings để tự động đóng bảng, vẽ lại trọn vẹn trang hiện tại rồi lưu ảnh .bmp vào /screenshots/ kèm viền báo chụp (sửa lỗi deadlock/đơ máy khi chụp ở bản beta v2.0.7).",
+        "  - Đồng bộ icon Night Mode (icon Trắng/Đen Contrast) và hỗ trợ nhấn giữ Wi-Fi/Bluetooth để mở cài đặt chi tiết.",
+        "Chỉ báo vuốt cạnh màn hình & Sửa lỗi đen trang sách EPUB: Thêm tai nổi chỉ báo vuốt cạnh kiểu Boox Picco dùng fast window trên SSD1677; Sửa Ssd1677Driver::cleanupGrayscaleBuffers() và FreeInkDisplay::supportsFastWindow() để trang EPUB đang bật khử răng cưa chữ (AA) không bị đảo đen khi vuốt cạnh trên.",
+        "Sửa lỗi App Store External Apps SDK (dice.elf) & Book Preparer Sticky."
+      ],
+      "en": [
+        "All 38 interface languages on App Store: The Languages tab in App Store now lists all 38 CrossNext interface language packs (vi, uk, es, fr, de, ja, zh-CN, zh-TW, ru, pl, ar, th, etc.), compiled per firmware build and downloaded straight to /languages/.",
+        "  - Fixed installed language-pack actions in App Store to offer Download again / Delete / Cancel instead of Open.",
+        "  - CrossNext-Sticky-Resources.zip now includes languages/fonts/ (non-Latin UI fallback fonts) and languages/keyboards/.",
+        "Sticky Quick Settings refinement & Screenshot: Removed Tilt Page Turn and organized an 8-tile layout: Row 1: Wi-Fi → Bluetooth → Key Sound → Night Mode; Row 2: Refresh → Screenshot → Rotate → Sleep",
+        "  - Screenshot: Tapping Screenshot dismisses Quick Settings, lets the page repaint cleanly, and saves a .bmp under /screenshots/ with the confirmation border (fixes the v2.0.7 beta freeze/deadlock when taking a screenshot).",
+        "  - Night Mode Contrast icon synced with Settings; short-tap toggles Wi-Fi/Bluetooth and long-press opens full Wi-Fi/Bluetooth settings.",
+        "Edge swipe indicator & fixed black EPUB reading page: Added Boox Picco–style edge swipe indicator using SSD1677 fast-window partial rendering; Fixed Ssd1677Driver::cleanupGrayscaleBuffers() and guarded FreeInkDisplay::supportsFastWindow() so anti-aliased EPUB pages no longer invert black on top-edge swipes.",
+        "App Store External Apps SDK fix (-nostartfiles / dice.elf) & Book Preparer Sticky branding."
+      ]
+    },
+    {
+      "version": "2.0.7",
+      "prerelease": true,
+      "vi": [
+        "Tinh chỉnh bảng Quick Settings cho Sticky: Loại bỏ Tilt Page Turn khỏi Quick Settings và trình tuỳ chỉnh trên Sticky (không có phần cứng/tính năng lật trang bằng nghiêng máy); Sắp xếp lại 2 hàng (8 nút cân đối) & bổ sung tính năng Chụp ảnh màn hình (Screenshot): Hàng 1 (4 nút toggle): Wi-Fi → Bluetooth → Key Sound → Night Mode",
+        "  - Hàng 2 (4 nút tác vụ): Refresh → Screenshot → Rotate → Sleep",
+        "  - Chụp ảnh màn hình (Screenshot): Chạm Screenshot trên Quick Settings để tự động đóng bảng, vẽ lại trọn vẹn trang hiện tại rồi lưu ảnh .bmp vào /screenshots/ trên thẻ nhớ kèm viền báo chụp.",
+        "  - Đồng bộ icon Night Mode: Dùng đúng icon Trắng/Đen (Contrast) đồng bộ với mục Chế độ tối trong Cài đặt thay cho icon mặt trăng của Ngủ (Sleep).",
+        "  - Wi-Fi / Bluetooth: Nhấn nhanh để bật/tắt trực tiếp (Wi-Fi tự kết nối mạng đã lưu gần nhất và tự tắt BLE nếu đang bật); nhấn giữ để mở trang chọn mạng Wi-Fi hoặc cài đặt Bluetooth.",
+        "Sửa lỗi đen trang sách khi kéo cạnh trên lúc đọc EPUB:",
+        "  - Ssd1677Driver::cleanupGrayscaleBuffers() trước đây chỉ khôi phục RED RAM mà để lại lớp LSB (0x00) của bộ khử răng cưa chữ (AA) trong BW RAM, khiến thao tác cập nhật cửa sổ nhỏ (displayWindow) khi hiện chỉ báo vuốt cạnh làm toàn bộ trang đọc còn lại chuyển sang nền đen. Nay đã khôi phục đồng bộ cả BW RAM và RED RAM, đồng thời vô hiệu...",
+        "Kế thừa từ v2.0.6: Chỉ báo vuốt cạnh màn hình kiểu Boox Picco: Tai nổi bo tròn kèm icon Back / Home / Menu / Quick Settings dùng fast window trên SSD1677; Sửa lỗi App Store External Apps SDK (dice.elf) & Book Preparer Sticky."
+      ],
+      "en": [
+        "Sticky Quick Settings refinement: Removed Tilt Page Turn from Quick Settings and slot customizer on Sticky; Reordered 2-row 8-tile layout & new Screenshot quick action: Row 1: Wi-Fi → Bluetooth → Key Sound → Night Mode; Row 2: Refresh → Screenshot → Rotate → Sleep",
+        "  - Screenshot: Tapping Screenshot dismisses Quick Settings, lets the underlying page repaint cleanly, and captures it as a .bmp under /screenshots/ with the frame confirmation border.",
+        "  - Night Mode icon fix: Uses the Black/White Contrast icon synced with Settings, replacing the moon icon reserved for Sleep.",
+        "  - Quick toggles: Short-tap toggles Wi-Fi (auto-connecting the last saved network and cleanly releasing BLE if active), Bluetooth, Key Sound, or Night Mode; long-press Wi-Fi/Bluetooth opens their full settings screens.",
+        "Fixed black EPUB reading page on edge swipe:",
+        "  - Ssd1677Driver::cleanupGrayscaleBuffers() previously restored only RED RAM and left the anti-aliasing LSB plane (0x00) in BW RAM, causing a partial displayWindow() edge indicator over a grayscale book page to invert the rest of the page solid black. Now restores both BW RAM and RED RAM cleanly, and guards FreeInkDisplay::supportsFastWindow() against...",
+        "Included from v2.0.6: Boox Picco–style edge swipe visual indicator with SSD1677 fast-window partial rendering; App Store External Apps SDK fix (-nostartfiles / dice.elf) & Book Preparer Sticky branding."
+      ]
+    },
+    {
+      "version": "2.0.6",
+      "prerelease": true,
+      "vi": [
+        "Panel Quick Settings 2×4 với các nút toggle trực tiếp trên Sticky: Vuốt từ cạnh trên xuống để mở Quick Settings trên Sticky (mặc dù không có đèn nền), hiển thị 2 hàng × 4 nút (8 chức năng).",
+        "  - Wi-Fi: nhấn nhanh để bật (tự kết nối mạng đã lưu gần nhất, tự tắt BLE nếu đang bật để tránh xung đột radio) hoặc tắt ngay; nhấn giữ (hoặc chạm icon Wi-Fi trên thanh trạng thái) để mở danh sách mạng Wi-Fi.",
+        "  - Bluetooth: nhấn nhanh để bật/tắt BLE remote; nhấn giữ (hoặc chạm banner Bluetooth) để mở Cài đặt Bluetooth.",
+        "  - Âm phím bấm (Key Sound): bật/tắt nhanh âm còi buzzer khi thao tác, kèm tiếng click xác nhận khi bật.",
+        "  - Nghiêng để lật trang (Tilt): bật/tắt nhanh cảm biến nghiêng lật trang ngay trên panel.",
+        "  - Đầy đủ các nút Chế độ tối (Dark), Làm mới (Refresh), Xoay màn hình (Rotate), Ngủ (Sleep) và hỗ trợ tuỳ chỉnh 4 ô hàng đầu trong Cài đặt → Hiển thị → Tuỳ chỉnh Quick Settings (tự ẩn các mục không có phần cứng như Đèn nền/Khoá Home).",
+        "Chỉ báo trực quan khi vuốt cạnh màn hình (kiểu Boox Picco): Khi chạm và kéo từ các cạnh trái / phải / dưới / trên, màn hình hiện tai nổi bo tròn cùng icon Back, Home, Menu, hoặc Quick Settings chạy theo vùng fast window của màn hình E-Ink SSD1677 và tự xoá sạch khi kết thúc thao tác.",
+        "Sửa lỗi App Store & External Apps SDK: Truyền -nostartfiles khi biên dịch ứng dụng ngoài và cập nhật lại dice.elf trong catalog để mở game ổn định.",
+        "Book Preparer Desktop: Đổi nhãn chân trang sidebar từ X4 Pro sang Sticky."
+      ],
+      "en": [
+        "Multi-toggle 2×4 Quick Settings panel for Sticky: Swipe down from the top edge on touch devices without a frontlight (Sticky) to open an 8-tile (2×4) Quick Settings sheet.",
+        "  - Wi-Fi: short tap toggles Wi-Fi on (auto-connecting to the last saved credential and cleanly releasing BLE if active) or off; long-press (or tap the header Wi-Fi icon) opens network selection.",
+        "  - Bluetooth: short tap toggles BLE remote on/off; long-press (or tap the Bluetooth status banner) opens Bluetooth settings.",
+        "  - Key Sound: new quick toggle for buzzer click feedback with audible confirmation when enabled.",
+        "  - Tilt Page Turn: new quick toggle for IMU tilt-to-turn-page.",
+        "  - Includes Dark Mode, Full Refresh, Rotate, and Sleep, plus hardware-filtered slot customization under Settings → Display → Quick Settings.",
+        "Boox Picco–style edge swipe indicator: Live floating rounded pill with Back / Home / Menu / Quick Settings glyph rendered smoothly via SSD1677 fast-window partial updates while swiping from screen edges.",
+        "App Store & External Apps SDK fix: Added -nostartfiles to tools_local/external_apps_sdk/build_app.py and updated dice.elf size in AppStoreCatalog.h.",
+        "Book Preparer Desktop: Rebranded sidebar footer from X4 Pro to Sticky."
+      ]
+    },
+    {
+      "version": "2.0.5",
+      "prerelease": false,
+      "vi": [
+        "Đồng bộ chuẩn thiết kế CrossNext CDS cho toàn bộ 23 game Pocket Play: Thanh Header chuẩn CDS: Nâng chiều cao chuẩn 72px (56px trong chế độ xoay ngang), nền đen tuyền sang trọng với đường kẻ phân cách 2px.",
+        "  - Nút Back dạng mũi tên chevron (←): Thay thế nút chữ nhật \"BACK\" cũ bằng mũi tên chevron chuẩn nét 4px của CrossNext, tích hợp vùng chạm cảm ứng 80x72px (HeaderBackTapTarget).",
+        "  - Cụm trạng thái thông minh: Tích hợp icon pin, phần trăm pin thực tế và đồng hồ hệ thống (HH:MM) trực tiếp trên thanh header của tất cả trò chơi.",
+        "  - Các nút bấm (Buttons & Pills) bo góc chuẩn CDS: Bo góc mềm mại r = 6px (kRadiusControl), viền nét 2px (kStrokeBorder), tối ưu hoá căn chỉnh chữ (optical ink-centering) và hiển thị tương phản cao chống lưu ảnh (ghosting) trên E-Ink.",
+        "  - Danh sách hàng (Row items) & Nút vô hiệu hoá (Dimmed pills): Chuẩn hoá viền hairline 1px, dither 50% chống bóng mờ.",
+        "Trọn bộ 23 tựa game mới từ kho Pocket Play trên App Store:",
+        "  - Sokoban, Text Adventures (Zork I/II/III), Suguru, Queens, D&Diagrams, Nonogram, Kakuro, Chess Puzzles, Tic-Tac-Toe, Peg Solitaire, Lights Out, Word Ladder, One Clue, Dice Roller, Bingo Caller, Symbol Dice, Island Maps, Think Alike, Authority Tracker, Polyomino Panic, Crown & Crest, Last Piece, Grid Gambit."
+      ],
+      "en": [
+        "CrossNext CDS Design System synchronization for all 23 Pocket Play games: Standard CDS Header: Unified 72px height (56px in landscape), solid black band with 2px rule divider; Native Chevron Back Arrow (←): Replaced legacy rectangular \"BACK\" button with authentic 4px-thick chevron arrow and 80x72px touch hit target (HeaderBackTapTarget).",
+        "  - Status Cluster: Dynamic battery glyph, live battery percentage, and real-time clock (HH:MM) integrated into the game header bar.",
+        "  - Rounded Controls (Buttons & Pills): Standardized corner radius r = 6px (kRadiusControl) and 2px stroke border (kStrokeBorder) with crisp font fallback and optical ink-centering.",
+        "  - Dimmed & Row Elements: 1px hairline border with 50% dithering pattern for e-ink ghosting resistance.",
+        "23 Pocket Play games on App Store: Full puzzle and adventure collection with native .sav autosaves."
+      ]
+    },
+    {
+      "version": "2.0.4",
+      "prerelease": false,
+      "vi": [
+        "Bổ sung 23 tựa game mới từ kho Pocket Play trên App Store: Hỗ trợ tải trực tiếp qua Wi-Fi từ App Store hoặc chép thủ công vào thẻ nhớ microSD (/games/*.elf); Danh sách 23 game mới: 1. Sokoban: Đẩy hộp vào đích với 385 màn giải đố kinh điển. 2. Text Adventures (Z-Machine): Game phiêu lưu chữ tương tác chạy trọn bộ huyền thoại Zork I, II, III. 3. Suguru...",
+        "  - Tự động lưu tiến trình game vào /.pocketplay/<game>.sav trên thẻ nhớ SD.",
+        "[Toàn bộ nâng cấp từ nền tảng CrossNext 2.0]",
+        "Dòng kẻ chấm dưới chữ trong sách (Dotted Line Guides): Bật/tắt trong thanh cài đặt chữ khi đọc sách (hoặc Cài đặt → Đọc → Cài đặt chữ → Kiểu chữ → Dòng kẻ chấm dưới chữ).",
+        "Engine EPUB mới: Bố cục nhanh hơn, tái sử dụng chương, độ rộng từ đã tính; hỗ trợ cài đặt chữ riêng cho từng cuốn sách.",
+        "Remote Bluetooth: Ghép remote lật trang BLE, gán phím ngắn/giữ riêng, hỗ trợ 2 shortcut, ô Bluetooth trong Quick settings.",
+        "Thư viện sách mới: Yêu thích, bộ sưu tập, menu giữ sách gộp Đánh dấu đã đọc/chưa đọc, Xoá khỏi Gần đây, Xoá, Dựng lại thư viện.",
+        "Thống kê đọc sách: Theo dõi tiến độ đọc theo ngày, tháng, năm và lịch sử từng cuốn; ứng dụng FOCUS hỗ trợ phiên tập trung.",
+        "Cửa hàng ứng dụng (App Store) tối ưu: Tách riêng 5 tab: Tất cả, Trò chơi, Ứng dụng, Ngôn ngữ, Tài nguyên; Tải trực tiếp gói tiếng Việt và gói tài nguyên đồ họa thẻ nhớ qua Wi-Fi.",
+        "Tối ưu phần cứng Sticky: Màn hình IC SSD2677 không bị lật gương; dịch tay hơn 3.100 chuỗi tiếng Việt chuẩn xác."
+      ],
+      "en": [
+        "23 New Games from Pocket Play on the App Store: Available for one-tap Wi-Fi download in the App Store or direct placement on microSD (/games/*.elf).",
+        "  - Includes: Sokoban (385 levels), Text Adventures (Z-Machine running Zork I-III), Suguru (800 puzzles), Queens (1200 Star Battle puzzles), D&Diagrams (64 dungeon logic puzzles), Nonogram, Kakuro, Chess Puzzles (2398 Lichess tactics), Last Piece, Grid Gambit, Tic-Tac-Toe, Peg Solitaire, Lights Out, Word Ladder, One Clue, Dice Roller, Bingo Caller...",
+        "  - Automatic game state persistence under /.pocketplay/<game>.sav on microSD.",
+        "[Complete CrossNext 2.0 Highlights]",
+        "Dotted Line Guides in Reader: Toggle in reader style settings for notebook-like reading guidance.",
+        "New EPUB Engine: Faster layout reuse, word width caching, and per-book text settings.",
+        "Bluetooth Remotes: Pair BLE page-turners, map short and long presses, shortcuts, and Bluetooth Quick settings tile.",
+        "Redesigned Library: Favorites, collections, unified long-press book menu.",
+        "Reading Statistics & Focus: Daily, monthly, and yearly stats with per-book tracking; FOCUS app.",
+        "Enhanced App Store: 5 dedicated tabs (All, Games, Apps, Languages, Resources), clean single-line tabs.",
+        "Sticky Hardware Optimizations: Native SSD2677 display support without mirroring; complete handcrafted Vietnamese localization."
+      ]
+    },
+    {
+      "version": "2.0.3",
+      "prerelease": false,
+      "vi": [
+        "Dòng kẻ chấm dưới chữ trong sách (Dotted Line Guides): Bật/tắt trong thanh cài đặt chữ khi đọc sách (hoặc Cài đặt → Đọc → Cài đặt chữ → Kiểu chữ → Dòng kẻ chấm dưới chữ); Vẽ dòng chấm mảnh trang vở dưới mỗi dòng chữ, giúp mắt dễ bám dòng khi đọc các đoạn văn dài hoặc đọc sách font chữ nhỏ.",
+        "  - Tự động canh theo lề cột và khoảng cách dòng; lưu riêng theo cài đặt hiển thị toàn cục.",
+        "[Toàn bộ nâng cấp từ nền tảng CrossNext 2.0]",
+        "Engine EPUB mới: Bố cục nhanh hơn, tái sử dụng chương, độ rộng từ đã tính; hỗ trợ cài đặt chữ riêng cho từng cuốn sách.",
+        "Remote Bluetooth: Ghép remote lật trang BLE, gán phím ngắn/giữ riêng, hỗ trợ 2 shortcut, ô Bluetooth trong Quick settings.",
+        "Thư viện sách mới: Yêu thích, bộ sưu tập, menu giữ sách gộp Đánh dấu đã đọc/chưa đọc, Xoá khỏi Gần đây, Xoá, Dựng lại thư viện.",
+        "Thống kê đọc sách: Theo dõi tiến độ đọc theo ngày, tháng, năm và lịch sử từng cuốn; ứng dụng FOCUS hỗ trợ phiên tập trung.",
+        "Cửa hàng ứng dụng (App Store) tối ưu: Tách riêng 5 tab: Tất cả, Trò chơi, Ứng dụng, Ngôn ngữ, Tài nguyên; Tải trực tiếp gói tiếng Việt và gói tài nguyên đồ họa thẻ nhớ (PET, Reading Quest, Intercept) qua Wi-Fi với các nút Tải lại / Xoá tiện lợi; Tên tab hiển thị gọn gàng trên 1 dòng với dấu ... khi nhãn dài.",
+        "Quản lý phông chữ đọc sách độc lập: Tải phông chữ qua Wi-Fi trong Cài đặt → Đọc → Quản lý phông chữ, tự động nhận diện cả Noto Serif và NotoSerif.",
+        "Trò chơi & Ứng dụng kệ ngoài: Đăng ký 14 game và app mới vào kệ Home có icon và tên tiếng Việt; bàn chơi Hearts thiết kế dạng la bàn với điểm số từng ván.",
+        "Tối ưu phần cứng Sticky: Màn hình IC SSD2677 không bị lật gương; dịch tay hơn 3.100 chuỗi tiếng Việt chuẩn xác; loại bỏ các thiết lập phần cứng không có trên Sticky."
+      ],
+      "en": [
+        "Dotted Line Guides in Reader: Toggle in the reader text sheet or under Settings → Reading → Text settings → Style → Dotted Line Guides; Draws a subtle notebook-style dotted rule under each text line, making it easier to track lines during long reading sessions; Anchors cleanly to the column margins and line baselines without modifying page layout.",
+        "[Complete CrossNext 2.0 Highlights]",
+        "New EPUB Engine: Faster layout reuse, word width caching, and per-book text settings.",
+        "Bluetooth Remotes: Pair BLE page-turners, map short and long presses, shortcuts, and Bluetooth Quick settings tile.",
+        "Redesigned Library: Favorites, collections, unified long-press book menu (Mark read/unread, Remove from recents, Rebuild library).",
+        "Reading Statistics & Focus: Daily, monthly, and yearly stats with per-book tracking; FOCUS app for dedicated reading sessions.",
+        "Enhanced App Store: 5 dedicated tabs: All, Games, Apps, Languages, and Resources; Direct Wi-Fi installation and management of microSD resource packs (PET, Reading Quest, Intercept) and language packs; Clean single-line tab bars with automatic truncation.",
+        "Independent Font Downloads: Download fonts via Wi-Fi under Settings → Reading → Manage fonts, with automatic fallback for bundled and downloaded Noto Serif.",
+        "Shelf Games & Apps: 14 new games/apps integrated onto the shelf with native icons and Vietnamese labels; CrossPlay-style Hearts board.",
+        "Sticky Hardware Optimizations: SSD2677 display support without mirroring; complete handcrafted Vietnamese localization (3,100+ strings); pruned settings for unpopulated hardware."
+      ]
+    },
+    {
+      "version": "2.0.2",
+      "prerelease": true,
+      "vi": [
+        "Sửa game tải từ App Store không mở được / không hiện tên (Xúc Xắc, Đố Vui, Toy Battle…): tên game trước đây có thể trỏ vào vùng nhớ đã giải phóng nên hiện rỗng hoặc sai và không mở được.",
+        "Đăng ký 11 game và 3 app còn thiếu trong kệ, có icon và tên tiếng Việt: Connections, Cờ Xương (Knucklebones), Yahtzee, Sea Salt, Toy Battle, Đố Vui, Underhand, Wavelength, Forehead, Kẻ Nội Gián (Insider), Xúc Xắc; XKCD, Hacker News, Wikipedia.",
+        "Hearts theo kiểu CrossPlay: cột 4 người chơi theo thứ tự lượt, điểm ăn trong ván (+n) và tổng tạm tính, bàn chơi dạng la bàn với lá đang thắng được khung đậm, ROUND n và LƯỢT x/13, ghi chú \"Hearts broken / Queen seen\", pha chuyền bài hiện 3 lá to và nút Pass. Giữ nguyên độ khó, giới hạn điểm và làm nổi bài hợp lệ của CrossNext.",
+        "Sửa lỗi ghi lệch chỉ số khi chỉnh phông cho plugin không có khoá phông."
+      ],
+      "en": [
+        "Fixed App Store games that would not open or showed no name (Dice, Trivia, Toy Battle…): the shelf kept dangling title pointers after its list reallocated, so names came out blank or garbled and the launch path did not match.",
+        "11 games and 3 apps that were store-only are now on the shelf, with icons and Vietnamese names: Connections, Knucklebones, Yahtzee, Sea Salt, Toy Battle, Trivia, Underhand, Wavelength, Forehead, Insider, Dice; XKCD, Hacker News, Wikipedia.",
+        "CrossPlay-style Hearts: a four-seat rail in turn order with per-round points (+n) and projected totals, a compass-style table with a heavy frame on the winning card, ROUND n and TRICK x/13, \"Hearts broken / Queen seen\" status, and a larger pass-cards panel with a Pass button. CrossNext's difficulty, score limit and legal-card highlight are kept.",
+        "Fixed an out-of-range write when styling the font of plugins that have no font key."
+      ]
+    },
+    {
+      "version": "2.0.1",
+      "prerelease": true,
+      "vi": [
+        "Bản cập nhật v2.0.1 bổ sung các hoàn thiện giao diện và tính năng cho CrossNext 2.0 trên Sticky:",
+        "Tách riêng tab Ngôn ngữ & Tài nguyên trong App Store: Gói ngôn ngữ tiếng Việt (vi.cplang) chuyển sang tab Ngôn ngữ riêng biệt; Các gói tài nguyên thẻ nhớ (ảnh/dữ liệu cho PET, Reading Quest, The Intercept) nằm trong tab Tài nguyên riêng, với thao tác tải về/cập nhật/xoá trực tiếp trên thẻ nhớ; Tab Tất cả chỉ tập trung hiển thị Trò chơi và Ứng dụng.",
+        "Quản lý phông chữ đọc sách độc lập: Phông chữ Noto Serif được quản lý trực tiếp qua Cài đặt → Đọc → Quản lý phông chữ → Tải về (tải từ kho phông chữ CrossPoint), không gây lẫn lộn trong App Store; Hệ thống tự động nhận diện cả phông chữ tải về và phông có sẵn làm phông đọc sách mặc định.",
+        "Tên tab giao diện gọn gàng: Tất cả thanh tab (App Store, Đọc sách, v.v.) hiển thị tên tab trên 1 dòng duy nhất, tự động thu gọn với dấu chấm lửng ... khi nhãn dài để giữ giao diện luôn cân đối và sắc nét."
+      ],
+      "en": [
+        "Update v2.0.1 brings UI polish and system refinements for CrossNext 2.0 on Sticky:",
+        "Dedicated Languages & Resources tabs in App Store: The Vietnamese language pack (vi.cplang) now has its own Languages tab; MicroSD resource packs (artwork/assets for PET, Reading Quest, The Intercept) live in their own Resources tab with download, reinstall and delete actions; The All tab cleanly focuses on games and applications.",
+        "Streamlined reader font management: Reader fonts (including Noto Serif) are downloaded and managed under Settings → Reading → Manage fonts → Download (via the CrossPoint font catalog); The font system seamlessly supports downloaded and bundled font variations as reader defaults.",
+        "Clean single-line tab bars: Tab bars across the interface constrain labels to a single line, automatically ellipsizing (...) overflowing titles to keep layout proportions balanced."
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "prerelease": true,
+      "vi": [
+        "Bản Sticky chuyển lên nền CrossNext 2.0.3 (dựa trên CrossPoint 2.0.0), vẫn giữ các tính năng riêng của Sticky: driver màn hình mới tự nhận diện, font Baemin Daniel và tiếng Việt đầy đủ dấu, App Store với native module, gói tiếng Việt trên thẻ nhớ, Read Later, highlight trên màn hình ngủ, âm phím, Plugin Hub và plugin cloud.",
+        "Engine EPUB mới bên cạnh Classic (1.4) (Cài đặt → Đọc → EPUB engine), tái sử dụng chương, độ rộng từ và bố cục đã tính. Cài đặt chữ riêng cho từng sách.",
+        "Remote Bluetooth: ghép remote lật trang BLE, gán riêng bấm ngắn/giữ, hai phím tắt, ô Bluetooth trong Quick settings. Thay cho chế độ bàn phím BLE cũ của Sticky (remote đã ghép được giữ nguyên).",
+        "Thư viện: yêu thích, bộ sưu tập, menu giữ sách gộp Đánh dấu đã đọc/chưa đọc, Xoá khỏi Gần đây, Xoá, Dựng lại thư viện, Yêu thích, Thêm vào bộ sưu tập.",
+        "Thống kê đọc theo ngày, tháng, năm và lịch sử từng cuốn; Focus (phiên tập trung) cài từ App Store.",
+        "Plugin: trang chi tiết, kiểm tra tương thích, giữ để gỡ; duyệt thư mục cloud (Dropbox/Google Drive) vẫn hoạt động.",
+        "Wordle nhiều ngôn ngữ, bàn phím mới, icon game và Home mới.",
+        "App Store có thêm Connections, Trivia, Wikipedia, Hacker News, xkcd, Knucklebones, Yahtzee và các game khác dưới dạng native module.",
+        "Voice Notes vẫn tạm ẩn trong lúc sửa lỗi.",
+        "[Sửa riêng cho Sticky trong bản beta này]",
+        "Màn hình bản phần cứng mới (IC SSD2677) không còn bị lật gương trái–phải.",
+        "Dịch lại toàn bộ giao diện tiếng Việt bằng tay (hơn 3.100 chuỗi), bỏ các câu dịch máy sai nghĩa."
+      ],
+      "en": [
+        "The Sticky port moves onto CrossNext 2.0.3 (based on CrossPoint 2.0.0) and keeps every Sticky feature: the auto-detected new display driver, Baemin Daniel and full Vietnamese typography, the App Store with native modules, the microSD Vietnamese pack, Read Later, highlights on the sleep screen, key sounds, Plugin Hub and cloud plugins.",
+        "New EPUB engine alongside Classic (1.4) (Settings → Reading → EPUB engine), reusing parsed chapters, word widths and layouts. Per-book text settings.",
+        "Bluetooth remotes: pair a BLE page turner, map short presses and holds separately, two shortcuts, a Bluetooth tile in Quick settings. Replaces the Sticky's earlier BLE keyboard mode (a paired remote is carried over).",
+        "Library: favourites, collections, and one book menu with Mark read/unread, Remove from recents, Delete, Rebuild library, Favourite and Add to collection.",
+        "Reading statistics by day, month and year with per-book history; Focus sessions from the App Store.",
+        "Plugins: item details, compatibility checks, hold to uninstall; cloud folder browsing (Dropbox/Google Drive) still works.",
+        "Multilingual Wordle, new keyboards, new game and Home icons.",
+        "The App Store adds Connections, Trivia, Wikipedia, Hacker News, xkcd, Knucklebones, Yahtzee and more as native modules.",
+        "Voice Notes stays hidden while it is being fixed.",
+        "[Sticky-specific fixes in this beta]",
+        "The new hardware revision's display (SSD2677) is no longer mirrored left-to-right.",
+        "The whole Vietnamese interface was re-translated by hand (3,100+ strings), replacing machine translations that read wrong."
+      ]
+    },
+    {
+      "version": "1.4.13",
+      "prerelease": false,
+      "vi": [
+        "Tiếng Việt trên thẻ nhớ: firmware chỉ còn tích hợp tiếng Anh; tiếng Việt là gói /languages/vi.cplang (định dạng gói ngôn ngữ của CrossNext 2.0), nạp một lần vào PSRAM. Firmware nhẹ hơn 98,8 KB so với v1.4.12. Gói được tải qua App Store và tự cập nhật theo mỗi bản firmware. Cài đặt → Hệ thống → Ngôn ngữ hiển thị các gói tìm thấy trên thẻ.",
+        "Chọn cách mở cài đặt sách (Cài đặt → Điều khiển → Mở cài đặt sách): vuốt từ dưới lên (mặc định), chạm giữa trang, chạm mép dưới hoặc chạm mép trên. Chạm không mở khi đang có thanh công cụ, popup hay khi chạm vào link; nút Confirm vẫn mở như cũ.",
+        "Voice Notes tạm ẩn: ứng dụng ghi âm được gỡ khỏi kệ Ứng dụng trong bản này trong lúc sửa lỗi ghi âm và phiên âm; sẽ quay lại ở bản sau.",
+        "Nhận bản thử nghiệm (Beta) trong Cài đặt → Hệ thống: bật để được cập nhật cả bản prerelease trước khi phát hành chính thức. Mặc định tắt.",
+        "Mở nhanh hơn: Cài đặt không còn quét font và từ điển trên thẻ trước khi hiện danh mục; thư mục Trò chơi/Ứng dụng hiện ra trước khi ghi trạng thái xuống thẻ (từ CrossNext 2.0.1).",
+        "Trang web truyền tệp: icon hiển thị cả khi không có Internet (khi kết nối hotspot của Sticky); kéo thả tệp hoặc cả thư mục vào bất kỳ đâu trên trang để tải lên; giao diện mặc định tiếng Anh, chuyển được sang tiếng Việt.",
+        "Sửa lỗi: Go đọc ngoài mảng khi kiểm tra ô chéo (từ CrossNext 2.0.1)."
+      ],
+      "en": [
+        "Vietnamese on the microSD: English is the only built-in interface language; Vietnamese is /languages/vi.cplang (CrossNext 2.0 language-pack format), loaded once into PSRAM. The image is 98.8 KB smaller than v1.4.12. The App Store fetches the pack and refreshes it with every firmware build. Settings → System → Language lists the packs found on the card.",
+        "Choose how book settings open (Settings → Controls → Open book settings): swipe up from the bottom (default), tap the page centre, tap the bottom edge or tap the top edge. A tap never opens it over a toolbar, a popup or a link; Confirm still opens it.",
+        "Voice Notes is hidden for now: the recording app is off the Apps shelf in this release while its recording and transcription are being fixed; it will return in a later release.",
+        "Beta updates in Settings → System: opt in to prerelease builds before they ship to everyone. Off by default.",
+        "Faster menus: Settings no longer scans SD fonts and dictionaries before showing its categories; Games/Apps folders appear before their state is written to the card (from CrossNext 2.0.1).",
+        "Web file portal: icons work without Internet (on the Sticky's own hotspot); drop files or whole folders anywhere on the page to upload them; English by default with a Vietnamese switch.",
+        "Fix: Go no longer reads past its neighbour table when checking diagonals (from CrossNext 2.0.1)."
+      ]
+    },
+    {
+      "version": "1.4.12",
+      "prerelease": false,
+      "vi": [
+        "What's New tích hợp trên thiết bị & Web UI: Tự động hiển thị màn hình \"Có gì mới\" khi khởi động sau khi nâng cấp firmware; Mục \"Có gì mới\" được tích hợp trong Cài đặt → Hệ thống và trong mục Giới thiệu (About) để xem lại bất cứ lúc nào mà không cần truy cập GitHub; Nút và modal \"Có gì mới\" ngay trên giao diện Web truyền file (Settings, Files, Fonts).",
+        "Cửa hàng ứng dụng (App Store): Hỗ trợ Native Modules cho phép duyệt, tải và cài đặt game, ứng dụng trực tiếp trên Sticky.",
+        "Voice Notes (Ghi âm giọng nói): Ứng dụng ghi âm micro PDM tích hợp, chuẩn hóa âm thanh và hỗ trợ phiên âm AI (Groq).",
+        "Instapaper & Máy tính cầm tay: Đọc báo offline từ Instapaper và máy tính tiện lợi với giao diện pixel đồng bộ.",
+        "Giao diện Web truyền file nâng cấp: Thiết kế dạng tab hiện đại, xem trước ảnh thumbnail trực tiếp, hỗ trợ tải file inline.",
+        "Tối ưu hóa & Sửa lỗi: Khắc phục triệt để lỗi đơ SPI khi tải tệp, tự động nhận diện màn hình Sticky mới, tối ưu cảm ứng và font chữ."
+      ],
+      "en": [
+        "Built-in What's New on Device & Web Portal: Automatically raises a \"What's New\" screen on first boot after firmware upgrade; Accessible anytime in Settings → System → What's New and About screen without visiting GitHub; Interactive \"What's New\" button and modal on the Web file manager portal.",
+        "Native App Store: Native Modules support for browsing, installing, and managing on-device games and apps.",
+        "Voice Notes: Onboard PDM microphone audio recording with normalization and Groq transcription support.",
+        "Instapaper & Calculator: Offline saved article reader with Instapaper and quick on-device calculator.",
+        "Modern Web File Portal: Tabbed settings interface, live image thumbnail previews, and inline download support.",
+        "Hardware & System Stability: Resolves SPI freeze during file downloads, adds auto-detection for new Sticky display revisions, and provides instant touch feedback."
+      ]
+    },
+    {
+      "version": "1.4.11",
+      "prerelease": false,
+      "vi": [
+        "Plugin Hub: vào Cài đặt → Hệ thống → Plugins, chọn \"Cài đặt Plugin Hub\" (hiện khi chưa có Hub trên thẻ SD) để duyệt, cài và cập nhật plugin cộng đồng. Danh sách plugin tải từ xa và có thông báo \"plugin bên thứ ba\" trước khi mở.",
+        "/api/status báo thêm firmwareFamily, pluginApi, pluginCapabilities để plugin trên trình duyệt kiểm tra tương thích.",
+        "Thư mục plugin cài dở (có tệp .installing) không còn bị coi là plugin.",
+        "Sửa lỗi crash (ESP_ERROR_CHECK, \"abort() was called\") khi bật Hotspot lúc Chế độ nhà phát triển đang nối Wi-Fi.",
+        "Câu trích ở màn hình ngủ: chọn được phông chữ (kể cả phông trên thẻ SD) và căn lề.",
+        "Hỗ trợ bàn phím Bluetooth (BLE HID host) ở mức build, cập nhật phần cài đặt Bluetooth; phản hồi rung trong thư mục kệ sách."
+      ],
+      "en": [
+        "Plugin Hub: Settings → System → Plugins offers \"Install Plugin Hub\" while the Hub is not on the SD card; afterwards browse, install and update community plugins. Plugin lists load remotely and show a one-time third-party notice first.",
+        "/api/status now reports firmwareFamily, pluginApi and pluginCapabilities for browser-plugin compatibility checks.",
+        "A partly installed plugin folder (.installing marker) is no longer treated as a plugin.",
+        "Crash fix (ESP_ERROR_CHECK abort) when starting the hotspot while Developer Mode was still joining Wi-Fi.",
+        "Sleep-screen book highlights: choose the font family (including SD fonts) and text alignment.",
+        "Bluetooth keyboard (BLE HID host) build support and Bluetooth settings updates; haptic feedback in shelf folders."
+      ]
+    },
+    {
+      "version": "1.4.10",
+      "prerelease": false,
+      "vi": [
+        "Khắc phục lỗi hiển thị dấu tiếng Việt trên font Jersey 25: Tách tầng hoàn toàn giữa dấu mũ/trăng (^, ˘) và các dấu thanh (sắc, huyền, hỏi, ngã) với khoảng đệm 1px, không còn bị đè nét hay dính dấu vào nhau.",
+        "Bổ sung trọn bộ Tiếng Việt cho toàn bộ font giao diện: Tạo và nhúng 141 glyph tiếng Việt chuẩn mực cho tất cả các bộ font: Jersey 25 (toybox_10/14/20/30), Noto Sans (ui_prose_10/14/bold_14, book_text_10/bold_10), Noto Serif (reading_serif_11/14/bold_11/bold_14) và Classic.",
+        "  - Không còn tình trạng giao diện bị nhảy font lộn xộn hoặc fallback chữ xấu khi chuyển đổi font.",
+        "  - Tích hợp font dự phòng hệ thống an toàn kSystemFallbackFontId trong ToyboxFonts.cpp.",
+        "Khôi phục phím cứng & Tinh chỉnh điều hướng Kệ sách (Bookshelf): Khôi phục chuẩn hành vi phím Power theo cấu hình người dùng (shortPwrBtn); Sửa dứt điểm lỗi ấn nút khi ở giao diện Kệ sách tự động mở danh sách game khi ngăn kéo kệ sách đang đóng."
+      ],
+      "en": [
+        "Pixel Diacritics Fix on Jersey 25: Implemented stacked tiered diacritics with 1px clearance between circumflex/breve marks (^, ˘) and tone marks (acute, grave, hook, tilde) for crisp pixel-perfect legibility.",
+        "Comprehensive Vietnamese Typography Across All UI Fonts: Generated and embedded complete 141-glyph Vietnamese character sets across all fonts: Jersey 25, Noto Sans, Noto Serif, and Classic; Resolved UI font mismatch and jagged fallback behavior when toggling UI fonts; Added robust system fallback font mechanism (kSystemFallbackFontId) in ToyboxFonts.cpp.",
+        "Hardware Button & Navigation Fixes: Restored original power button short-press behavior (shortPwrBtn); Fixed inadvertent game drawer activation on Bookshelf home layout when shelf drawer is closed."
+      ]
+    },
+    {
+      "version": "1.4.9",
+      "prerelease": false,
+      "vi": [
+        "Bộ nhận diện Typography Baemin Daniel & Tiếng Việt: Tích hợp trọn bộ font chữ Baemin Daniel Bold (baemin_10, baemin_12, baemin_14, baemin_18) với đầy đủ dấu tiếng Việt chuẩn mực cho toàn bộ Header, Section, Button, Thẻ thông tin và Cài đặt nhanh.",
+        "  - Bộ số Baemin Daniel Bold (Numerals.h) đồng bộ phong cách CrossNext gốc cho các trang Thống kê đọc sách (0 PHÚT, 1 PHIÊN ĐỌC, 45 PHÚT), số đếm trang, đồng hồ v.v.",
+        "Tinh chỉnh giao diện & Sửa lỗi hiển thị: Mở rộng khung phần trăm pin từ 58px lên 76px, khắc phục triệt để lỗi pin 100% bị cắt ngắn thành 10; Phụ đề danh sách trong Cài đặt và Trích dẫn giữ định dạng chữ thường tự nhiên (mixed-case), tránh tràn chữ và ép dòng; Nút huy hiệu (Badge) trang chủ tự động điều chỉnh hiển thị \"TIẾP TỤC\" không bị chấm lửng.",
+        "Tối ưu cảm ứng & Khung viền (Bezel) Sticky: Cấu hình chính xác khoảng đệm viền bezel cho Seeed reTerminal Sticky (BoardConfig.h); Hỗ trợ thao tác cảm ứng trong Giá sách (Shelf) và Tiện ích đọc sách (Reading Tools); Tùy chọn lật trang chỉ bằng vuốt (Swipe-only) không bị chạm nhầm ở mép màn hình."
+      ],
+      "en": [
+        "Baemin Daniel Typography & Vietnamese Font Design System: Integrated complete Baemin Daniel Bold font family (baemin_10, baemin_12, baemin_14, baemin_18) with full Vietnamese diacritics across Headers, Sections, Buttons, Cards, and Quick Settings.",
+        "  - Dedicated Baemin Daniel Bold Numerals (Numerals.h) matching authentic CrossNext design for reading statistics (0 MIN, 1 SESSION, 45 MIN), counters, and clock.",
+        "UI Overflow & Layout Improvements: Expanded battery percentage box from 58px to 76px, preventing 100% truncation to 10; Natural mixed-case labels for menu subtitles in Settings and Quotes lists, eliminating cramped ALLCAPS text; Smart resume badge resizing on Home screen (\"TIẾP TỤC\" fallback without truncation ellipsis).",
+        "Sticky Bezel Insets & Touch Enhancements: Declared precise bezel insets for Seeed reTerminal Sticky in BoardConfig.h; Touch support for Shelf and Reading Tools activities; Swipe-only page turn option with edge-tap bypass prevention in reader."
+      ]
+    },
+    {
+      "version": "1.4.8",
+      "prerelease": false,
+      "vi": [
+        "Thêm Highlight từ sách trong Cài đặt → Màn hình → Màn hình ngủ: hiển thị trích dẫn đã lưu, tên sách và tác giả.",
+        "Chu kỳ đổi highlight: chọn 1–240 phút, mặc định 5 phút; chọn 0 để tắt tự đổi. Máy thức ngắn để đổi highlight rồi trở lại ngủ sâu.",
+        "Dùng 512 trích dẫn hoàn chỉnh gần nhất trong /My Clippings.txt, bỏ qua mục đã ẩn, nội dung rỗng, bản ghi chưa hoàn chỉnh và bookmark. Tránh lặp lại ngay mục vừa hiển thị khi có lựa chọn khác.",
+        "Khi đổi tự động, giữ nguyên trạng thái khôi phục sách/ứng dụng, không bật đèn và không kết nối lại bàn phím Bluetooth. Chỉ một highlight hợp lệ thì không hẹn giờ thức định kỳ.",
+        "Có nhãn tiếng Việt, tiếng Anh, tiếng Tây Ban Nha và hướng dẫn khi chưa có highlight. Chế độ Quick Resume sau thời gian chờ vẫn được ưu tiên nếu bật."
+      ],
+      "en": [
+        "Add Book highlights under Settings → Display → Sleep screen, with the saved passage, book title and author.",
+        "Set Change highlight every to 1–240 minutes (default 5), or 0 to keep one highlight. Scheduled changes briefly wake the device and return to deep sleep.",
+        "Use the latest 512 complete records in /My Clippings.txt, honor hidden quotes, skip empty/incomplete/bookmark records and avoid immediate repeats.",
+        "Preserve book/app resume state, keep the frontlight off and skip Bluetooth keyboard reconnection during scheduled changes. One valid highlight needs no periodic wake. Quick Resume after timeout still takes precedence when enabled."
+      ]
+    }
+  ]
+}
