@@ -1,7 +1,23 @@
 {
+  "name": "dropbox",
   "title": "Dropbox",
   "description": "Download books and documents directly from your Dropbox.",
   "description_vi": "Tải sách và tài liệu trực tiếp từ Dropbox của bạn.",
-  "version": "1.0.0",
-  "mount": "settings"
+  "author": "loitq07",
+  "version": "1.1.0",
+  "compatibility": {
+    "firmware_family": "crosspoint",
+    "plugin_api_min": 1
+  },
+  "files": [
+    "manifest.json",
+    "device.json",
+    "plugin.js",
+    "README.md",
+    "DETAILS.md",
+    "icon.png",
+    "icon.bmp",
+    "config.json",
+    "config.example.json"
+  ]
 }

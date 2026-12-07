@@ -723,6 +723,8 @@ int PluginCatalogActivity::apiRequest(const pluginhttp::RequestSpec& req, String
 
 void PluginCatalogActivity::onEnter() {
   CatalogActivity::onEnter();
+  app.on(ACTION_RETRY_AUTH, &PluginCatalogActivity::onRetryAuthEvent, this);
+  app.on(ACTION_OPEN_GUIDE, &PluginCatalogActivity::onOpenGuideEvent, this);
   if (directPlugin.empty()) {
     enterPluginPicker();
     return;
@@ -730,6 +732,7 @@ void PluginCatalogActivity::onEnter() {
   for (const auto& plugin : discoverPlugins()) {
     if (plugin.name != directPlugin || plugin.manifestPath.empty()) continue;
     manifestPath = plugin.manifestPath;
+    currentReadmePath = plugin.readmePath;
     catalogTitle = plugin.title;
     enterCatalog();
     return;
@@ -782,6 +785,8 @@ void PluginCatalogActivity::enterPluginPicker() {
   }
 
   manifestPath.clear();
+  currentReadmePath.clear();
+  missingAuthConfig = false;
   manifest = Manifest{};
   catalogTitle = tr(STR_PLUGINS);
   token.clear();
@@ -946,8 +951,18 @@ void PluginCatalogActivity::startBrowse() {
     loadConfig();
     if (!loadToken() && !((manifest.hasRefresh() || manifest.hasPasswordGrant()) && refreshCredentialToken())) {
       if (manifest.hasDeviceCode()) {
-        beginAuth();  // straight to the QR/code sign-in, no interstitial
+        if (hasMissingConfig(manifest.authReq) || hasMissingConfig(manifest.pollReq)) {
+          missingAuthConfig = true;
+          state = State::NO_TOKEN;
+          requestUpdate();
+        } else {
+          missingAuthConfig = false;
+          beginAuth();  // straight to the QR/code sign-in, no interstitial
+        }
       } else {
+        missingAuthConfig = manifest.hasRefresh()     ? hasMissingConfig(manifest.refreshReq)
+                            : manifest.hasPasswordGrant() ? hasMissingConfig(manifest.authReq)
+                                                          : false;
         state = State::NO_TOKEN;
         requestUpdate();
       }
@@ -1031,17 +1046,55 @@ bool PluginCatalogActivity::refreshCredentialToken() {
   return false;
 }
 
+bool PluginCatalogActivity::hasMissingConfig(const pluginhttp::RequestSpec& req) const {
+  auto scan = [&](const std::string& text) {
+    size_t pos = 0;
+    while ((pos = text.find("{cfg.", pos)) != std::string::npos) {
+      const size_t keyStart = pos + 5;
+      const size_t keyEnd = text.find('}', keyStart);
+      if (keyEnd == std::string::npos) break;
+      const std::string key = text.substr(keyStart, keyEnd - keyStart);
+      bool found = false;
+      for (const auto& kv : config) {
+        if (kv.first == key && !kv.second.empty()) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) return true;
+      pos = keyEnd + 1;
+    }
+    return false;
+  };
+  if (scan(req.url) || scan(req.body)) return true;
+  for (const auto& h : req.headers) {
+    if (scan(h.second)) return true;
+  }
+  return false;
+}
+
 bool PluginCatalogActivity::fetchBrowseResponse() {
   loadConfig();
   if (!loadToken() && !((manifest.hasRefresh() || manifest.hasPasswordGrant()) && refreshCredentialToken())) {
     if (manifest.hasDeviceCode()) {
-      beginAuth();
+      if (hasMissingConfig(manifest.authReq) || hasMissingConfig(manifest.pollReq)) {
+        missingAuthConfig = true;
+        state = State::NO_TOKEN;
+        requestUpdate();
+      } else {
+        missingAuthConfig = false;
+        beginAuth();
+      }
     } else {
+      missingAuthConfig = manifest.hasRefresh()     ? hasMissingConfig(manifest.refreshReq)
+                          : manifest.hasPasswordGrant() ? hasMissingConfig(manifest.authReq)
+                                                        : false;
       state = State::NO_TOKEN;
       requestUpdate();
     }
     return false;
   }
+  missingAuthConfig = false;
   if (manifest.isXmlList()) {
     if (manifest.xmlItem.empty()) {
       fail(StrId::STR_PLUGIN_MANIFEST_INVALID);
@@ -1733,18 +1786,26 @@ bool PluginCatalogActivity::handleCustomInput() {
     return true;
   }
 
-  if (state == State::NO_TOKEN) {
-    // Back first: a header back tap is also a screen tap, which means sign in here.
-    int tx = 0;
-    int ty = 0;
+  if (state == State::NO_TOKEN || (state == State::ERROR && !currentReadmePath.empty())) {
     if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
       exitCatalog();
-    } else if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) || mappedInput.wasScreenTapped(tx, ty)) {
+      return true;
+    }
+    const auto route = routeTouch(mappedInput);
+    if (route.routed && app.invalidated()) requestUpdate();
+    if (route) return true;
+    if (!currentReadmePath.empty() && mappedInput.wasReleased(MappedInputManager::Button::Right)) {
+      haptic_feedback::touchAction();
+      openReadme(currentReadmePath, catalogTitle);
+      return true;
+    }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       haptic_feedback::touchAction();
       if (!wifiConnected())
         launchWifiSelection();
       else
         retryBrowse();
+      return true;
     }
     return true;
   }
@@ -1774,8 +1835,15 @@ void PluginCatalogActivity::retryBrowse() {
     onEnter();
     return;
   }
+  loadConfig();
   if (state == State::NO_TOKEN && manifest.hasDeviceCode()) {
-    beginAuth();
+    if (hasMissingConfig(manifest.authReq) || hasMissingConfig(manifest.pollReq)) {
+      missingAuthConfig = true;
+      requestUpdate();
+    } else {
+      missingAuthConfig = false;
+      beginAuth();
+    }
   } else if ((!manifest.browseListsUrl.empty() && !listIndexLoaded) || wantsListPicker()) {
     startBrowse();
   } else {
@@ -1830,6 +1898,43 @@ void PluginCatalogActivity::onBackButton() {
   }
 }
 
+void PluginCatalogActivity::openReadme(const std::string& path, const std::string& title) {
+  if (path.empty()) return;
+  // A plain paged text view, not the book reader: viewing instructions must
+  // not touch the last-read book, recents, progress, or reader events.
+  // Capped: a README is setup notes, not a book, and lives in RAM here.
+  static constexpr size_t MAX_README_BYTES = 16 * 1024;
+  std::string text;
+  if (!Storage.readFileToString("PCAT", path, MAX_README_BYTES, text)) {
+    LOG_ERR("PCAT", "README unreadable, empty, or over %u bytes: %s", static_cast<unsigned>(MAX_README_BYTES),
+            path.c_str());
+    return;
+  }
+  auto viewer = makeUniqueNoThrow<DictionaryDefinitionActivity>(renderer, mappedInput, title, std::move(text));
+  if (!viewer) {
+    LOG_ERR("PCAT", "OOM: README viewer");
+    return;
+  }
+  app.clearTapFlash();
+  startActivityForResult(std::move(viewer), [](const ActivityResult&) {});
+}
+
+void PluginCatalogActivity::onRetryAuthEvent(const fui::ActionEvent&, void* user) {
+  auto* self = static_cast<PluginCatalogActivity*>(user);
+  self->app.clearTapFlash();
+  haptic_feedback::touchAction();
+  if (!self->wifiConnected())
+    self->launchWifiSelection();
+  else
+    self->retryBrowse();
+}
+
+void PluginCatalogActivity::onOpenGuideEvent(const fui::ActionEvent&, void* user) {
+  auto* self = static_cast<PluginCatalogActivity*>(user);
+  haptic_feedback::touchAction();
+  self->openReadme(self->currentReadmePath, self->catalogTitle);
+}
+
 void PluginCatalogActivity::activateIndex(const int index) {
   if (state == State::PLUGIN_PICKER) {
     if (index < 0 || index >= rowCount()) return;
@@ -1866,30 +1971,14 @@ void PluginCatalogActivity::activateIndex(const int index) {
     const PluginRef& plugin = installedPlugins[index - pluginStart - syntheticHubRows];
     const auto action = PluginLocations::pickerAction(plugin.deviceKind, !plugin.readmePath.empty());
     if (action == PluginLocations::PickerAction::Readme) {
-      // A plain paged text view, not the book reader: viewing instructions must
-      // not touch the last-read book, recents, progress, or reader events.
-      // Capped: a README is setup notes, not a book, and lives in RAM here.
-      static constexpr size_t MAX_README_BYTES = 16 * 1024;
-      std::string text;
-      if (!Storage.readFileToString("PCAT", plugin.readmePath, MAX_README_BYTES, text)) {
-        LOG_ERR("PCAT", "README unreadable, empty, or over %u bytes: %s", static_cast<unsigned>(MAX_README_BYTES),
-                plugin.readmePath.c_str());
-        return;
-      }
-      auto viewer =
-          makeUniqueNoThrow<DictionaryDefinitionActivity>(renderer, mappedInput, plugin.title, std::move(text));
-      if (!viewer) {
-        LOG_ERR("PCAT", "OOM: README viewer");
-        return;
-      }
-      app.clearTapFlash();
-      startActivityForResult(std::move(viewer), [](const ActivityResult&) {});
+      openReadme(plugin.readmePath, plugin.title);
       return;
     }
     if (action != PluginLocations::PickerAction::Catalog) return;
     app.clearTapFlash();  // the row leaves this screen
     pickerReturnName = plugin.name;
     manifestPath = plugin.manifestPath;
+    currentReadmePath = plugin.readmePath;
     catalogTitle = plugin.title;
     enterCatalog();
     return;
@@ -2118,8 +2207,10 @@ void PluginCatalogActivity::drawFooter() {
     }
     case State::ERROR:
     case State::NO_TOKEN: {
-      const bool canSignIn = state == State::NO_TOKEN && manifest.hasDeviceCode();
-      labels = mappedInput.mapLabels(tr(STR_BACK), canSignIn ? tr(STR_PLUGIN_SIGN_IN) : tr(STR_RETRY), "", "");
+      const bool canSignIn = state == State::NO_TOKEN && manifest.hasDeviceCode() && !missingAuthConfig;
+      const char* guideLabel =
+          currentReadmePath.empty() ? "" : (I18N.getLanguage() == Language::VI ? "Hướng dẫn" : "Guide");
+      labels = mappedInput.mapLabels(tr(STR_BACK), canSignIn ? tr(STR_PLUGIN_SIGN_IN) : tr(STR_RETRY), "", guideLabel);
       break;
     }
     case State::DOWNLOADING:
@@ -2137,6 +2228,58 @@ void PluginCatalogActivity::render(RenderLock&& lock) {
   CatalogActivity::render(std::move(lock));
 }
 
+void PluginCatalogActivity::buildPromptScreen(UiScreen& screen, const char* heading, const char* body,
+                                              const char* primaryLabel) {
+  const auto actions = screen.takeBottom(52, 14);
+  const int16_t pad = static_cast<int16_t>(UITheme::getInstance().getMetrics().contentSidePadding);
+  const int16_t width = static_cast<int16_t>(screen.body().width - 2 * pad);
+  fui::TextStyle titleStyle = screen.theme().bodyText;
+  titleStyle.align = fui::TextAlign::Center;
+  titleStyle.bold = true;
+  titleStyle.maxLines = 3;
+  fui::TextStyle bodyStyle = screen.theme().smallText;
+  bodyStyle.align = fui::TextAlign::Center;
+  bodyStyle.maxLines = 8;
+
+  const int16_t titleH = std::max(screen.target().lineHeight(titleStyle.font),
+                                  fui::measureWrappedText(screen.target(), heading ? heading : "", titleStyle, width).height);
+  const int16_t bodyH = (body && body[0])
+                            ? std::max(screen.target().lineHeight(bodyStyle.font),
+                                       fui::measureWrappedText(screen.target(), body, bodyStyle, width).height)
+                            : 0;
+  const int16_t gap = screen.theme().spaceMd;
+  const int16_t blockH = static_cast<int16_t>(titleH + (bodyH > 0 ? gap + bodyH : 0));
+  const fui::Rect avail = screen.body();
+  if (avail.height > blockH) screen.spacer(static_cast<int16_t>((avail.height - blockH) / 2));
+  screen.target().text(screen.takeTop(titleH, bodyH > 0 ? gap : 0).inset(fui::Insets{0, pad, 0, pad}),
+                       heading ? heading : "", titleStyle);
+  if (bodyH > 0) {
+    screen.target().text(screen.takeTop(bodyH).inset(fui::Insets{0, pad, 0, pad}), body, bodyStyle);
+  }
+
+  const auto drawBtn = [&](const fui::Rect rect, const char* label, const fui::ActionId action, const bool primary) {
+    fui::ButtonProps props;
+    props.label = label;
+    props.action = action;
+    props.text.font = pixelui::kSmall;
+    props.text.align = fui::TextAlign::Center;
+    props.styles = pixelui::buttonStyles();
+    props.styles.normal.borderWidth = props.styles.selected.borderWidth = props.styles.focused.borderWidth =
+        props.styles.active.borderWidth = 1;
+    if (primary) props.state = fui::StateSelected;
+    screen.button(props, rect);
+  };
+
+  const bool hasGuide = !currentReadmePath.empty();
+  const fui::Rect btnBand = actions.inset(fui::Insets{0, pad, 0, pad});
+  const int16_t btnW = hasGuide ? static_cast<int16_t>((btnBand.width - 12) / 2) : btnBand.width;
+  if (hasGuide) {
+    const char* guideLabel = I18N.getLanguage() == Language::VI ? "Hướng dẫn" : "Guide";
+    drawBtn(fui::makeRect(btnBand.x, btnBand.y, btnW, btnBand.height), guideLabel, ACTION_OPEN_GUIDE, false);
+  }
+  drawBtn(fui::makeRect(btnBand.right() - btnW, btnBand.y, btnW, btnBand.height), primaryLabel, ACTION_RETRY_AUTH, true);
+}
+
 void PluginCatalogActivity::buildScreen(UiScreen& screen) {
   pixelui::FontScope fonts(uiTarget, renderer);
   const bool listState = state == State::BROWSING || state == State::LIST_PICKER;
@@ -2145,6 +2288,10 @@ void PluginCatalogActivity::buildScreen(UiScreen& screen) {
   pluginui::header(screen, title.c_str(), toybox::headerStatus(renderer),
                    search ? fui::bitmapFromIcon(icon_search_32) : fui::BitmapRef{},
                    search ? ACTION_SEARCH : fui::NO_ACTION);
+  if (state == State::ERROR && !currentReadmePath.empty()) {
+    buildPromptScreen(screen, tr(STR_ERROR_MSG), errorMessage.c_str(), tr(STR_RETRY));
+    return;
+  }
   if (buildStatusScreen(screen)) return;
 
   switch (state) {
@@ -2159,10 +2306,27 @@ void PluginCatalogActivity::buildScreen(UiScreen& screen) {
     case State::DONE:
       catalogCenteredBlock(screen, {{tr(STR_DOWNLOAD_COMPLETE), true}, {statusMessage.c_str()}});
       return;
-    case State::NO_TOKEN:
-      catalogCenteredBlock(screen,
-                           {{manifest.hasDeviceCode() ? tr(STR_PLUGIN_SIGN_IN_HINT) : tr(STR_PLUGIN_NOT_SIGNED_IN)}});
+    case State::NO_TOKEN: {
+      const bool vi = I18N.getLanguage() == Language::VI;
+      const char* heading = nullptr;
+      const char* body = nullptr;
+      if (missingAuthConfig) {
+        heading = vi ? "Chưa cấu hình plugin" : "Plugin not configured";
+        body = vi ? "Mở Web UI (Cài đặt → Dịch vụ & Plugin hoặc /plugins) để điền thông tin, hoặc nhấn Hướng dẫn."
+                  : "Open Web UI (Settings or /plugins) to configure credentials, or tap Guide.";
+      } else if (manifest.hasDeviceCode()) {
+        heading = tr(STR_PLUGIN_SIGN_IN_HINT);
+        body = vi ? "Nhấn Đăng nhập để hiện mã QR xác thực trên điện thoại."
+                  : "Tap Sign in to show the QR code and authorize on your phone.";
+      } else {
+        heading = tr(STR_PLUGIN_NOT_SIGNED_IN);
+        body = vi ? "Mở Web UI (Cài đặt → Dịch vụ & Plugin hoặc /plugins) để thiết lập nhanh, hoặc nhấn Hướng dẫn."
+                  : "Open Web UI (Settings or /plugins) for guided setup, or tap Guide.";
+      }
+      const char* primary = (manifest.hasDeviceCode() && !missingAuthConfig) ? tr(STR_PLUGIN_SIGN_IN) : tr(STR_RETRY);
+      buildPromptScreen(screen, heading, body, primary);
       return;
+    }
     default:
       return;
   }

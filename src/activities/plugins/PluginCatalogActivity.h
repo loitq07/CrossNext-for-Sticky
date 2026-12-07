@@ -146,7 +146,12 @@ class PluginCatalogActivity final : public CatalogActivity {
     std::string detailsUrl, detailsFormat;
   };
 
+  static constexpr freeink::ui::ActionId ACTION_RETRY_AUTH = ACTION_USER + 2;
+  static constexpr freeink::ui::ActionId ACTION_OPEN_GUIDE = ACTION_USER + 3;
+
   std::string manifestPath;  // empty while the picker is showing
+  std::string currentReadmePath;
+  bool missingAuthConfig = false;
   // The built-in Plugin Hub installer catalog is open instead of a device.json
   // read from the SD card (the Hub is not installed yet).
   bool bootstrapHub = false;
@@ -267,6 +272,11 @@ class PluginCatalogActivity final : public CatalogActivity {
   HttpDownloader::DownloadError downloadBook(const Item& item);
   void beginAuth();
   void pollAuth();
+  bool hasMissingConfig(const pluginhttp::RequestSpec& req) const;
+  void openReadme(const std::string& path, const std::string& title);
+  void buildPromptScreen(UiScreen& screen, const char* heading, const char* body, const char* primaryLabel);
+  static void onRetryAuthEvent(const freeink::ui::ActionEvent&, void* user);
+  static void onOpenGuideEvent(const freeink::ui::ActionEvent&, void* user);
   bool refreshCredentialToken();  // password grant: mint a token from config creds
   // Load credentials and stream a JSON/XML browse response to the SD temp file.
   // Retries a password grant once on 401/403; displays failures and returns false.
