@@ -36,9 +36,9 @@ inline void styleHome(freeink::ui::ListProps& props) {
   props.rowHeight = 78;
   props.rowGap = 0;
   props.iconSize = 32;
-  props.sidePadding = 18;
-  props.rowPaddingY = 8;
-  props.textGap = 18;
+  props.sidePadding = 16;
+  props.rowPaddingY = 4;
+  props.textGap = 16;
   props.labelText.font = 1;
   props.labelText.bold = false;
   props.labelText.maxLines = 2;
