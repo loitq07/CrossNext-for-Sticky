@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Popup chú thích (Footnote) khi đọc EPUB";
-    rowSubtitles_[0] = "Xem chú thích ngay trên trang, có nút Xem trong sách & Quay lại";
+    rowLabels_[0] = "1. Hồ sơ & chuyển đổi nhanh trong Quick Settings";
+    rowSubtitles_[0] = "Xem thông tin hồ sơ hiện tại và chuyển đổi trực tiếp ngay trong Quick Settings";
 
-    rowLabels_[1] = "2. Hồ sơ nhiều người dùng (Multi-user Profiles)";
-    rowSubtitles_[1] = "Tạo & chuyển đổi hồ sơ riêng biệt cho tiến độ đọc, cài đặt & app";
+    rowLabels_[1] = "2. Power Menu kiểu Netflix trực quan";
+    rowSubtitles_[1] = "Tách mục chọn hồ sơ lên phần trên với avatar chữ cái đầu & trạng thái PIN";
 
-    rowLabels_[2] = "3. Phủ i18n toàn diện & Việt hóa 100%";
-    rowSubtitles_[2] = "Đồng bộ tiếng Việt cho giao diện, ứng dụng & popup chú thích (39 ngôn ngữ)";
+    rowLabels_[2] = "3. Giảm bóng ma SSD2677 & xem trước What's New";
+    rowSubtitles_[2] = "Giảm sọc ngang màn hình e-ink và xem chi tiết thay đổi trước khi cập nhật OTA";
 
-    rowLabels_[3] = "4. Bao gồm đầy đủ tính năng từ v2.1.1";
-    rowSubtitles_[3] = "BookOrbit sync, popup tra từ điển, Quotes mới, font 22pt & SHT40";
+    rowLabels_[3] = "4. Bao gồm đầy đủ tính năng từ v2.1.2";
+    rowSubtitles_[3] = "Popup chú thích EPUB, hồ sơ nhiều người dùng, i18n 39 ngôn ngữ & BookOrbit";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";

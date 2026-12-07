@@ -88,7 +88,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "othello", "OTHELLO", "Cờ Lật",
     "Reversi disc-flipping", "Cờ lật Othello Reversi",
-    StoreCategory::Games, "/games", "othello.elf", 134524, "131.4 KB", true
+    StoreCategory::Games, "/games", "othello.elf", 134532, "131.4 KB", true
   },
   {
     "chess", "CHESS", "Cờ Vua",
@@ -113,12 +113,12 @@ inline const StoreItem kStoreItems[] = {
   {
     "hearts", "HEARTS", "Bài Hearts",
     "Card game Hearts", "Đánh bài Hearts",
-    StoreCategory::Games, "/games", "hearts.elf", 140508, "137.2 KB", true
+    StoreCategory::Games, "/games", "hearts.elf", 140496, "137.2 KB", true
   },
   {
     "murdle", "MURDLE", "Murdle",
     "Logic murder mysteries", "Giải đố phá án",
-    StoreCategory::Games, "/games", "murdle.elf", 282628, "276.0 KB", true
+    StoreCategory::Games, "/games", "murdle.elf", 282632, "276.0 KB", true
   },
   {
     "carnivoro", "CARNIVORO", "Carnivoro",
@@ -128,7 +128,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "pet", "PET", "Thú Cưng",
     "Virtual pet that grows as you read", "Thú cưng lớn lên theo việc đọc sách",
-    StoreCategory::Apps, "/apps", "pet.elf", 419896, "410.1 KB", true
+    StoreCategory::Apps, "/apps", "pet.elf", 419904, "410.1 KB", true
   },
   {
     "readingquest", "READING QUEST", "Hành Trình Đọc",
@@ -153,32 +153,32 @@ inline const StoreItem kStoreItems[] = {
   {
     "focus", "FOCUS", "Tập Trung",
     "Projects, tasks and focus timer", "Dự án, công việc và đồng hồ tập trung",
-    StoreCategory::Apps, "/apps", "focus.elf", 158848, "155.1 KB", true
+    StoreCategory::Apps, "/apps", "focus.elf", 158844, "155.1 KB", true
   },
   {
     "instapaper", "INSTAPAPER", "Instapaper",
     "Read saved web articles", "Đọc bài viết đã lưu từ Instapaper",
-    StoreCategory::Apps, "/apps", "instapaper.elf", 155892, "152.2 KB", true
+    StoreCategory::Apps, "/apps", "instapaper.elf", 156004, "152.3 KB", true
   },
   {
     "connections", "CONNECTIONS", "Connections",
     "Find groups of 4 words", "Tìm nhóm 4 từ liên kết",
-    StoreCategory::Games, "/games", "connections.elf", 119176, "116.4 KB", true
+    StoreCategory::Games, "/games", "connections.elf", 117800, "115.0 KB", true
   },
   {
     "knucklebones", "KNUCKLEBONES", "Cờ Xương",
     "Dice placement duel", "Đấu xúc xắc chiến thuật",
-    StoreCategory::Games, "/games", "knucklebones.elf", 115272, "112.6 KB", true
+    StoreCategory::Games, "/games", "knucklebones.elf", 115076, "112.4 KB", true
   },
   {
     "yahtzee", "YAHTZEE", "Yahtzee",
     "Classic dice score sheet", "Đổ xúc xắc tính điểm Yahtzee",
-    StoreCategory::Games, "/games", "yahtzee.elf", 120632, "117.8 KB", true
+    StoreCategory::Games, "/games", "yahtzee.elf", 119724, "116.9 KB", true
   },
   {
     "seasalt", "SEA SALT", "Sea Salt & Paper",
     "Origami card combo game", "Trò chơi thẻ bài Origami",
-    StoreCategory::Games, "/games", "seasalt.elf", 163736, "159.9 KB", true
+    StoreCategory::Games, "/games", "seasalt.elf", 159572, "155.8 KB", true
   },
   {
     "toybattle", "TOY BATTLE", "Toy Battle",
@@ -188,7 +188,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "trivia", "TRIVIA", "Đố Vui",
     "Trivia questions quiz", "Câu hỏi đố vui kiến thức",
-    StoreCategory::Games, "/games", "trivia.elf", 114340, "111.7 KB", true
+    StoreCategory::Games, "/games", "trivia.elf", 111228, "108.6 KB", true
   },
   {
     "underhand", "UNDERHAND", "Underhand",
@@ -198,7 +198,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "wavelength", "WAVELENGTH", "Wavelength",
     "Telepathic spectrum guessing game", "Đoán phổ bước sóng thần giao",
-    StoreCategory::Games, "/games", "wavelength.elf", 89560, "87.5 KB", true
+    StoreCategory::Games, "/games", "wavelength.elf", 89708, "87.6 KB", true
   },
   {
     "forehead", "FOREHEAD", "Đoán Chữ",
@@ -208,22 +208,22 @@ inline const StoreItem kStoreItems[] = {
   {
     "insider", "INSIDER", "Kẻ Nội Gián",
     "Secret word deduction party game", "Trò chơi suy luận kẻ nội gián",
-    StoreCategory::Games, "/games", "insider.elf", 103716, "101.3 KB", true
+    StoreCategory::Games, "/games", "insider.elf", 100400, "98.0 KB", true
   },
   {
     "xkcd", "XKCD", "Truyện XKCD",
     "XKCD offline webcomics reader", "Đọc truyện tranh XKCD offline",
-    StoreCategory::Apps, "/apps", "xkcd.elf", 119048, "116.3 KB", true
+    StoreCategory::Apps, "/apps", "xkcd.elf", 115028, "112.3 KB", true
   },
   {
     "hackernews", "HACKER NEWS", "Hacker News",
     "Tech news & discussion reader", "Đọc tin tức công nghệ Hacker News",
-    StoreCategory::Apps, "/apps", "hackernews.elf", 140744, "137.4 KB", true
+    StoreCategory::Apps, "/apps", "hackernews.elf", 140076, "136.8 KB", true
   },
   {
     "wikipedia", "WIKIPEDIA", "Wikipedia",
     "Offline Wikipedia article reader", "Đọc bách khoa toàn thư Wikipedia",
-    StoreCategory::Apps, "/apps", "wikipedia.elf", 145636, "142.2 KB", true
+    StoreCategory::Apps, "/apps", "wikipedia.elf", 145048, "141.6 KB", true
   },
   {
     "dice", "DICE", "Xúc Xắc",
@@ -233,7 +233,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "tictactoe", "TIC-TAC-TOE", "Cờ Caro",
     "Classic 3x3 tic-tac-toe", "Trò chơi cờ ca-rô đối kháng kinh điển",
-    StoreCategory::Games, "/games", "tictactoe.elf", 135964, "132.8 KB", true
+    StoreCategory::Games, "/games", "tictactoe.elf", 136112, "132.9 KB", true
   },
   {
     "dungeon", "D&DIAGRAMS", "Mê Cung D&D",
@@ -268,7 +268,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "symboldice", "SYMBOL DICE", "Xúc Xắc Ký Hiệu",
     "Storytelling symbol dice", "Đổ xúc xắc biểu tượng phiêu lưu kỳ bí",
-    StoreCategory::Games, "/games", "symboldice.elf", 135692, "132.5 KB", true
+    StoreCategory::Games, "/games", "symboldice.elf", 135836, "132.7 KB", true
   },
   {
     "pegsolitaire", "PEG SOLITAIRE", "Nhảy Chốt",
@@ -278,7 +278,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "textadv", "TEXT ADVENTURES", "Phiêu Lưu Chữ",
     "Interactive fiction with Zork I-III", "Game phiêu lưu nhập vai chữ Zork I, II, III",
-    StoreCategory::Games, "/games", "textadv.elf", 464772, "453.9 KB", true
+    StoreCategory::Games, "/games", "textadv.elf", 464920, "454.0 KB", true
   },
   {
     "wordladder", "WORD LADDER", "Thang Từ",
@@ -288,7 +288,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "diceroller", "DICE ROLLER", "Đổ Xúc Xắc RPG",
     "RPG polyhedral dice roller", "Đổ xúc xắc nhập vai d4 đến d100",
-    StoreCategory::Games, "/games", "diceroller.elf", 135132, "132.0 KB", true
+    StoreCategory::Games, "/games", "diceroller.elf", 135276, "132.1 KB", true
   },
   {
     "nonogram", "NONOGRAM", "Nonogram",
@@ -298,27 +298,27 @@ inline const StoreItem kStoreItems[] = {
   {
     "kakuro", "KAKURO", "Kakuro",
     "600 cross sums number puzzles", "600 câu đố điền số tổng chéo",
-    StoreCategory::Games, "/games", "kakuro.elf", 192144, "187.6 KB", true
+    StoreCategory::Games, "/games", "kakuro.elf", 192288, "187.8 KB", true
   },
   {
     "bingocaller", "BINGO CALLER", "Quay Số Bingo",
     "Electronic bingo number caller", "Máy quay số gọi Bingo tự động",
-    StoreCategory::Games, "/games", "bingocaller.elf", 137360, "134.1 KB", true
+    StoreCategory::Games, "/games", "bingocaller.elf", 137504, "134.3 KB", true
   },
   {
     "islandmaps", "ISLAND MAPS", "Bản Đồ Đảo",
     "Forbidden Island map generator", "Trình tạo bản đồ đảo phiêu lưu",
-    StoreCategory::Games, "/games", "islandmaps.elf", 139228, "136.0 KB", true
+    StoreCategory::Games, "/games", "islandmaps.elf", 139376, "136.1 KB", true
   },
   {
     "thinkalike", "THINK ALIKE", "Đồng Điệu",
     "Party word association game", "Trò chơi liên tưởng từ nhóm",
-    StoreCategory::Games, "/games", "thinkalike.elf", 141284, "138.0 KB", true
+    StoreCategory::Games, "/games", "thinkalike.elf", 141432, "138.1 KB", true
   },
   {
     "authoritytracker", "AUTHORITY TRACKER", "Theo Dõi Điểm",
     "Card game health and authority tracker", "Bộ đếm điểm máu thẻ bài",
-    StoreCategory::Games, "/games", "authoritytracker.elf", 135160, "132.0 KB", true
+    StoreCategory::Games, "/games", "authoritytracker.elf", 135312, "132.1 KB", true
   },
   {
     "gridgambit", "GRID GAMBIT", "Grid Gambit",
@@ -328,57 +328,57 @@ inline const StoreItem kStoreItems[] = {
   {
     "chesspuzzles", "CHESS PUZZLES", "Thế Cờ Vua",
     "2398 Lichess tactics puzzles", "2398 câu đố chiến thuật cờ Lichess",
-    StoreCategory::Games, "/games", "chesspuzzles.elf", 458328, "447.6 KB", true
+    StoreCategory::Games, "/games", "chesspuzzles.elf", 458476, "447.7 KB", true
   },
   {
     "polyominopanic", "POLYOMINO PANIC", "Polyomino Panic",
     "Pentomino packing puzzle", "Ghép hình các khối Pentomino",
-    StoreCategory::Games, "/games", "polyominopanic.elf", 138532, "135.3 KB", true
+    StoreCategory::Games, "/games", "polyominopanic.elf", 139076, "135.8 KB", true
   },
   {
     "crowncrest", "CROWN & CREST", "Vương Miện & Huy Hiệu",
     "Dice push-your-luck game", "Đổ xúc xắc tích điểm may rủi",
-    StoreCategory::Games, "/games", "crowncrest.elf", 236472, "230.9 KB", true
+    StoreCategory::Games, "/games", "crowncrest.elf", 236616, "231.1 KB", true
   },
   {
     "lastpiece", "LAST PIECE", "Quân Cờ Cuối",
     "Chess endgame tactical puzzle", "Câu đố tàn cuộc cờ vua độc đáo",
-    StoreCategory::Games, "/games", "lastpiece.elf", 165560, "161.7 KB", true
+    StoreCategory::Games, "/games", "lastpiece.elf", 165708, "161.8 KB", true
   },
   {
     "castleduel", "CASTLE DUEL", "Pháo Thành",
     "Artillery castle duel vs AI or 2P", "Đấu đại bác phá thành 1-2 người",
-    StoreCategory::Games, "/games", "castleduel.elf", 34820, "34.0 KB", true
+    StoreCategory::Games, "/games", "castleduel.elf", 34632, "33.8 KB", true
   },
   {
     "stickylotus", "STICKY LOTUS", "Đếm Mạng MTG",
     "Commander 2-4P MTG life counter", "Bộ đếm điểm sinh mệnh Magic 2-4P",
-    StoreCategory::Games, "/games", "stickylotus.elf", 86492, "84.5 KB", true
+    StoreCategory::Games, "/games", "stickylotus.elf", 82404, "80.5 KB", true
   },
   {
     "blackjack", "BLACKJACK", "Xì Dách",
     "Casino 21 card game vs dealer", "Bài 21 điểm đấu nhà cái",
-    StoreCategory::Games, "/games", "blackjack.elf", 81688, "79.8 KB", true
+    StoreCategory::Games, "/games", "blackjack.elf", 81988, "80.1 KB", true
   },
   {
     "hanoi", "TOWER OF HANOI", "Tháp Hà Nội",
     "Classic Tower of Hanoi disc puzzle", "Trò chơi xếp đĩa Tháp Hà Nội",
-    StoreCategory::Games, "/games", "hanoi.elf", 75580, "73.8 KB", true
+    StoreCategory::Games, "/games", "hanoi.elf", 75880, "74.1 KB", true
   },
   {
     "memory", "MEMORY", "Lật Hình Trí Nhớ",
     "Memory card pairs matching game", "Lật thẻ tìm cặp hình giống nhau",
-    StoreCategory::Games, "/games", "memory.elf", 77464, "75.6 KB", true
+    StoreCategory::Games, "/games", "memory.elf", 77760, "75.9 KB", true
   },
   {
     "codebreaker", "CODEBREAKER", "Phá Mật Mã",
     "Mastermind secret code deduction", "Đoán chuỗi ký hiệu bí mật 10 lượt",
-    StoreCategory::Games, "/games", "codebreaker.elf", 78552, "76.7 KB", true
+    StoreCategory::Games, "/games", "codebreaker.elf", 78848, "77.0 KB", true
   },
   {
     "hilo", "HIGHER OR LOWER", "Cao Hay Thấp",
     "Streak card guessing game", "Đoán lá bài tiếp theo cao hay thấp",
-    StoreCategory::Games, "/games", "hilo.elf", 75452, "73.7 KB", true
+    StoreCategory::Games, "/games", "hilo.elf", 75728, "74.0 KB", true
   },
   {
     "pocketbgg", "POCKET BGG", "Pocket BGG",
@@ -388,77 +388,77 @@ inline const StoreItem kStoreItems[] = {
   {
     "toyboxtools", "TOYBOX TOOLS", "Công Cụ Toybox",
     "Coin flip, decision picker & recipes", "Tung xu, vòng quay & sổ công thức",
-    StoreCategory::Apps, "/apps", "toyboxtools.elf", 211176, "206.2 KB", true
+    StoreCategory::Apps, "/apps", "toyboxtools.elf", 209880, "205.0 KB", true
   },
   {
     "handwriting", "HANDWRITING PAD", "Sổ Vẽ Tay",
     "20-page 4-style e-ink sketchbook", "Sổ phác thảo tay 4 loại bút 20 trang",
-    StoreCategory::Apps, "/apps", "handwriting.elf", 24096, "23.5 KB", true
+    StoreCategory::Apps, "/apps", "handwriting.elf", 24168, "23.6 KB", true
   },
   {
     "pregnancy", "PREGNANCY JOURNAL", "Nhật Ký Thai Kỳ",
     "Weekly growth guide & kick counter", "Theo dõi thai kỳ 40 tuần & đếm thai máy",
-    StoreCategory::Apps, "/apps", "pregnancy.elf", 40916, "40.0 KB", true
+    StoreCategory::Apps, "/apps", "pregnancy.elf", 40744, "39.8 KB", true
   },
   {
     "inksalah", "INKSALAH PRAYER", "Giờ Cầu Nguyện",
     "Offline Islamic prayer times & Qibla", "Tính giờ cầu nguyện & hướng Qibla",
-    StoreCategory::Apps, "/apps", "inksalah.elf", 64976, "63.5 KB", true
+    StoreCategory::Apps, "/apps", "inksalah.elf", 65088, "63.6 KB", true
   },
   {
     "bookofanswers", "BOOK OF ANSWERS", "Sách Giải Đáp",
     "Ask a question, tap or tilt for answer", "Đặt câu hỏi và lật trang nhận giải đáp",
-    StoreCategory::Apps, "/apps", "bookofanswers.elf", 41820, "40.8 KB", true
+    StoreCategory::Apps, "/apps", "bookofanswers.elf", 41840, "40.9 KB", true
   },
   {
     "rxnudge", "RX NUDGE", "Nhắc Uống Thuốc",
     "Medication schedule & adherence tracker", "Quản lý lịch uống thuốc & thống kê",
-    StoreCategory::Apps, "/apps", "rxnudge.elf", 212112, "207.1 KB", true
+    StoreCategory::Apps, "/apps", "rxnudge.elf", 212444, "207.5 KB", true
   },
   {
     "geometrytutor", "GEOMETRY TUTOR", "Gia Sư Hình Học",
     "21 interactive 7th-grade geometry lessons", "21 bài giảng & bài tập hình học sinh động",
-    StoreCategory::Apps, "/apps", "geometrytutor.elf", 495444, "483.8 KB", true
+    StoreCategory::Apps, "/apps", "geometrytutor.elf", 495644, "484.0 KB", true
   },
   {
     "sddebugger", "SD DEBUGGER", "Kiểm Tra Thẻ SD",
     "SD benchmark, free space & power probe", "Đo tốc độ thẻ nhớ SD & thông số phần cứng",
-    StoreCategory::Apps, "/apps", "sddebugger.elf", 29260, "28.6 KB", true
+    StoreCategory::Apps, "/apps", "sddebugger.elf", 29272, "28.6 KB", true
   },
   {
     "edctools", "EDC TOOLS", "Công Cụ Bỏ Túi",
     "Bubble spirit level, unit converter & ICE", "Thước thủy IMU, đổi đơn vị & thẻ ICE",
-    StoreCategory::Apps, "/apps", "edctools.elf", 34796, "34.0 KB", true
+    StoreCategory::Apps, "/apps", "edctools.elf", 34744, "33.9 KB", true
   },
   {
     "stickylab", "STICKY LAB", "Phòng Thí Nghiệm",
     "E-ink dither, refresh & sensor workbench", "Kiểm tra dither màn hình, cảm ứng & cảm biến",
-    StoreCategory::Apps, "/apps", "stickylab.elf", 29592, "28.9 KB", true
+    StoreCategory::Apps, "/apps", "stickylab.elf", 29576, "28.9 KB", true
   },
   {
     "weather", "STICKY TIEMPO", "Thời Tiết",
     "5-day Open-Meteo forecast & SHT40 probe", "Dự báo thời tiết 5 ngày & cảm biến phòng",
-    StoreCategory::Apps, "/apps", "weather.elf", 47988, "46.9 KB", true
+    StoreCategory::Apps, "/apps", "weather.elf", 48156, "47.0 KB", true
   },
   {
     "buseta", "BUS ETA", "Xe Buýt SG/HK",
     "Live Singapore & Hong Kong KMB bus ETAs", "Tra cứu giờ xe buýt Singapore & Hồng Kông",
-    StoreCategory::Apps, "/apps", "buseta.elf", 47272, "46.2 KB", true
+    StoreCategory::Apps, "/apps", "buseta.elf", 47320, "46.2 KB", true
   },
   {
     "micronotes", "MICRONOTES", "Ghi Chú Bàn Phím",
     "BLE HID writerdeck & .txt note editor", "Soạn thảo .txt hỗ trợ bàn phím Bluetooth",
-    StoreCategory::Apps, "/apps", "micronotes.elf", 40012, "39.1 KB", true
+    StoreCategory::Apps, "/apps", "micronotes.elf", 40084, "39.1 KB", true
   },
   {
     "streamdeck", "STREAM DECK", "Bảng Phím Tắt USB",
     "15-key landscape USB serial macro pad", "Bảng 15 phím tắt Stream Deck qua USB Serial",
-    StoreCategory::Apps, "/apps", "streamdeck.elf", 29152, "28.5 KB", true
+    StoreCategory::Apps, "/apps", "streamdeck.elf", 29248, "28.6 KB", true
   },
   {
     "lang-vi", "VIETNAMESE", "Tiếng Việt",
     "Vietnamese interface language", "Gói ngôn ngữ giao diện tiếng Việt",
-    StoreCategory::Languages, "/languages", "vi.cplang", 500147, "488.4 KB", true, true
+    StoreCategory::Languages, "/languages", "vi.cplang", 500373, "488.6 KB", true, true
   },
   {
     "lang-ar", "ARABIC", "Tiếng Ả Rập",
@@ -618,7 +618,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "lang-es", "SPANISH", "Tiếng Tây Ban Nha",
     "Spanish interface language", "Gói ngôn ngữ giao diện tiếng Tây Ban Nha",
-    StoreCategory::Languages, "/languages", "es.cplang", 373870, "365.1 KB", true, true
+    StoreCategory::Languages, "/languages", "es.cplang", 374962, "366.2 KB", true, true
   },
   {
     "lang-sv", "SWEDISH", "Tiếng Thụy Điển",
