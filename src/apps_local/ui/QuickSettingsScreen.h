@@ -254,26 +254,26 @@ inline Layout layoutForRows(const fui::DeviceContext& device, bool light, bool t
   const int headerHeight =
       headerBarHeight(device, bluetooth) + (bluetooth ? kBluetoothSpacing.gap + kBluetoothSpacing.banner : 0);
   out.header = fui::makeRect(x, safe.y + 4, width, headerHeight);
-  const int profileH = (wide && light && tileRows >= 3) ? 34 : (chrome::lightHeader ? 42 : 44);
+  const int profileH = (wide && light && tileRows >= 3) ? 44 : (chrome::lightHeader || wide ? 72 : 76);
   const int profileGap = (wide && tileRows >= 3) ? 4 : (bluetooth ? 8 : 6);
   out.profile = fui::makeRect(x, out.header.bottom() + profileGap, width, profileH);
   if (chrome::lightHeader) {
-    int y = out.profile.bottom() + (bluetooth ? 12 : 6);
+    int y = out.profile.bottom() + (bluetooth ? 10 : 6);
     if (light) {
-      const int sliderH = (wide && tileRows >= 3) ? 72 : (tileRows >= 3 ? 84 : 92);
+      const int sliderH = (wide && tileRows >= 3) ? 68 : (tileRows >= 3 ? 80 : 92);
       const int rowWidth = wide && temperature ? (width - 24) / 2 : width;
       out.brightness = fui::makeRect(x, y, rowWidth, sliderH);
       if (temperature)
         out.warmth = wide ? fui::makeRect(x + rowWidth + 24, y, rowWidth, sliderH)
-                          : fui::makeRect(x, y + sliderH + (bluetooth ? 16 : 10), rowWidth, sliderH);
+                          : fui::makeRect(x, y + sliderH + (bluetooth ? 14 : 10), rowWidth, sliderH);
       y = temperature ? out.warmth.bottom() : out.brightness.bottom();
     }
-    const int rowH = tileRows >= 3 ? (wide ? (light ? 64 : 74) : 84) : (bluetooth ? 98 : 92);
+    const int rowH = tileRows >= 3 ? (wide ? (light ? 60 : 70) : 80) : (bluetooth ? 96 : 92);
     const int gap = tileRows >= 3 ? 4 : 8;
     out.tileRowHeight = touch ? rowH : 0;
     out.tileRowGap = touch && tileRows > 1 ? gap : 0;
     out.tiles =
-        fui::makeRect(x, y + (bluetooth ? (tileRows >= 3 && wide ? 8 : 14) : 12), width,
+        fui::makeRect(x, y + (bluetooth ? (tileRows >= 3 && wide ? 6 : 12) : 10), width,
                       touch ? (rowH * tileRows + gap * (tileRows - 1)) : 0);
     out.bottom = std::min<int>(safe.bottom(), out.tiles.bottom() + (bluetooth ? kBluetoothSpacing.footer : 46));
     return out;
@@ -281,25 +281,25 @@ inline Layout layoutForRows(const fui::DeviceContext& device, bool light, bool t
   int rowH = 0;
   int gap = wide ? 8 : 10;
   if (tileRows == 1) {
-    rowH = wide ? (bluetooth ? 114 : 122) : 144;
+    rowH = wide ? (bluetooth ? 110 : 120) : 140;
   } else if (tileRows == 2) {
-    rowH = wide ? (bluetooth ? 104 : 112) : 132;
+    rowH = wide ? (bluetooth ? 100 : 110) : 128;
   } else {
     gap = wide ? 4 : (light ? 6 : 8);
-    rowH = wide ? (light ? 50 : 80) : (light ? 88 : 124);
+    rowH = wide ? (light ? 48 : 72) : (light ? 84 : 120);
   }
   out.tileRowHeight = touch ? rowH : 0;
   out.tileRowGap = touch && tileRows > 1 ? gap : 0;
-  out.tiles = fui::makeRect(x, out.profile.bottom() + (bluetooth ? (wide ? 8 : 12) : 10), width,
+  out.tiles = fui::makeRect(x, out.profile.bottom() + (bluetooth ? (wide ? 6 : 12) : 10), width,
                             touch ? (rowH * tileRows + gap * (tileRows - 1)) : 0);
-  int y = out.tiles.bottom() + (touch ? (bluetooth ? (wide ? 10 : 18) : 20) : 8);
+  int y = out.tiles.bottom() + (touch ? (bluetooth ? (wide ? 10 : 16) : 20) : 8);
   if (light) {
     const int rowW = wide && temperature ? (width - 24) / 2 : width;
-    const int sliderH = (wide && tileRows >= 3) ? 98 : (tileRows >= 3 ? 110 : 120);
+    const int sliderH = (wide && tileRows >= 3) ? 94 : (tileRows >= 3 ? 108 : 120);
     out.brightness = fui::makeRect(x, y, rowW, sliderH);
     if (temperature)
       out.warmth = wide ? fui::makeRect(x + rowW + 24, y, rowW, sliderH)
-                        : fui::makeRect(x, y + sliderH + (bluetooth ? kBluetoothSpacing.rowGap : 16), rowW, sliderH);
+                        : fui::makeRect(x, y + sliderH + (bluetooth ? 20 : 16), rowW, sliderH);
     y = temperature ? out.warmth.bottom() : out.brightness.bottom();
   }
   out.bottom = std::min<int>(safe.bottom(), y + (bluetooth ? kBluetoothSpacing.footer : 54));
@@ -513,13 +513,13 @@ void drawProfileBar(Screen& screen, const Model& model, Work& work, fui::Rect bo
   screen.target().stroke(box, lightui::ink, chrome::lightHeader ? 1 : pixelui::kBorder, r);
 
   const char* activeName = model.profileName[0] ? model.profileName : tr(STR_DEFAULT_VALUE);
-  const int avSize = std::max(24, std::min(32, int(box.height) - 8));
-  const auto avatar = fui::makeRect(box.x + 8, box.y + (box.height - avSize) / 2, avSize, avSize);
+  const int avSize = std::max(28, std::min(42, int(box.height) - 18));
+  const auto avatar = fui::makeRect(box.x + 10, box.y + (box.height - avSize) / 2, avSize, avSize);
   profileui::drawAvatar(screen.target(), avatar, activeName, true, model.profileLocked, false, pixelui::kSmall, false);
 
-  const int switchW = std::min<int>(108, std::max<int>(82, box.width / 4));
-  const int switchH = std::max(24, int(box.height) - 10);
-  const auto switchRect = fui::makeRect(box.right() - switchW - 6, box.y + (box.height - switchH) / 2, switchW, switchH);
+  const int switchW = std::min<int>(116, std::max<int>(90, box.width / 4));
+  const int switchH = std::max(28, std::min(38, int(box.height) - 18));
+  const auto switchRect = fui::makeRect(box.right() - switchW - 10, box.y + (box.height - switchH) / 2, switchW, switchH);
   const uint8_t pillR = chrome::lightHeader ? 4 : 0;
   screen.target().fill(switchRect, lightui::paper, pillR);
   screen.target().stroke(switchRect, lightui::ink, 1, pillR);
@@ -544,25 +544,38 @@ void drawProfileBar(Screen& screen, const Model& model, Work& work, fui::Rect bo
     std::snprintf(statusBuf, sizeof(statusBuf), "%s", tr(STR_PROFILE_NO_PIN));
   }
 
-  const int textX = avatar.right() + 10;
-  const int textW = std::max(0, int(switchRect.x) - textX - 8);
-  if (box.height >= 40) {
-    const auto nameRect = fui::makeRect(textX, box.y + 3, textW, 19);
-    const auto statusRect = fui::makeRect(textX, box.y + 22, textW, 16);
+  const int textX = avatar.right() + 12;
+  const int textW = std::max(0, int(switchRect.x) - textX - 10);
+  const auto previousClip = screen.target().clipRect();
+  if (box.height >= 58) {
+    constexpr int kTopPad = 4;
+    constexpr int kLineGap = 4;
+    const int innerH = int(box.height) - kTopPad * 2;
+    const int nameH = (innerH - kLineGap) / 2;
+    const int statusH = std::max(18, innerH - nameH - kLineGap);
+    const auto nameRect = fui::makeRect(textX, box.y + kTopPad, textW, nameH);
+    const auto statusRect = fui::makeRect(textX, nameRect.bottom() + kLineGap, textW, statusH);
+
     fui::TextStyle nameStyle;
     nameStyle.font = pixelui::kSmall;
     nameStyle.color = fui::Color::Black;
     nameStyle.bold = true;
     nameStyle.align = fui::TextAlign::Left;
     nameStyle.maxLines = 1;
-    fittext::draw(screen.target(), nameRect, activeName, nameStyle, 1);
+    if (screen.target().setClipRect(intersect(previousClip, nameRect))) {
+      fittext::draw(screen.target(), nameRect, activeName, nameStyle, 1);
+      screen.target().setClipRect(previousClip);
+    }
 
     fui::TextStyle statusStyle;
     statusStyle.font = 3;
     statusStyle.color = fui::Color::Black;
     statusStyle.align = fui::TextAlign::Left;
     statusStyle.maxLines = 1;
-    fittext::draw(screen.target(), statusRect, statusBuf, statusStyle, 1);
+    if (screen.target().setClipRect(intersect(previousClip, statusRect))) {
+      fittext::draw(screen.target(), statusRect, statusBuf, statusStyle, 1);
+      screen.target().setClipRect(previousClip);
+    }
   } else {
     std::snprintf(work.label, sizeof(work.label), "%s \xC2\xB7 %s", activeName, statusBuf);
     fui::TextStyle lineStyle;
@@ -571,7 +584,11 @@ void drawProfileBar(Screen& screen, const Model& model, Work& work, fui::Rect bo
     lineStyle.bold = true;
     lineStyle.align = fui::TextAlign::Left;
     lineStyle.maxLines = 1;
-    fittext::draw(screen.target(), fui::makeRect(textX, box.y + 3, textW, box.height - 6), work.label, lineStyle, 1);
+    const auto lineRect = fui::makeRect(textX, box.y + 4, textW, box.height - 8);
+    if (screen.target().setClipRect(intersect(previousClip, lineRect))) {
+      fittext::draw(screen.target(), lineRect, work.label, lineStyle, 1);
+      screen.target().setClipRect(previousClip);
+    }
   }
 
   if (screen.device().hasTouch) {
