@@ -5,6 +5,7 @@
 #include <HalTiltSensor.h>
 
 #include "QuickAction.h"
+#include "TouchLock.h"
 
 namespace quickui {
 
@@ -15,11 +16,11 @@ inline bool isShortcutSupported(Shortcut shortcut) {
     case Shortcut::Warm:
       return Frontlight.present() && Frontlight.hasColorTemperature();
     case Shortcut::Lock:
-      return BoardConfig::hasHomeKey();
+      return touchlock::supported();
     case Shortcut::KeySound:
       return FREEINK_CAP_BUZZER && BoardConfig::hasBuzzer();
     case Shortcut::Tilt:
-      return !BoardConfig::isSticky() && halTiltSensor.isAvailable();
+      return halTiltSensor.isAvailable();
     case Shortcut::UsbDrive:
 #if defined(FREEINK_CAP_USB_MSC) && !FREEINK_CAP_USB_MSC
       return false;

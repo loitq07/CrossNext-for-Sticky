@@ -13,6 +13,7 @@ class ConfirmationActivity : public Activity {
 
   OptionPopup confirmPopup;
   bool acknowledgeOnly;
+  bool messageBody = false;
   std::string cancelLabel, confirmLabel;
 
  public:
@@ -21,6 +22,10 @@ class ConfirmationActivity : public Activity {
 
   ConfirmationActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, const std::string& heading,
                        const std::string& body, const std::string& cancelLabel, const std::string& confirmLabel);
+
+  // Show the body as a wrapped paragraph (instructions) instead of the
+  // headline-style subject line used for a book or file name.
+  void useMessageBody() { messageBody = true; }
 
   void onEnter() override;
   void loop() override;

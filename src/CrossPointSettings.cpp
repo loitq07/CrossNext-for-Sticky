@@ -335,6 +335,8 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
         needsResave = true;
       }
     }
+    // The lock never survives a reboot on Sticky: its only way out is the
+    // Up+Down hold, and a user who forgot it must get touch back by restarting.
     if (touchScreenLocked) {
       touchScreenLocked = 0;
       needsResave = true;

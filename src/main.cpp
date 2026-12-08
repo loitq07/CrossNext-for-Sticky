@@ -6,11 +6,13 @@
 #include <FontDecompressor.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
+#include <HalBuzzer.h>
 #include <HalClock.h>
 #include <HalDisplay.h>
 #include <HalEnvironmentSensor.h>
 #include <HalFrontlight.h>
 #include <HalGPIO.h>
+#include <HalHaptics.h>
 #include <HalMemory.h>
 #include <HalPowerManager.h>
 #include <HalStorage.h>
@@ -1734,11 +1736,25 @@ void loop() {
   if (shortcutTitle) {
     openShelfShortcut(shortcutTitle);
   }
-  if (mappedInputManager.homeButtonAction() == HomeButtonAction::ToggleTouchscreen && gpio.hasHomeKey()) {
+  const bool touchLockCombo = mappedInputManager.wasTouchLockCombo();
+  if ((mappedInputManager.homeButtonAction() == HomeButtonAction::ToggleTouchscreen && gpio.hasHomeKey()) ||
+      touchLockCombo) {
     SETTINGS.touchScreenLocked = SETTINGS.touchScreenLocked ? 0 : 1;
     mappedInputManager.swallowCurrentTouch();
     mappedInputManager.resetHomeButtonInput();
     SETTINGS.saveToFile();
+    if (touchLockCombo) {
+      // No screen change marks the toggle, so confirm it by feel/sound: one
+      // long pulse when touch goes off, a click when it comes back.
+      LOG_INF("MAIN", "Touchscreen %s (Up+Down hold)", SETTINGS.touchScreenLocked ? "locked" : "unlocked");
+      if (SETTINGS.touchScreenLocked) {
+        HalHaptics::longPress(SETTINGS.vibration != CrossPointSettings::VIBRATION_OFF, SETTINGS.hapticIntensity);
+        if (SETTINGS.keySound) HalBuzzer::beep(2500, 30, SETTINGS.buzzerVolume);
+      } else {
+        HalHaptics::feedback(SETTINGS.vibration != CrossPointSettings::VIBRATION_OFF, true, SETTINGS.hapticIntensity);
+        if (SETTINGS.keySound) HalBuzzer::click(SETTINGS.buzzerVolume);
+      }
+    }
     activityManager.requestUpdate();
   }
   const bool lightPanelOpen = std::strcmp(activityManager.currentActivityName(), "FrontlightPanel") == 0;

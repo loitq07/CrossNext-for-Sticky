@@ -3,6 +3,7 @@
 #include <HalGPIO.h>
 
 #include "apps_local/readertext/ReaderMenuTrigger.h"
+#include "apps_local/ui/TouchLock.h"
 #include "util/ButtonReleaseGate.h"
 #include "util/HomeButtonInput.h"
 #include "util/RemoteButtonInput.h"
@@ -223,6 +224,9 @@ class MappedInputManager {
   bool wasHomeGesture() const;
   // Configured one-frame action, independent of the gesture that triggered it.
   HomeButtonAction homeButtonAction() const { return homeAction; }
+  // One-frame event: Up+Down held together long enough to toggle the touch lock
+  // on boards without a Home key (Sticky).
+  bool wasTouchLockCombo() const { return touchLockComboFired; }
   SideButtonAction sideButtonAction() const { return sideEvent.action; }
   SideButtonKey sideButtonKey() const { return sideEvent.key; }
   void resetHomeButtonInput() const {
@@ -323,6 +327,8 @@ class MappedInputManager {
   bool readerTextContext = false;
   mutable bool readerHomeOwned = false;
   mutable readertext::MenuButtonInput readerMenuButtons;
+  mutable touchlock::SideCombo touchLockCombo;
+  mutable bool touchLockComboFired = false;
   mutable HomeButtonAction deferredHomeAction = HomeButtonAction::Ignore;
   mutable bool touchHeldOverrideValid = false;
   mutable unsigned long touchHeldOverrideMs = 0;

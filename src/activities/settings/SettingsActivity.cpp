@@ -42,6 +42,7 @@
 #endif
 #include "activities/plugins/PluginCatalogActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
+#include "activities/util/TouchLockHint.h"
 #include "apps_local/bookorbit/BookOrbitSettingsActivity.h"
 #include "apps_local/bookprep/BookPreparationActivity.h"
 #include "apps_local/home/HomeMenuSettingsActivity.h"
@@ -745,6 +746,26 @@ void SettingsActivity::toggleCurrentSetting() {
       persistSettings();
       rebuildRowItems();
       requestUpdate();
+      return;
+    }
+
+    // Locking on Sticky: explain the Up+Down unlock while touch still works;
+    // the dialog's "Lock" button does the flip.
+    if (setting.valuePtr == &CrossPointSettings::touchScreenLocked && touchlockhint::needed()) {
+      auto hint = touchlockhint::make(renderer, mappedInput);
+      if (!hint) {
+        LOG_ERR("SETTINGS", "OOM: touch lock hint");
+        return;
+      }
+      startActivityForResult(std::move(hint), [this](const ActivityResult& result) {
+        if (!result.isCancelled) {
+          touchlockhint::confirmLock(mappedInput);
+          const int savedRing = ringPos();
+          rebuildSettingsLists();
+          activeNav().selected = std::min(savedRing, settingsCount);
+        }
+        requestUpdate();
+      });
       return;
     }
 

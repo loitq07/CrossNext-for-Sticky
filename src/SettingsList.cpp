@@ -3,6 +3,8 @@
 #include <array>
 #include <utility>
 
+#include "apps_local/ui/TouchLock.h"
+
 void forEachBaseSetting(SettingVisitor visit, void* context) {
   const auto emit = [visit, context](SettingInfo info) {
     if (!BoardConfig::isX4Pro() && info.nameId == StrId::STR_DBL_CLICK_PWR_LIGHT) return;
@@ -13,9 +15,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
          info.nameId == StrId::STR_RIGHT_EDGE_LIGHT || info.nameId == StrId::STR_NEXT_PAGE_GESTURE ||
          info.nameId == StrId::STR_PREV_PAGE_GESTURE))
       return;
-    if (!BoardConfig::hasHomeKey() &&
-        (info.nameId == StrId::STR_TOUCHSCREEN_LOCK || info.nameId == StrId::STR_SHOW_READER_MENU))
-      return;
+    if (!touchlock::supported() && info.nameId == StrId::STR_TOUCHSCREEN_LOCK) return;
+    if (!BoardConfig::hasHomeKey() && info.nameId == StrId::STR_SHOW_READER_MENU) return;
     if (BoardConfig::hasTouch() &&
         (info.nameId == StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION || info.nameId == StrId::STR_SUNLIGHT_FADING_FIX ||
          info.nameId == StrId::STR_BACK_SHORT_TO_FILE_BROWSER))
@@ -277,7 +278,7 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Enum(StrId::STR_POWER_WAKE_MODE, &CrossPointSettings::powerWakeMode,
                          {StrId::STR_POWER_WAKE_SHORT_PRESS, StrId::STR_POWER_WAKE_LONG_PRESS}, "powerWakeMode",
                          StrId::STR_CAT_CONTROLS));
-  // Erased below unless the QMI8658 IMU is present (X3).
+  // Hidden unless an IMU is present (X3 QMI8658, Sticky LSM6DS3).
   emit(SettingInfo::Enum(StrId::STR_TILT_PAGE_TURN, &CrossPointSettings::tiltPageTurn,
                          {StrId::STR_STATE_OFF, StrId::STR_NORMAL, StrId::STR_INVERTED}, "tiltPageTurn",
                          StrId::STR_CAT_CONTROLS));

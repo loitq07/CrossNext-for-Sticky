@@ -134,12 +134,16 @@ void testResolveStickyDefaults() {
   BoardConfig::sticky = true;
   BoardConfig::homeKey = false;
   BoardConfig::buzzer = true;
-  halTiltSensor.available = true;  // Even if IMU probe passes, Sticky excludes Tilt.
+  halTiltSensor.available = true;  // Sticky's LSM6DS3 IMU probed OK.
 
   CHECK(!quickui::isShortcutSupported(quickui::Shortcut::Light));
   CHECK(!quickui::isShortcutSupported(quickui::Shortcut::Warm));
-  CHECK(!quickui::isShortcutSupported(quickui::Shortcut::Lock));
+  // No Home key, but the Up+Down hold lifts the lock, so the tile is offered.
+  CHECK(quickui::isShortcutSupported(quickui::Shortcut::Lock));
+  CHECK(quickui::isShortcutSupported(quickui::Shortcut::Tilt));
+  halTiltSensor.available = false;
   CHECK(!quickui::isShortcutSupported(quickui::Shortcut::Tilt));
+  halTiltSensor.available = true;
   CHECK(quickui::isShortcutSupported(quickui::Shortcut::Wifi));
   CHECK(quickui::isShortcutSupported(quickui::Shortcut::Bluetooth));
   CHECK(quickui::isShortcutSupported(quickui::Shortcut::KeySound));
@@ -486,8 +490,41 @@ void testQuickSettingsProfileAndPowerMenu() {
 }
 }  // namespace
 
+void testTouchLockSideCombo() {
+  BoardConfig::sticky = true;
+  BoardConfig::homeKey = false;
+  CHECK(touchlock::usesSideCombo());
+  CHECK(touchlock::supported());
+  BoardConfig::homeKey = true;  // A Home key owns the unlock; no chord.
+  CHECK(!touchlock::usesSideCombo());
+  CHECK(touchlock::supported());
+  BoardConfig::sticky = false;
+  BoardConfig::homeKey = false;  // Neither: locking would strand the user.
+  CHECK(!touchlock::supported());
+  BoardConfig::sticky = true;
+
+  touchlock::SideCombo combo;
+  CHECK(!combo.update(false, 0));
+  CHECK(!combo.update(true, 100));
+  CHECK(!combo.update(true, 100 + touchlock::ComboHoldMs - 1));
+  CHECK(combo.update(true, 100 + touchlock::ComboHoldMs));  // fires once
+  CHECK(!combo.update(true, 100 + touchlock::ComboHoldMs * 3));  // not again while held
+  CHECK(!combo.update(false, 5000));
+  // A hold broken before the threshold starts over.
+  CHECK(!combo.update(true, 6000));
+  CHECK(!combo.update(false, 6500));
+  CHECK(!combo.update(true, 6600));
+  CHECK(!combo.update(true, 6600 + touchlock::ComboHoldMs - 1));
+  CHECK(combo.update(true, 6600 + touchlock::ComboHoldMs));
+  // Survives millis() wrap.
+  touchlock::SideCombo wrap;
+  CHECK(!wrap.update(true, 0xFFFFFF00u));
+  CHECK(wrap.update(true, 0xFFFFFF00u + touchlock::ComboHoldMs));
+}
+
 int main() {
   testResolveStickyDefaults();
+  testTouchLockSideCombo();
   testQuickMenuCoreAndEncode();
   testThreeRowPanelAndDirtyRegion();
   testQuickSettingsProfileAndPowerMenu();

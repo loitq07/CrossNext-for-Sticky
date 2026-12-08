@@ -79,6 +79,8 @@ class FrontlightPanelActivity final : public Activity, private UiAppHost {
   void openWifiSettings();
   void openBluetoothSettings();
   void openQuickSettingsConfig();
+  // Locking on Sticky: explain the Up+Down unlock before touch goes away.
+  void promptTouchLockHint();
   void toggleWifi();
   void syncLightState(bool useSavedWarmth = false);
   void syncBluetoothState(bluetoothui::State state);

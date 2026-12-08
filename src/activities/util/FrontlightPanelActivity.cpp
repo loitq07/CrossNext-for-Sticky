@@ -25,6 +25,7 @@
 
 #include "../network/WifiSelectionActivity.h"
 #include "../reader/ReaderUtils.h"
+#include "TouchLockHint.h"
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
@@ -322,7 +323,11 @@ void FrontlightPanelActivity::runTile(const int idx, const bool longPress) {
       close();
       return;
     case quickui::Shortcut::Lock:
-      if (!BoardConfig::hasHomeKey()) return;
+      if (!quickui::isShortcutSupported(quickui::Shortcut::Lock)) return;
+      if (touchlockhint::needed()) {
+        promptTouchLockHint();
+        return;
+      }
       SETTINGS.touchScreenLocked = SETTINGS.touchScreenLocked ? 0 : 1;
       mappedInput.swallowCurrentTouch();
       mappedInput.resetHomeButtonInput();
@@ -508,6 +513,29 @@ void FrontlightPanelActivity::openBluetoothSettings() {
     return;
   }
   startActivityForResult(std::move(next), [this](const ActivityResult&) { close(); });
+}
+
+void FrontlightPanelActivity::promptTouchLockHint() {
+  persistLightSettings();
+  auto next = touchlockhint::make(renderer, mappedInput);
+  if (!next) {
+    LOG_ERR("QUICK", "OOM: touch lock hint");
+    return;
+  }
+  startActivityForResult(std::move(next), [this](const ActivityResult& result) {
+    if (!result.isCancelled) {
+      touchlockhint::confirmLock(mappedInput);
+      close();
+      return;
+    }
+    RenderLock lock;
+    syncLightState(true);
+    renderer.clearScreen();
+    panelBottom = 0;
+    backdropPainted = false;
+    resetUi();
+    requestUpdate();
+  });
 }
 
 void FrontlightPanelActivity::openQuickSettingsConfig() {
