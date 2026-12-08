@@ -90,6 +90,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                          "refreshFrequency", StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Toggle(StrId::STR_CLEAN_UI_REFRESH, &CrossPointSettings::cleanUiRefresh, "cleanUiRefresh",
                            StrId::STR_CAT_DISPLAY));
+  emit(SettingInfo::Toggle(StrId::STR_HOME_HIDE_TEXT, &CrossPointSettings::homeHideText, "homeHideText",
+                           StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Enum(
       StrId::STR_HOME_LAYOUT, &CrossPointSettings::homeLayout,
       {StrId::STR_HOME_FRAMED, StrId::STR_HOME_FOCUS_CAROUSEL, StrId::STR_HOME_BOOX, StrId::STR_HOME_LICORICE},

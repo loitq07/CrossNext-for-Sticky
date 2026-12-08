@@ -400,6 +400,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t readingFormats = 7;
   enum HOME_LAYOUT { HOME_FRAMED = 0, HOME_CAROUSEL, HOME_BOOX, HOME_LICORICE, HOME_LAYOUT_COUNT };
   uint8_t homeLayout = HOME_FRAMED;
+  // Carousel/Boox Home: hide book title/author and nav labels, enlarge cover and icons.
+  uint8_t homeHideText = 0;
   uint8_t homeCoverLoadingMask = 1u << HOME_LICORICE;
   bool homeCoverNotice(uint8_t theme) const {
     return theme < HOME_LAYOUT_COUNT && (homeCoverLoadingMask & (1u << theme));

@@ -37,6 +37,8 @@ struct Model {
   bool wifi = false;
   bool bluetooth = false;
   bool canPrevious = false, canNext = false;
+  // Icon-only Home (Carousel/Boox): no book title/author or nav labels.
+  bool hideText = false;
 };
 struct Layout {
   Style style = Style::Framed;
