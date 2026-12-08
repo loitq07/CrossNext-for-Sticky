@@ -2,6 +2,26 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.1.7",
+      "prerelease": true,
+      "vi": [
+        "[Tính năng mới]",
+        "Ẩn chữ ở Home (Cài đặt → Hiển thị, mặc định tắt): với Home Dạng trượt và Dạng trượt 2, ẩn tên sách, tác giả và nhãn chữ dưới các biểu tượng menu. Phần trống được dùng để phóng to ảnh bìa và biểu tượng. Dải Tiếp tục đọc sách, các chấm chuyển sách và thanh tiến độ vẫn giữ nguyên. Lần đầu bật, máy tạo lại ảnh bìa cỡ mới cho các sách gần đây.",
+        "Khóa cảm ứng trên Sticky: giữ đồng thời phím Lên và Xuống khoảng 1 giây để khóa hoặc mở khóa cảm ứng, có rung/tiếng xác nhận; các phím vẫn hoạt động khi khóa. Bật từ Quick Settings hoặc Cài đặt sẽ hiện hướng dẫn cách mở khóa trước. Khởi động lại máy cũng luôn mở khóa.",
+        "Nghiêng để lật trang trở lại: ô bật/tắt trong Quick Settings và mục trong Cài đặt xuất hiện lại khi máy có cảm biến nghiêng (LSM6DS3).",
+        "[Bao gồm từ v2.1.6]",
+        "Sửa lỗi máy dùng màn hình mới (SSD2677) bị treo ở màn hình \"Tắt nguồn\" sau khi tắt nguồn hoặc ngủ."
+      ],
+      "en": [
+        "[New features]",
+        "Hide Home text (Settings → Display, off by default): on the Carousel and Carousel 2 Home layouts, hides the book title, author and the labels under the menu icons, and uses the space for bigger covers and icons. The Continue reading strip, book dots and progress bar stay. The first time it is turned on, covers for recent books are regenerated at the new...",
+        "Touchscreen lock on Sticky: hold Up and Down together for about 1 second to lock or unlock touch, with haptic/buzzer confirmation; buttons keep working while locked. Locking from Quick Settings or Settings first explains how to unlock. Restarting always unlocks.",
+        "Tilt Page Turn is back: the Quick Settings tile and the Settings row return when the tilt sensor (LSM6DS3) is present.",
+        "[Included from v2.1.6]",
+        "Fixed new-screen (SSD2677) units freezing on the \"Power off\" screen after Power off or sleep."
+      ]
+    },
+    {
       "version": "2.1.6",
       "prerelease": false,
       "vi": [
