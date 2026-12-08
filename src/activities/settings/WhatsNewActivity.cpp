@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Sửa lỗi treo máy màn hình mới khi tắt nguồn";
-    rowSubtitles_[0] = "Máy dùng màn SSD2677 mở lại bình thường sau khi tắt nguồn hoặc ngủ";
+    rowLabels_[0] = "1. Ẩn chữ ở Home, phóng to bìa & biểu tượng";
+    rowSubtitles_[0] = "Hiển thị → Ẩn chữ ở Home: Dạng trượt chỉ còn ảnh bìa và biểu tượng";
 
-    rowLabels_[1] = "2. Đa hồ sơ & Power Menu kiểu Netflix";
-    rowSubtitles_[1] = "Mỗi người đọc có tiến độ, cài đặt riêng; chuyển nhanh trong Quick Settings";
+    rowLabels_[1] = "2. Khóa cảm ứng trên Sticky";
+    rowSubtitles_[1] = "Giữ Lên + Xuống 1 giây để khóa/mở; khởi động lại cũng mở khóa";
 
-    rowLabels_[2] = "3. Chú thích EPUB hiện ngay trên trang";
-    rowSubtitles_[2] = "Xem chú thích dạng popup, có nút Xem trong sách và Quay lại";
+    rowLabels_[2] = "3. Nghiêng để lật trang trở lại";
+    rowSubtitles_[2] = "Bật trong Quick Settings hoặc Cài đặt khi máy có cảm biến nghiêng";
 
-    rowLabels_[3] = "4. Hướng dẫn plugin & Làm tươi sạch giao diện";
-    rowSubtitles_[3] = "Nút Hướng dẫn cho Dropbox/Drive, tùy chọn giảm lưu ảnh trong Hiển thị";
+    rowLabels_[3] = "4. Bao gồm sửa lỗi của v2.1.6";
+    rowSubtitles_[3] = "Máy màn SSD2677 không còn treo ở màn hình Tắt nguồn";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
