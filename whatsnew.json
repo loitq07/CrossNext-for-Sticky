@@ -3,7 +3,7 @@
   "releases": [
     {
       "version": "2.1.9",
-      "prerelease": false,
+      "prerelease": true,
       "vi": [
         "[Mới trong v2.1.9]",
         "Ô Chặn cảm ứng luôn có khi đọc sách: vuốt mở Quick Settings trong lúc đọc sẽ luôn thấy ô Chặn cảm ứng (biểu tượng ngón tay), kể cả khi ô này đang bị ẩn trong phần tùy chỉnh Quick Settings. Ở các màn hình khác, Quick Settings giữ nguyên như bạn đã tùy chỉnh.",
@@ -25,7 +25,7 @@
     },
     {
       "version": "2.1.8",
-      "prerelease": false,
+      "prerelease": true,
       "vi": [
         "[Mới trong v2.1.8]",
         "Ô Khóa cảm ứng luôn có khi đọc sách: vuốt mở Quick Settings trong lúc đọc sẽ luôn thấy ô Khóa cảm ứng, kể cả khi ô này đang bị ẩn trong phần tùy chỉnh Quick Settings. Ở các màn hình khác, Quick Settings giữ nguyên như bạn đã tùy chỉnh.",
