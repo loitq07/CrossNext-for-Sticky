@@ -823,6 +823,12 @@ void FrontlightPanelActivity::preparePanelModel() {
   const uint32_t panelMask = quickmenu::filterAppShortcutsMask(qm, quickui::supportedShortcutMask(),
                                                                Storage.ready() ? shelf::hasItem : nullptr);
   int count = quickmenu::collectVisible(qm, panelMask, visible, quickui::kMaxItems);
+  // Reading is when a stray palm or page-turn tap matters most, so the touch
+  // lock tile is always offered over a book even if it is hidden in the menu
+  // configuration.
+  if (activityManager.isReaderActivity() && quickui::isShortcutSupported(quickui::Shortcut::Lock)) {
+    count = quickmenu::ensureCollected(visible, count, quickui::kMaxItems, quickui::Shortcut::Lock);
+  }
   if (count <= 0) {
     visible[0] = quickui::Shortcut::Dark;
     count = 1;

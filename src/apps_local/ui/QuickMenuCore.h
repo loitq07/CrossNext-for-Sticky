@@ -48,6 +48,9 @@ int pruneShortcuts(Config& config, ShortcutExistsFn exists);
 uint32_t filterAppShortcutsMask(const Config& config, uint32_t eligibleMask, ShortcutExistsFn exists);
 int visibleCount(const Config& config, uint32_t eligibleMask);
 int collectVisible(const Config& config, uint32_t eligibleMask, quickui::Shortcut* out, int maxOut);
+// Make sure `id` is among the collected tiles: appended when there is room,
+// otherwise it takes the last slot. Returns the new count.
+int ensureCollected(quickui::Shortcut* out, int count, int maxOut, quickui::Shortcut id);
 quickui::Shortcut at(const Config& config, int index, uint32_t eligibleMask);
 int indexOf(const Config& config, quickui::Shortcut id, uint32_t eligibleMask);
 bool move(Config& config, quickui::Shortcut id, int direction, uint32_t eligibleMask);

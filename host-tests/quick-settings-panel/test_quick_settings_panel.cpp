@@ -522,9 +522,28 @@ void testTouchLockSideCombo() {
   CHECK(wrap.update(true, 0xFFFFFF00u + touchlock::ComboHoldMs));
 }
 
+void testReaderLockTileInjection() {
+  using quickui::Shortcut;
+  Shortcut vis[quickui::kMaxItems]{Shortcut::Wifi, Shortcut::Dark};
+  CHECK(quickmenu::ensureCollected(vis, 2, quickui::kMaxItems, Shortcut::Lock) == 3);
+  CHECK(vis[0] == Shortcut::Wifi && vis[1] == Shortcut::Dark && vis[2] == Shortcut::Lock);
+  CHECK(quickmenu::ensureCollected(vis, 3, quickui::kMaxItems, Shortcut::Lock) == 3);
+  CHECK(quickmenu::ensureCollected(vis, 0, quickui::kMaxItems, Shortcut::Lock) == 1);
+  CHECK(vis[0] == Shortcut::Lock);
+
+  Shortcut full[quickui::kMaxItems]{};
+  for (int i = 0, id = 0; i < quickui::kMaxItems; ++id)
+    if (static_cast<Shortcut>(id) != Shortcut::Lock) full[i++] = static_cast<Shortcut>(id);
+  CHECK(quickmenu::ensureCollected(full, quickui::kMaxItems, quickui::kMaxItems, Shortcut::Lock) == quickui::kMaxItems);
+  CHECK(full[quickui::kMaxItems - 1] == Shortcut::Lock);
+  CHECK(full[0] == static_cast<Shortcut>(0));
+  CHECK(quickmenu::ensureCollected(nullptr, 0, quickui::kMaxItems, Shortcut::Lock) == 0);
+}
+
 int main() {
   testResolveStickyDefaults();
   testTouchLockSideCombo();
+  testReaderLockTileInjection();
   testQuickMenuCoreAndEncode();
   testThreeRowPanelAndDirtyRegion();
   testQuickSettingsProfileAndPowerMenu();

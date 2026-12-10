@@ -177,6 +177,20 @@ int collectVisible(const Config& config, const uint32_t eligibleMask, quickui::S
   return count;
 }
 
+int ensureCollected(quickui::Shortcut* out, int count, const int maxOut, const quickui::Shortcut id) {
+  if (!out || maxOut <= 0) return count;
+  if (count < 0) count = 0;
+  if (count > maxOut) count = maxOut;
+  for (int n = 0; n < count; ++n)
+    if (out[n] == id) return count;
+  if (count < maxOut) {
+    out[count++] = id;
+  } else {
+    out[maxOut - 1] = id;
+  }
+  return count;
+}
+
 quickui::Shortcut at(const Config& config, int index, const uint32_t eligibleMask) {
   for (const auto id : config.order) {
     if (!valid(id) || !(config.visible & (1u << static_cast<int>(id))) || !eligible(id, eligibleMask)) continue;
