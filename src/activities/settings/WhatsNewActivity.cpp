@@ -41,7 +41,7 @@ void WhatsNewActivity::onEnter() {
     rowSubtitles_[0] = "Hiển thị → Ẩn chữ ở Home: Dạng trượt chỉ còn ảnh bìa và biểu tượng";
 
     rowLabels_[1] = "2. Khóa cảm ứng trên Sticky";
-    rowSubtitles_[1] = "Giữ Lên + Xuống 1 giây để khóa/mở; khởi động lại cũng mở khóa";
+    rowSubtitles_[1] = "Ô Khóa luôn có trong Quick Settings khi đọc; giữ Lên + Xuống 1 giây để mở";
 
     rowLabels_[2] = "3. Nghiêng để lật trang trở lại";
     rowSubtitles_[2] = "Bật trong Quick Settings hoặc Cài đặt khi máy có cảm biến nghiêng";
