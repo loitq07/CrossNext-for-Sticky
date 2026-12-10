@@ -109,7 +109,7 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
   static constexpr freeink::Icon warmOff{64, 64, 32, settingsicons::QuickWarmOffBits};
   static constexpr freeink::Icon wifi{64, 64, 32, settingsicons::QuickWifiBits};
   static constexpr freeink::Icon bluetooth{64, 64, 32, settingsicons::QuickBluetoothBits};
-  static constexpr freeink::Icon lock{64, 64, 32, settingsicons::QuickLockBits};
+  static constexpr freeink::Icon noTouch{64, 64, 32, settingsicons::TouchBits};
   static constexpr freeink::Icon power{64, 64, 32, settingsicons::QuickPowerBits};
   static constexpr freeink::Icon keySound{64, 64, 32, settingsicons::QuickKeySoundBits};
   static constexpr freeink::Icon keySoundOff{64, 64, 32, settingsicons::QuickKeySoundOffBits};
@@ -135,7 +135,7 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
     case Shortcut::Bluetooth:
       return bluetooth;
     case Shortcut::Lock:
-      return lock;
+      return noTouch;
     case Shortcut::Off:
       return power;
     case Shortcut::KeySound:
