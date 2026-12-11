@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Не ўдалося захаваць ваш выб
 
 STR_FOOTNOTE_TITLE: "Зноска"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Паказаць у кнізе"
+STR_SLEEP_DOT_CLOCK: "Кропкавы гадзіннік"
+STR_SLEEP_CLOCK_INTERVAL: "Абнаўляць гадзіннік кожныя"
+STR_WP_WAS_DOT_CLOCK: "Быў «Кропкавы гадзіннік», цяпер «На заказ»."
+STR_TEMPERATURE_UNIT: "Адзінка тэмпературы"
+STR_UNIT_CELSIUS: "Цэльсій (°C)"
+STR_UNIT_FAHRENHEIT: "Фарэнгейт (°F)"

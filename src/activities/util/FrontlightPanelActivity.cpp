@@ -48,6 +48,7 @@
 #include "components/UIThemeTokens.h"
 #include "components/icons/customListIcons.h"
 #include "components/icons/listIcons.h"
+#include "util/TemperatureUnit.h"
 
 namespace fui = freeink::ui;
 
@@ -672,8 +673,9 @@ bool FrontlightPanelActivity::readClimate(const bool force) {
   // A failed read keeps the last good value; only the first one leaves it empty.
   if (!halEnvironmentSensor.read(reading)) return false;
   char next[sizeof(climateText)];
-  std::snprintf(next, sizeof(next), "%.1f\xC2\xB0" "C \xC2\xB7 %d%%", static_cast<double>(reading.tempC),
-                static_cast<int>(std::lround(reading.humidityPct)));
+  char temp[16];
+  tempunit::format(temp, sizeof(temp), reading.tempC);
+  std::snprintf(next, sizeof(next), "%s \xC2\xB7 %d%%", temp, static_cast<int>(std::lround(reading.humidityPct)));
   if (!std::strcmp(next, climateText)) return false;
   RenderLock lock;
   std::memcpy(climateText, next, sizeof(climateText));

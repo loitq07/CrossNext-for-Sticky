@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Seçiminizi yadda saxlamaq mümkün olmadı. SD ka
 
 STR_FOOTNOTE_TITLE: "Qeyd"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Kitabda göstər"
+STR_SLEEP_DOT_CLOCK: "Nöqtəli saat"
+STR_SLEEP_CLOCK_INTERVAL: "Saatın yenilənmə müddəti"
+STR_WP_WAS_DOT_CLOCK: "Nöqtəli saat idi, indi Fərdi."
+STR_TEMPERATURE_UNIT: "Temperatur vahidi"
+STR_UNIT_CELSIUS: "Selsi (°C)"
+STR_UNIT_FAHRENHEIT: "Farenhayt (°F)"

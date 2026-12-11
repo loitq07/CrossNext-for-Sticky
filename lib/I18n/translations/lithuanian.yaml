@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Nepavyko išsaugoti pasirinkimo. Patikrinkite lais
 
 STR_FOOTNOTE_TITLE: "Išnaša"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Rodyti knygoje"
+STR_SLEEP_DOT_CLOCK: "Taškinis laikrodis"
+STR_SLEEP_CLOCK_INTERVAL: "Atnaujinti laikrodį kas"
+STR_WP_WAS_DOT_CLOCK: "Buvo Taškinis laikrodis, dabar Pasirinktinis."
+STR_TEMPERATURE_UNIT: "Temperatūros vienetas"
+STR_UNIT_CELSIUS: "Celsijus (°C)"
+STR_UNIT_FAHRENHEIT: "Farenheitas (°F)"

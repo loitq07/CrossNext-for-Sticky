@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Изборът ви не можа да бъде з
 
 STR_FOOTNOTE_TITLE: "Бележка под линия"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Покажи в книгата"
+STR_SLEEP_DOT_CLOCK: "Точков часовник"
+STR_SLEEP_CLOCK_INTERVAL: "Обновяване на часовника на всеки"
+STR_WP_WAS_DOT_CLOCK: "Беше Точков часовник, сега По поръчка."
+STR_TEMPERATURE_UNIT: "Единица за температура"
+STR_UNIT_CELSIUS: "Целзий (°C)"
+STR_UNIT_FAHRENHEIT: "Фаренхайт (°F)"

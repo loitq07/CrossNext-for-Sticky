@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Nie udało się zapisać wyboru. Sprawdź wolne mi
 
 STR_FOOTNOTE_TITLE: "Przypis"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Pokaż w książce"
+STR_SLEEP_DOT_CLOCK: "Zegar punktowy"
+STR_SLEEP_CLOCK_INTERVAL: "Aktualizuj zegar co"
+STR_WP_WAS_DOT_CLOCK: "Był Zegar punktowy, teraz Niestandardowe."
+STR_TEMPERATURE_UNIT: "Jednostka temperatury"
+STR_UNIT_CELSIUS: "Celsjusz (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

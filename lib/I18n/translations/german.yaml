@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Deine Auswahl konnte nicht gespeichert werden. Pr�
 
 STR_FOOTNOTE_TITLE: "Fußnote"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Im Buch zeigen"
+STR_SLEEP_DOT_CLOCK: "Punktuhr"
+STR_SLEEP_CLOCK_INTERVAL: "Uhr aktualisieren alle"
+STR_WP_WAS_DOT_CLOCK: "War Punktuhr, jetzt Benutzerdefiniert."
+STR_TEMPERATURE_UNIT: "Temperatureinheit"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

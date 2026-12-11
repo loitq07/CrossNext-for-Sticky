@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Не вдалося зберегти ваш виб
 
 STR_FOOTNOTE_TITLE: "Виноска"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Показати в книзі"
+STR_SLEEP_DOT_CLOCK: "Точковий годинник"
+STR_SLEEP_CLOCK_INTERVAL: "Оновлювати годинник кожні"
+STR_WP_WAS_DOT_CLOCK: "Було «Точковий годинник», тепер «Custom»."
+STR_TEMPERATURE_UNIT: "Одиниця температури"
+STR_UNIT_CELSIUS: "Цельсій (°C)"
+STR_UNIT_FAHRENHEIT: "Фаренгейт (°F)"

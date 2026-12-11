@@ -13,6 +13,7 @@
 #include "../ui/PixelMenu.h"
 #include "../ui/ToolsDigits.h"
 #include "../ui/ToyboxIcons.h"
+#include "../../util/TemperatureUnit.h"
 
 namespace toolsui {
 namespace fui = freeink::ui;
@@ -157,8 +158,9 @@ void clock(toybox::Screen& s, const Model& m, Work& w, fui::Rect body) {
   std::snprintf(time, sizeof(time), "%02d:%02d", m.twelveHour ? ((m.hour + 11) % 12 + 1) : m.hour, m.minute);
   dashboard::date(date, sizeof(date), m.year, m.month, m.day);
   if (m.hasClimate) {
-    std::snprintf(climate, sizeof(climate), "%.1f\xC2\xB0" "C \xC2\xB7 %d%%",
-                  static_cast<double>(m.tempC), static_cast<int>(std::lround(m.humidityPct)));
+    char temp[16];
+    tempunit::format(temp, sizeof(temp), m.tempC);
+    std::snprintf(climate, sizeof(climate), "%s \xC2\xB7 %d%%", temp, static_cast<int>(std::lround(m.humidityPct)));
   }
   fui::Rect info = content;
   if (m.analog) {

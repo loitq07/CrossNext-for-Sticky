@@ -67,6 +67,9 @@ static_assert(static_cast<int>(wallpapers::kSleepNote) == static_cast<int>(Cross
 static_assert(static_cast<int>(wallpapers::kSleepHighlights) ==
                   static_cast<int>(CrossPointSettings::SLEEP_SCREEN_MODE::HIGHLIGHTS),
               "sleep mode mirror drifted");
+static_assert(static_cast<int>(wallpapers::kSleepDotClock) ==
+                  static_cast<int>(CrossPointSettings::SLEEP_SCREEN_MODE::DOT_CLOCK),
+              "sleep mode mirror drifted");
 static_assert(static_cast<int>(wallpapers::kSleepModeCount) ==
                   static_cast<int>(CrossPointSettings::SLEEP_SCREEN_MODE::SLEEP_SCREEN_MODE_COUNT),
               "a sleep screen mode was added upstream; WallpapersCore's mirror and its rules must be updated");

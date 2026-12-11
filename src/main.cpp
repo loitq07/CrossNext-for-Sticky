@@ -69,6 +69,7 @@
 #include "apps_local/profiles/ProfileSelectActivity.h"
 #include "apps_local/ui/ToyboxFonts.h"
 #include "apps_local/powerprobe/PowerProbe.h"
+#include "apps_local/dotclock/DotClockSleep.h"
 #include "apps_local/quotes/HighlightSleep.h"
 #include "apps_local/ui/RemoteBindingActions.h"
 #include "apps_local/ui/RemoteShortcutChoices.h"
@@ -598,7 +599,9 @@ CROSSPLAY_SLEEP_NORETURN static void startDeepSleepArmed(const uint64_t timerMic
 
 [[maybe_unused]] static uint64_t resleepTimerMicros() {
   const auto highlightTimer = highlightsleep::timerMicros();
-  return highlightTimer ? highlightTimer : kTimerWakeMicros;
+  if (highlightTimer) return highlightTimer;
+  const auto clockTimer = dotclocksleep::timerMicros();
+  return clockTimer ? clockTimer : kTimerWakeMicros;
 }
 
 // Plugin-event delivery on the way into deep sleep. sleep.enter is delivered
@@ -835,6 +838,9 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false, bool powe
     // No activity, popup or resume-state capture on a scheduled highlight change.
     sdFontSystem.ensureHighlightLoaded(renderer);
     highlightsleep::render(renderer);
+  } else if (unattended && SETTINGS.sleepScreen == CrossPointSettings::DOT_CLOCK && dotclocksleep::timerMicros()) {
+    // A scheduled redraw: no activity, popup or resume-state capture, just the new time.
+    dotclocksleep::render(renderer);
   } else if (preview.screen) {
     activityManager.goToSleep(fromTimeout, std::move(preview.screen));
   } else {
@@ -1125,7 +1131,7 @@ void setup() {
 #if CROSSPLAY_CAN_ARM_TIMER
     case HalGPIO::WakeupReason::Timer: {
       unattendedWakeMagic = UNATTENDED_WAKE_MAGIC;
-      if (highlightsleep::timerMicros()) break;
+      if (highlightsleep::timerMicros() || dotclocksleep::timerMicros()) break;
       LOG_DBG("MAIN", "Timer wake: returning to sleep");
       powerprobe::beforeSleep();
       Storage.prepareForDeepSleep();

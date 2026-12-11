@@ -207,6 +207,8 @@ const char* sleepScreenModeName(const uint8_t sleepScreenMode) {
       return "Reading Goal";
     case kSleepHighlights:
       return "Highlights";
+    case kSleepDotClock:
+      return "Dot clock";
     default:
       return "Unknown";
   }
@@ -265,6 +267,8 @@ const char* modeTakeoverNote(const uint8_t previousMode) {
       return tr(STR_WP_WAS_READING_GOAL);
     case kSleepHighlights:
       return tr(STR_WP_WAS_HIGHLIGHTS);
+    case kSleepDotClock:
+      return tr(STR_WP_WAS_DOT_CLOCK);
     default:
       return nullptr;
   }

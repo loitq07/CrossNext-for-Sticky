@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Valget ditt kunne ikke lagres. Kontroller ledig pl
 
 STR_FOOTNOTE_TITLE: "Fotnote"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Vis i boken"
+STR_SLEEP_DOT_CLOCK: "Prikkeklokke"
+STR_SLEEP_CLOCK_INTERVAL: "Oppdater klokken hvert"
+STR_WP_WAS_DOT_CLOCK: "Var Prikkeklokke, nå Egendefinert."
+STR_TEMPERATURE_UNIT: "Temperaturenhet"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

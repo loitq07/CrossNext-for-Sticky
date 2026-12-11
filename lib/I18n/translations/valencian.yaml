@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "No s’ha pogut guardar la teua elecció. Comprova
 
 STR_FOOTNOTE_TITLE: "Nota al peu"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Mostra al llibre"
+STR_SLEEP_DOT_CLOCK: "Rellotge de punts"
+STR_SLEEP_CLOCK_INTERVAL: "Actualitza el rellotge cada"
+STR_WP_WAS_DOT_CLOCK: "Era Rellotge de punts, ara Personalitzat."
+STR_TEMPERATURE_UNIT: "Unitat de temperatura"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

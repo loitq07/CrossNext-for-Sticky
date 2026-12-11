@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Impossibile salvare la scelta. Verifica lo spazio 
 
 STR_FOOTNOTE_TITLE: "Nota"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Mostra nel libro"
+STR_SLEEP_DOT_CLOCK: "Orologio a punti"
+STR_SLEEP_CLOCK_INTERVAL: "Aggiorna l'orologio ogni"
+STR_WP_WAS_DOT_CLOCK: "Era Orologio a punti, ora Personalizzato."
+STR_TEMPERATURE_UNIT: "Unità di temperatura"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

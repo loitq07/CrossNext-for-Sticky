@@ -27,6 +27,7 @@
 #include "CrossPointState.h"
 #include "SdCardFontSystem.h"
 #include "activities/reader/ReaderUtils.h"
+#include "apps_local/dotclock/DotClockSleep.h"
 #include "apps_local/notes/NotesSleep.h"
 #include "apps_local/quotes/HighlightSleep.h"
 #include "apps_local/reading/ReadingGoal.h"
@@ -715,6 +716,8 @@ void SleepActivity::renderSleepScreen(const bool fromReader, const bool showEnte
     case CrossPointSettings::SLEEP_SCREEN_MODE::HIGHLIGHTS:
       sdFontSystem.ensureHighlightLoaded(renderer);
       return highlightsleep::render(renderer);
+    case CrossPointSettings::SLEEP_SCREEN_MODE::DOT_CLOCK:
+      return dotclocksleep::render(renderer);
     case CrossPointSettings::SLEEP_SCREEN_MODE::READING_GOAL: {
       const auto section = menufont::Section::Statistics;
       const bool previous = chrome::lightHeader;

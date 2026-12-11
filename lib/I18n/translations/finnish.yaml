@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Valintaasi ei voitu tallentaa. Tarkista SD-kortin 
 
 STR_FOOTNOTE_TITLE: "Alaviite"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Näytä kirjassa"
+STR_SLEEP_DOT_CLOCK: "Pistekello"
+STR_SLEEP_CLOCK_INTERVAL: "Päivitä kello joka"
+STR_WP_WAS_DOT_CLOCK: "Oli Pistekello, nyt Mukautettu."
+STR_TEMPERATURE_UNIT: "Lämpötilayksikkö"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

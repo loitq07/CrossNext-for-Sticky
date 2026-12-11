@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "تعذر حفظ اختيارك. تحقق من ال
 
 STR_FOOTNOTE_TITLE: "حاشية"
 STR_FOOTNOTE_SHOW_IN_BOOK: "عرض في الكتاب"
+STR_SLEEP_DOT_CLOCK: "ساعة نقطية"
+STR_SLEEP_CLOCK_INTERVAL: "تحديث الساعة كل"
+STR_WP_WAS_DOT_CLOCK: "كانت «ساعة نقطية»، والآن «مخصص»."
+STR_TEMPERATURE_UNIT: "وحدة درجة الحرارة"
+STR_UNIT_CELSIUS: "مئوية (°C)"
+STR_UNIT_FAHRENHEIT: "فهرنهايت (°F)"

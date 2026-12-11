@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Não foi possível guardar a sua escolha. Verifiqu
 
 STR_FOOTNOTE_TITLE: "Nota de rodapé"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Mostrar no livro"
+STR_SLEEP_DOT_CLOCK: "Relógio de pontos"
+STR_SLEEP_CLOCK_INTERVAL: "Atualizar o relógio a cada"
+STR_WP_WAS_DOT_CLOCK: "Era Relógio de pontos, agora Personalizado."
+STR_TEMPERATURE_UNIT: "Unidade de temperatura"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

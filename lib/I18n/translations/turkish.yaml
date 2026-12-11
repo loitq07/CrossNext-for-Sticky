@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Seçiminiz kaydedilemedi. SD kartın boş alanın�
 
 STR_FOOTNOTE_TITLE: "Dipnot"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Kitapta göster"
+STR_SLEEP_DOT_CLOCK: "Noktalı saat"
+STR_SLEEP_CLOCK_INTERVAL: "Saat güncelleme aralığı"
+STR_WP_WAS_DOT_CLOCK: "Noktalı saat idi, şimdi Özel."
+STR_TEMPERATURE_UNIT: "Sıcaklık birimi"
+STR_UNIT_CELSIUS: "Santigrat (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

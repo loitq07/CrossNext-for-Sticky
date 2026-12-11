@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Pilihan Anda tidak dapat disimpan. Periksa ruang k
 
 STR_FOOTNOTE_TITLE: "Catatan kaki"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Tampilkan di buku"
+STR_SLEEP_DOT_CLOCK: "Jam titik"
+STR_SLEEP_CLOCK_INTERVAL: "Perbarui jam setiap"
+STR_WP_WAS_DOT_CLOCK: "Sebelumnya Jam titik, kini Kustom."
+STR_TEMPERATURE_UNIT: "Satuan suhu"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

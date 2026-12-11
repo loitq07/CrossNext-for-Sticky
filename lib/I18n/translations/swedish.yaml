@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Ditt val kunde inte sparas. Kontrollera ledigt utr
 
 STR_FOOTNOTE_TITLE: "Fotnot"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Visa i boken"
+STR_SLEEP_DOT_CLOCK: "Punktklocka"
+STR_SLEEP_CLOCK_INTERVAL: "Uppdatera klockan var"
+STR_WP_WAS_DOT_CLOCK: "Var Punktklocka, nu Anpassad."
+STR_TEMPERATURE_UNIT: "Temperaturenhet"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

@@ -18,6 +18,7 @@
 #include "../Shelf.h"
 #include "../ui/PixelMenuTheme.h"
 #include "../ui/ToyboxFonts.h"
+#include "../../util/TemperatureUnit.h"
 
 namespace {
 constexpr int kW = 480;
@@ -252,9 +253,11 @@ void StickyLabActivity::render(RenderLock&&) {
     renderer.drawText(toybox::kButtonFontId, 34, 318, tr(STR_LAB_ENV_CARD), true);
     if (impl_->envOk) {
       const float dew = impl_->tempC - ((100.0f - impl_->humPct) / 5.0f);
-      std::snprintf(b, sizeof(b), "%.1f C    |    %.0f%% RH", impl_->tempC, impl_->humPct);
+      std::snprintf(b, sizeof(b), "%.1f %c    |    %.0f%% RH", static_cast<double>(tempunit::fromCelsius(impl_->tempC)),
+                    tempunit::symbol(), static_cast<double>(impl_->humPct));
       renderer.drawText(toybox::kDisplayFontId, 34, 352, b, true);
-      std::snprintf(b, sizeof(b), tr(STR_LAB_DEW_FORMAT), dew);
+      std::snprintf(b, sizeof(b), tr(STR_LAB_DEW_FORMAT), static_cast<double>(tempunit::fromCelsius(dew)),
+                    tempunit::symbol());
       renderer.drawText(toybox::kTileFontId, 34, 398, b, true);
     } else {
       renderer.drawText(toybox::kUiFontId, 34, 360, tr(STR_LAB_ENV_NONE), true);

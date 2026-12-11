@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "A választásodat nem sikerült menteni. Ellenőri
 
 STR_FOOTNOTE_TITLE: "Lábjegyzet"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Mutatás a könyvben"
+STR_SLEEP_DOT_CLOCK: "Pontmátrix óra"
+STR_SLEEP_CLOCK_INTERVAL: "Óra frissítési ideje"
+STR_WP_WAS_DOT_CLOCK: "Pontmátrix óra volt, most Egyedi."
+STR_TEMPERATURE_UNIT: "Hőmérséklet mértékegysége"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

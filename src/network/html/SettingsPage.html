@@ -661,6 +661,7 @@
     setRowVisible('sleepHighlightMinutes', isHighlights);
     setRowVisible('sleepHighlightFontFamily', isHighlights);
     setRowVisible('sleepHighlightAlign', isHighlights);
+    setRowVisible('sleepClockMinutes', sleepScreenVal === 11);
 
     const isCover = sleepScreenVal === 3 || sleepScreenVal === 4;
     setRowVisible('sleepScreenCoverMode', isCover);

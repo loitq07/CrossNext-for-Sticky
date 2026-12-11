@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Vaši volbu se nepodařilo uložit. Zkontrolujte v
 
 STR_FOOTNOTE_TITLE: "Poznámka"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Zobrazit v knize"
+STR_SLEEP_DOT_CLOCK: "Tečkové hodiny"
+STR_SLEEP_CLOCK_INTERVAL: "Aktualizovat hodiny každých"
+STR_WP_WAS_DOT_CLOCK: "Bylo Tečkové hodiny, nyní Vlastní."
+STR_TEMPERATURE_UNIT: "Jednotka teploty"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

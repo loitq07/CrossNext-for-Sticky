@@ -73,6 +73,7 @@ int settingsGroup(const SettingInfo& s, int category) {
     if (s.valuePtr == &CrossPointSettings::sleepScreen || s.valuePtr == &CrossPointSettings::sleepScreenCoverMode ||
         s.valuePtr == &CrossPointSettings::sleepScreenCoverFilter ||
         s.valuePtr == &CrossPointSettings::sleepHighlightMinutes ||
+        s.valuePtr == &CrossPointSettings::sleepClockMinutes ||
         s.nameId == StrId::STR_SLEEP_HIGHLIGHT_FONT ||
         s.valuePtr == &CrossPointSettings::sleepHighlightAlign ||
         s.valuePtr == &CrossPointSettings::quickResumeSleepScreen)
@@ -247,6 +248,10 @@ void SettingsActivity::rebuildSettingsLists() {
            setting.nameId == StrId::STR_SLEEP_HIGHLIGHT_FONT ||
            setting.valuePtr == &CrossPointSettings::sleepHighlightAlign) &&
           SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::HIGHLIGHTS) {
+        continue;
+      }
+      if (setting.valuePtr == &CrossPointSettings::sleepClockMinutes &&
+          SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::DOT_CLOCK) {
         continue;
       }
       if ((setting.valuePtr == &CrossPointSettings::sleepScreenCoverMode ||
@@ -715,6 +720,21 @@ void SettingsActivity::toggleCurrentSetting() {
     return;
   }
 
+  if (setting.valuePtr == &CrossPointSettings::sleepClockMinutes) {
+    auto picker = makeUniqueNoThrow<IntervalSelectionActivity>(
+        renderer, mappedInput, "SleepClockInterval", StrId::STR_SLEEP_CLOCK_INTERVAL, SETTINGS.sleepClockMinutes, 0,
+        120, 1, 5, StrId::STR_SLEEP_TIMER_VALUE_FORMAT);
+    if (!picker) return;
+    startActivityForResult(std::move(picker), [this](const ActivityResult& result) {
+      if (!result.isCancelled) {
+        SETTINGS.sleepClockMinutes = static_cast<uint8_t>(std::get<IntervalResult>(result.data).value);
+        SETTINGS.saveToFile();
+      }
+      requestUpdate();
+    });
+    return;
+  }
+
   if (setting.valuePtr == &CrossPointSettings::sleepHighlightMinutes) {
     auto picker = makeUniqueNoThrow<IntervalSelectionActivity>(
         renderer, mappedInput, "SleepHighlightInterval", StrId::STR_SLEEP_HIGHLIGHT_INTERVAL,
@@ -1133,6 +1153,13 @@ std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
     return "";
   }
   if (setting.type == SettingType::VALUE && setting.valuePtr != nullptr) {
+    if (setting.valuePtr == &CrossPointSettings::sleepClockMinutes) {
+      if (!SETTINGS.sleepClockMinutes) return tr(STR_STATE_OFF);
+      char valueBuffer[32];
+      snprintf(valueBuffer, sizeof(valueBuffer), tr(STR_SLEEP_TIMER_VALUE_FORMAT),
+               static_cast<unsigned int>(SETTINGS.sleepClockMinutes));
+      return valueBuffer;
+    }
     if (setting.valuePtr == &CrossPointSettings::sleepHighlightMinutes) {
       if (!SETTINGS.sleepHighlightMinutes) return tr(STR_STATE_OFF);
       char valueBuffer[32];

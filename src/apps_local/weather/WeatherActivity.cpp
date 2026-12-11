@@ -20,6 +20,8 @@
 #include "../Shelf.h"
 #include "../ui/PixelMenuTheme.h"
 #include "../ui/ToyboxFonts.h"
+#include "../../CrossPointSettings.h"
+#include "../../util/TemperatureUnit.h"
 
 namespace {
 
@@ -67,7 +69,6 @@ bool inRect(int px, int py, int x, int y, int w, int h) {
 
 struct WeatherActivity::Impl {
   int cityIdx = 0;
-  bool useF = false;
   bool hasData = false;
   float tempC = 0.0f;
   float feelsC = 0.0f;
@@ -92,8 +93,9 @@ struct WeatherActivity::Impl {
   float roomH = 0.0f;
   bool fullRefresh = true;
 
-  float dispTemp(float c) const { return useF ? (c * 9.0f / 5.0f + 32.0f) : c; }
-  char unitChar() const { return useF ? 'F' : 'C'; }
+  // The unit is the global Temperature unit setting, shared with every other screen.
+  float dispTemp(float c) const { return tempunit::fromCelsius(c); }
+  char unitChar() const { return tempunit::symbol(); }
 
   bool parseJson(const std::string& raw) {
     JsonDocument doc;
@@ -229,7 +231,8 @@ void WeatherActivity::loop() {
     impl_->fetchLive();
     requestUpdate();
   } else if (inRect(tx, ty, 20, 712, 140, 64)) {
-    impl_->useF = !impl_->useF;
+    SETTINGS.temperatureUnit = tempunit::fahrenheit() ? CrossPointSettings::TEMP_CELSIUS : CrossPointSettings::TEMP_FAHRENHEIT;
+    SETTINGS.saveToFile();
     haptic_feedback::touchAction();
     requestUpdate();
   } else if (inRect(tx, ty, 170, 712, 140, 64)) {

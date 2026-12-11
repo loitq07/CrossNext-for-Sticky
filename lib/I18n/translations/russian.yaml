@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Не удалось сохранить ваш вы
 
 STR_FOOTNOTE_TITLE: "Сноска"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Показать в книге"
+STR_SLEEP_DOT_CLOCK: "Точечные часы"
+STR_SLEEP_CLOCK_INTERVAL: "Обновлять часы каждые"
+STR_WP_WAS_DOT_CLOCK: "Было «Точечные часы», теперь «Пользовательский»."
+STR_TEMPERATURE_UNIT: "Единица температуры"
+STR_UNIT_CELSIUS: "Цельсий (°C)"
+STR_UNIT_FAHRENHEIT: "Фаренгейт (°F)"

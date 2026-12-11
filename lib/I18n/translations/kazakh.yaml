@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Таңдауыңызды сақтау мүмкін
 
 STR_FOOTNOTE_TITLE: "Ескерту"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Кітапта көрсету"
+STR_SLEEP_DOT_CLOCK: "Нүктелі сағат"
+STR_SLEEP_CLOCK_INTERVAL: "Сағатты жаңарту аралығы"
+STR_WP_WAS_DOT_CLOCK: "Нүктелі сағат болды, енді Арнаулы."
+STR_TEMPERATURE_UNIT: "Температура бірлігі"
+STR_UNIT_CELSIUS: "Цельсий (°C)"
+STR_UNIT_FAHRENHEIT: "Фаренгейт (°F)"

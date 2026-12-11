@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Nije moguće sačuvati vaš izbor. Provjerite slob
 
 STR_FOOTNOTE_TITLE: "Fusnota"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Prikaži u knjizi"
+STR_SLEEP_DOT_CLOCK: "Točkasti sat"
+STR_SLEEP_CLOCK_INTERVAL: "Ažuriraj sat svakih"
+STR_WP_WAS_DOT_CLOCK: "Bio je Točkasti sat, sada Custom."
+STR_TEMPERATURE_UNIT: "Jedinica temperature"
+STR_UNIT_CELSIUS: "Celzijus (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

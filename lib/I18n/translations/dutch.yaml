@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Je keuze kon niet worden opgeslagen. Controleer de
 
 STR_FOOTNOTE_TITLE: "Voetnoot"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Toon in boek"
+STR_SLEEP_DOT_CLOCK: "Puntenklok"
+STR_SLEEP_CLOCK_INTERVAL: "Klok bijwerken elke"
+STR_WP_WAS_DOT_CLOCK: "Was Puntenklok, nu Aangepast."
+STR_TEMPERATURE_UNIT: "Temperatuureenheid"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

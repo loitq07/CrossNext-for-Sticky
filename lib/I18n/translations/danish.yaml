@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Dit valg kunne ikke gemmes. Kontrollér ledig plad
 
 STR_FOOTNOTE_TITLE: "Fodnote"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Vis i bogen"
+STR_SLEEP_DOT_CLOCK: "Prikket ur"
+STR_SLEEP_CLOCK_INTERVAL: "Opdater uret hver"
+STR_WP_WAS_DOT_CLOCK: "Var Prikket ur, nu Brugerdefineret."
+STR_TEMPERATURE_UNIT: "Temperaturenhed"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

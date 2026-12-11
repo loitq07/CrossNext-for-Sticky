@@ -36,8 +36,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     NOTE = 8,
     READING_GOAL = 9,
     HIGHLIGHTS = 10,
+    // Dot-matrix clock with date, battery, temperature and humidity (apps_local/dotclock).
+    DOT_CLOCK = 11,
     SLEEP_SCREEN_MODE_COUNT
   };
+  enum TEMPERATURE_UNIT { TEMP_CELSIUS = 0, TEMP_FAHRENHEIT = 1, TEMPERATURE_UNIT_COUNT };
   enum SLEEP_SCREEN_COVER_MODE { FIT = 0, CROP = 1, SLEEP_SCREEN_COVER_MODE_COUNT };
   enum SLEEP_SCREEN_COVER_FILTER {
     NO_FILTER = 0,
@@ -261,6 +264,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t sleepScreen = DARK;
   // 0 keeps one highlight; otherwise rotate every 1..240 minutes during deep sleep.
   uint8_t sleepHighlightMinutes = 5;
+  // Dot clock: redraw every 1..120 minutes during deep sleep; 0 leaves the time as it was.
+  uint8_t sleepClockMinutes = 5;
   // SD card font family for book highlights on sleep screen (empty = use built-in Noto Serif 14)
   char sleepHighlightFontFamily[32] = "";
   // Highlight quote alignment on sleep screen: Left (0), Center (1), Right (2)
@@ -276,6 +281,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t sleepScreenCoverFilter = NO_FILTER;
   uint8_t sleepReadingGoal = 0;
   uint8_t sleepClimate = 0;
+  // Unit for every temperature shown in the UI and on the sleep screens.
+  uint8_t temperatureUnit = TEMP_CELSIUS;
   readerbars::Settings readerBars;
   readerbars::Config readerBar(readerbars::Position position) const;
   // Status bar settings

@@ -9,6 +9,7 @@
 
 #include "CrossPointSettings.h"
 #include "fontIds.h"
+#include "util/TemperatureUnit.h"
 
 namespace sleepclimate {
 
@@ -26,9 +27,10 @@ Reading sampleIfEnabled() {
 void draw(const GfxRenderer& renderer, const Reading& reading, const bool topLeft) {
   if (!reading.valid) return;
 
-  char label[32];
-  std::snprintf(label, sizeof(label), "%.1f\xC2\xB0" "C \xC2\xB7 %d%%",
-                static_cast<double>(reading.tempC), static_cast<int>(std::lround(reading.humidityPct)));
+  char temp[16];
+  tempunit::format(temp, sizeof(temp), reading.tempC);
+  char label[40];
+  std::snprintf(label, sizeof(label), "%s \xC2\xB7 %d%%", temp, static_cast<int>(std::lround(reading.humidityPct)));
 
   constexpr int fontId = UI_10_FONT_ID;
   const auto bounds = renderer.getTextBounds(fontId, label);

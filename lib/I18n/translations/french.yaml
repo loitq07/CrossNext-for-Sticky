@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Impossible d’enregistrer votre choix. Vérifiez 
 
 STR_FOOTNOTE_TITLE: "Note"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Voir dans le livre"
+STR_SLEEP_DOT_CLOCK: "Horloge à points"
+STR_SLEEP_CLOCK_INTERVAL: "Actualiser l'horloge toutes les"
+STR_WP_WAS_DOT_CLOCK: "Était Horloge à points, maintenant Personnalisé."
+STR_TEMPERATURE_UNIT: "Unité de température"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

@@ -44,6 +44,7 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
     sleepScreenValues[CrossPointSettings::READING_GOAL] = StrId::STR_GOAL_WALLPAPER;
     sleepScreenValues[CrossPointSettings::NOTE] = StrId::STR_SLEEP_NOTE;
     sleepScreenValues[CrossPointSettings::HIGHLIGHTS] = StrId::STR_SLEEP_HIGHLIGHTS;  // FORK (v1.4.8)
+    sleepScreenValues[CrossPointSettings::DOT_CLOCK] = StrId::STR_SLEEP_DOT_CLOCK;
     return sleepScreenValues;
   }();
 
@@ -67,6 +68,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Enum(StrId::STR_SLEEP_HIGHLIGHT_ALIGN, &CrossPointSettings::sleepHighlightAlign,
                          {StrId::STR_ALIGN_LEFT, StrId::STR_CENTER, StrId::STR_ALIGN_RIGHT}, "sleepHighlightAlign",
                          StrId::STR_CAT_DISPLAY));
+  emit(SettingInfo::Value(StrId::STR_SLEEP_CLOCK_INTERVAL, &CrossPointSettings::sleepClockMinutes, {0, 120, 1},
+                          "sleepClockMinutes", StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Enum(StrId::STR_SLEEP_COVER_MODE, &CrossPointSettings::sleepScreenCoverMode,
                          {StrId::STR_FIT, StrId::STR_CROP}, "sleepScreenCoverMode", StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Enum(StrId::STR_SLEEP_COVER_FILTER, &CrossPointSettings::sleepScreenCoverFilter,
@@ -78,6 +81,9 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Toggle(StrId::STR_SLEEP_CLIMATE, &CrossPointSettings::sleepClimate, "sleepClimate",
                            StrId::STR_CAT_DISPLAY));
 #endif
+  emit(SettingInfo::Enum(StrId::STR_TEMPERATURE_UNIT, &CrossPointSettings::temperatureUnit,
+                         {StrId::STR_UNIT_CELSIUS, StrId::STR_UNIT_FAHRENHEIT}, "temperatureUnit",
+                         StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Enum(StrId::STR_QUICK_RESUME_TIMEOUT, &CrossPointSettings::quickResumeSleepScreen,
                          {StrId::STR_STATE_OFF, StrId::STR_STATE_ON}, "quickResumeSleepScreen",
                          StrId::STR_CAT_DISPLAY));

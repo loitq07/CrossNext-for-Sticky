@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "Nu s-a putut salva alegerea. Verifică spațiul li
 
 STR_FOOTNOTE_TITLE: "Notă de subsol"
 STR_FOOTNOTE_SHOW_IN_BOOK: "Arată în carte"
+STR_SLEEP_DOT_CLOCK: "Ceas cu puncte"
+STR_SLEEP_CLOCK_INTERVAL: "Actualizează ceasul la fiecare"
+STR_WP_WAS_DOT_CLOCK: "Era Ceas cu puncte, acum Personalizat."
+STR_TEMPERATURE_UNIT: "Unitate de temperatură"
+STR_UNIT_CELSIUS: "Celsius (°C)"
+STR_UNIT_FAHRENHEIT: "Fahrenheit (°F)"

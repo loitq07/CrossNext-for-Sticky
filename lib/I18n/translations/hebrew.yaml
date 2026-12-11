@@ -8488,3 +8488,9 @@ STR_WORDS_NOTICE_SAVE_ERROR: "לא ניתן לשמור את הבחירה שלך.
 
 STR_FOOTNOTE_TITLE: "הערת שוליים"
 STR_FOOTNOTE_SHOW_IN_BOOK: "הצג בספר"
+STR_SLEEP_DOT_CLOCK: "שעון נקודות"
+STR_SLEEP_CLOCK_INTERVAL: "עדכון השעון כל"
+STR_WP_WAS_DOT_CLOCK: "היה שעון נקודות, כעת מותאם אישית."
+STR_TEMPERATURE_UNIT: "יחידת טמפרטורה"
+STR_UNIT_CELSIUS: "צלזיוס (°C)"
+STR_UNIT_FAHRENHEIT: "פרנהייט (°F)"

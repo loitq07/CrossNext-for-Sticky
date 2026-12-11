@@ -37,14 +37,14 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Ẩn chữ ở Home, phóng to bìa & biểu tượng";
-    rowSubtitles_[0] = "Hiển thị → Ẩn chữ ở Home: Dạng trượt chỉ còn ảnh bìa và biểu tượng";
+    rowLabels_[0] = "1. Màn hình ngủ Đồng hồ chấm";
+    rowSubtitles_[0] = "Cài đặt → Hiển thị → Màn hình ngủ → Đồng hồ chấm: giờ, ngày, pin, nhiệt độ và độ ẩm";
 
-    rowLabels_[1] = "2. Chặn cảm ứng trên Sticky";
-    rowSubtitles_[1] = "Ô Chặn cảm ứng luôn có trong Quick Settings khi đọc; giữ Lên + Xuống 1 giây để tắt";
+    rowLabels_[1] = "2. Đơn vị nhiệt độ °C / °F";
+    rowSubtitles_[1] = "Cài đặt → Hiển thị → Đơn vị nhiệt độ; áp dụng ở mọi nơi hiển thị nhiệt độ";
 
-    rowLabels_[2] = "3. Nghiêng để lật trang trở lại";
-    rowSubtitles_[2] = "Bật trong Quick Settings hoặc Cài đặt khi máy có cảm biến nghiêng";
+    rowLabels_[2] = "3. Ẩn chữ ở Home, Chặn cảm ứng, Nghiêng lật trang";
+    rowSubtitles_[2] = "Từ bản beta v2.1.7–v2.1.9: Home Dạng trượt gọn hơn, ô Chặn cảm ứng khi đọc, nghiêng để lật trang";
 
     rowLabels_[3] = "4. Bao gồm sửa lỗi của v2.1.6";
     rowSubtitles_[3] = "Máy màn SSD2677 không còn treo ở màn hình Tắt nguồn";
