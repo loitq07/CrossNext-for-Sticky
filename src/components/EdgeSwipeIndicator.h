@@ -35,6 +35,7 @@ class EdgeSwipeIndicator {
              int anchorY, uint32_t nowMs);
 
   void clearPendingGlassCleanup() { pendingCleanup = false; }
+  bool hasPendingGlassCleanup() const { return pendingCleanup; }
   void servicePendingGlassCleanup(GfxRenderer& renderer, HalDisplay& display, uint32_t nowMs);
 
   bool isVisible() const { return visible; }

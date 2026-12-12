@@ -260,6 +260,11 @@ void ActivityManager::loop() {
     // Resolve it before the global Home gesture on boards without a Home key.
     if ((currentActivity->isReaderActivity() || mappedInput.wasReaderTextSettingsGesture()) &&
         currentActivity->handleReaderTextSettingsGesture()) {
+      // The sheet was painted straight into the framebuffer; a still-pending ear cleanup would
+      // window-refresh over it afterwards (SSD1677 windowed sync leaves the "TRANG CHU" stub).
+      LOG_DBG("EDGE", "text sheet opened, dropping pending ear cleanup (was pending=%d)",
+              edgeSwipeIndicator.hasPendingGlassCleanup() ? 1 : 0);
+      edgeSwipeIndicator.clearPendingGlassCleanup();
       return;
     }
     if (!currentActivity->isHomeActivity() && mappedInput.wasHomeGesture()) {
