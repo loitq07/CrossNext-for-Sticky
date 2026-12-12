@@ -2,6 +2,20 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.2.1",
+      "prerelease": true,
+      "vi": [
+        "[Thay đổi trong v2.2.1]",
+        "Đồng hồ chấm: chấm chưa sáng được vẽ thưa hơn (còn khoảng 1/9 điểm ảnh thay vì 1/4) nên mờ hơn, các chữ số nổi rõ hơn khi nhìn gần.",
+        "Các tính năng của v2.2.0 (Đồng hồ chấm, Đơn vị nhiệt độ °C/°F) giữ nguyên."
+      ],
+      "en": [
+        "[Changes in v2.2.1]",
+        "Dot clock: unlit dots are drawn sparser (about 1 pixel in 9 instead of 1 in 4), so they are fainter and the digits stand out up close.",
+        "Everything from v2.2.0 (Dot clock, °C/°F temperature unit) is unchanged."
+      ]
+    },
+    {
       "version": "2.2.0",
       "prerelease": false,
       "vi": [
