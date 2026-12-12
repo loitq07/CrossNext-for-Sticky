@@ -4,6 +4,9 @@
 #include <cstdio>
 
 #include "builtinFonts/ubuntu_12_regular.h"
+#include "fonts/toybox_10.h"
+#include "fonts/toybox_14.h"
+#include "fonts/toybox_20.h"
 #include "fonts/toybox_30.h"
 
 int main() {
@@ -42,7 +45,7 @@ int main() {
   assert(resolve(nullptr) == 1 && resolve("") == 1);
   assert(resolve("MISIÓN DIARIA: ESPAÑOL ¡SÍ!") == 1);
   assert(resolve("Français") == 2);
-  assert(resolve("Ève") == 2);
+  assert(resolve("Çava") == 2);  // È is in the pixel cut now (Spanish/Vietnamese); Ç is not
   assert(resolve("Привет") == 2);
   // Traverse the Ubuntu edge even when Ubuntu cannot cover this character.
   assert(resolve("中文") == 3);
@@ -77,5 +80,60 @@ int main() {
   assert(resolve("Français") == 2);
   fonts.erase(2);
   assert(resolve("Français") == 1);
+
+  // The pixel cuts must draw all Vietnamese and the punctuation the interface
+  // uses without handing the line to another face: a redirected line loses the
+  // pixel weight and, on the 10 and 14 cuts, changes size next to its neighbours.
+  const EpdFontData* const cuts[] = {&toybox_10, &toybox_14, &toybox_20, &toybox_30};
+  const char* const covered =
+      "aàảãáạăằẳẵắặâầẩẫấậeèẻẽéẹêềểễếệiìỉĩíịoòỏõóọôồổỗốộơờởỡớợuùủũúụưừửữứựyỳỷỹýỵđ"
+      "AÀẢÃÁẠĂẰẲẴẮẶÂẦẨẪẤẬEÈẺẼÉẸÊỀỂỄẾỆIÌỈĨÍỊOÒỎÕÓỌÔỒỔỖỐỘƠỜỞỠỚỢUÙỦŨÚỤƯỪỬỮỨỰYỲỶỸÝỴĐ"
+      "·…“”‘’–—°×«»•−→←¡¿ÑñÜü";
+  for (const EpdFontData* cut : cuts) {
+    const EpdFont face(cut);
+    const char* cursor = covered;
+    uint32_t cp;
+    while ((cp = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&cursor)))) {
+      if (!face.hasCodepoint(cp)) std::printf("toybox cut %d lacks U+%04X\n", cut->advanceY, cp);
+      assert(face.hasCodepoint(cp));
+    }
+    // The dot below must be as wide as the cut's stem ("I"), not a stray pixel.
+    EpdFontFamily family(&face);
+    const EpdGlyph* stem = family.getGlyph('I');
+    for (const uint32_t mark : {0x1EA1u, 0x1ECBu, 0x1EE3u, 0x1EADu}) {
+      const EpdGlyph* glyph = family.getGlyph(mark);
+      assert(stem && glyph && glyph->height > glyph->top);
+      const int w = glyph->width, lastRow = glyph->height - 1;
+      int ink = 0;
+      for (int x = 0; x < w; ++x) {
+        const int bit = lastRow * w + x;
+        ink += (cut->bitmap[glyph->dataOffset + bit / 8] >> (7 - bit % 8)) & 1;
+      }
+      assert(ink >= stem->width - 1);
+    }
+    // Arrows are the cut's own, not a fixed bitmap: they scale with the cut.
+    const EpdGlyph* arrow = family.getGlyph(0x2192);
+    assert(arrow && arrow->height >= family.getGlyph('<')->height);
+  }
+  {
+    const EpdFont tight(&toybox_14), ubuntu12(&ubuntu_12_regular);
+    std::map<int, EpdFontFamily> ui;
+    ui.emplace(1, EpdFontFamily(&tight));
+    ui.emplace(2, EpdFontFamily(&ubuntu12));
+    const std::map<int, int> toUbuntu{{1, 2}};
+    const auto where = [&](const char* text) {
+      return fontfallback::resolve(ui, toUbuntu, 1, text, EpdFontFamily::REGULAR);
+    };
+    // The audit's failing lines: they stay on the pixel face.
+    assert(where("2. Đơn vị nhiệt độ °C / °F") == 1);
+    assert(where("Từ bản beta v2.1.7–v2.1.9: Home Dạng trượt gọn hơn") == 1);
+    assert(where("Cài đặt → Hiển thị → Màn hình ngủ → Đồng hồ chấm") == 1);
+    assert(where("Đã ăn: 3 → 4 · -1 thức ăn … “xong”") == 1);
+    // Fewer undrawn characters wins: the Ubuntu face has no arrow, but two cedillas
+    // outweigh one arrow, so the line goes to Ubuntu instead of dropping both.
+    assert(where("Français, garçon → Español") == 2);
+    // One against one is a tie, and a tie keeps the pixel face.
+    assert(where("Français → Español") == 1);
+  }
   std::puts("Real pixel/Ubuntu coverage, Spanish identity, SD chaining, map reset and cycles passed.");
 }

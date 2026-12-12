@@ -156,6 +156,9 @@ void syncInterfaceFonts(GfxRenderer& renderer) {
 }
 
 constexpr int kSystemFallbackFontId = 0x70B0'0099;
+// A line redirected off the 10px pixel cut should land on a face of its own
+// size, not on the 12pt one: the neighbouring lines stay at the small size.
+constexpr int kSystemFallbackSmallFontId = 0x70B0'009A;
 
 void ensureFonts(GfxRenderer& renderer) {
   pixelui::turkicCase = I18N.getLanguage() == Language::TR || I18N.getLanguage() == Language::AZ;
@@ -163,17 +166,18 @@ void ensureFonts(GfxRenderer& renderer) {
   // Font settings can clear this registry while built-in faces remain loaded.
   // Shared map entries are reused; no image or per-label allocation.
   renderer.insertFont(kSystemFallbackFontId, ui12FontFamily);
+  renderer.insertFont(kSystemFallbackSmallFontId, ui10FontFamily);
   renderer.setFallbackFont(kButtonFontId, kSystemFallbackFontId);
   renderer.setFallbackFont(kUiFontId, kSystemFallbackFontId);
   renderer.setFallbackFont(kDisplayFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kTileFontId, kSystemFallbackFontId);
+  renderer.setFallbackFont(kTileFontId, kSystemFallbackSmallFontId);
   renderer.setFallbackFont(kLibraryFontId, kSystemFallbackFontId);
   renderer.setFallbackFont(kBookListFontId, kSystemFallbackFontId);
   renderer.setFallbackFont(kProseFontId, kSystemFallbackFontId);
   renderer.setFallbackFont(kCarouselTitleFontId, kSystemFallbackFontId);
   renderer.setFallbackFont(UI_12_FONT_ID, kSystemFallbackFontId);
   renderer.setFallbackFont(UI_10_FONT_ID, kSystemFallbackFontId);
-  renderer.setFallbackFont(SMALL_FONT_ID, kSystemFallbackFontId);
+  renderer.setFallbackFont(SMALL_FONT_ID, kSystemFallbackSmallFontId);
   const auto style = interfaceFontStyle();
   pixelui::uppercaseLabels = style == menufont::Style::Pixel;
   if (registered) {

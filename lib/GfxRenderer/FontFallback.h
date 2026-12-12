@@ -42,17 +42,20 @@ inline int resolve(const std::map<int, EpdFontFamily>& fonts, const std::map<int
       if (fonts.find(edge) == fonts.end() && load) load(context, edge);
       const auto primary = fonts.find(resolved), candidate = fonts.find(edge);
       if (primary == fonts.end() || candidate == fonts.end()) continue;
+      // Take the face that leaves fewer characters undrawn. A glyph that no face
+      // has is skipped, so a candidate that gains one character and loses another
+      // is no better than the current face -- but one that gains two and loses one
+      // is, and the old "never lose coverage" rule kept such lines on the face
+      // that dropped more (e.g. a Latin-1 word beside an arrow the fallback lacks).
       const char* cursor = text;
-      bool improves = false, losesCoverage = false;
+      int missingNow = 0, missingCandidate = 0;
       uint32_t cp;
       while ((cp = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&cursor)))) {
         if (cp < 0x80) continue;
-        const bool covered = primary->second.hasCodepoint(cp, style);
-        const bool available = candidate->second.hasCodepoint(cp, style);
-        improves |= !covered && available;
-        losesCoverage |= covered && !available;
+        missingNow += !primary->second.hasCodepoint(cp, style);
+        missingCandidate += !candidate->second.hasCodepoint(cp, style);
       }
-      if (improves && !losesCoverage) resolved = edge;
+      if (missingCandidate < missingNow) resolved = edge;
     }
   }
   return resolved;
