@@ -99,7 +99,23 @@ struct RendererSink {
     const int x = cx - diameter / 2;
     const int y = cy - diameter / 2;
     if (diameter >= 8) {
-      renderer.fillRoundedRect(x, y, diameter, diameter, diameter / 2, ghost ? Color::LightGray : Color::Black);
+      if (ghost) {
+        // Unlit dots keep the full size but are fainter than LightGray (1 pixel
+        // in 4): 1 pixel in 9, so the lit digits stand out.
+        const int d2 = diameter * diameter;
+        for (int j = 0; j < diameter; ++j) {
+          for (int i = 0; i < diameter; ++i) {
+            const int px = x + i;
+            const int py = y + j;
+            if (px % 3 != 0 || py % 3 != 0) continue;
+            const int ox = 2 * i - (diameter - 1);
+            const int oy = 2 * j - (diameter - 1);
+            if (ox * ox + oy * oy <= d2) renderer.drawPixel(px, py, true);
+          }
+        }
+      } else {
+        renderer.fillRoundedRect(x, y, diameter, diameter, diameter / 2, Color::Black);
+      }
     } else if (!ghost) {
       renderer.fillRect(x + 1, y, diameter - 2, diameter, true);
       renderer.fillRect(x, y + 1, diameter, diameter - 2, true);
