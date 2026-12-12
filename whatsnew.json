@@ -2,6 +2,18 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.2.3",
+      "prerelease": false,
+      "vi": [
+        "[Thay đổi trong v2.2.3]",
+        "Sửa lỗi menu đọc sách: khi swipe-up từ cạnh dưới để mở menu chữ, menu chỉ hiện một lần rồi biến mất, chỉ còn mảnh chữ \"CHỦ\" của nút \"TRANG CHỦ\" ở đáy màn hình (nhấn vẫn nhận). Nguyên nhân là lần làm mới cửa sổ nhỏ của chỉ báo vuốt cạnh vẫn chạy sau khi menu đã vẽ xong, làm lệch bộ nhớ so sánh của màn SSD1677. Giờ lần làm mới đó bị huỷ khi menu mở."
+      ],
+      "en": [
+        "[Changes in v2.2.3]",
+        "Reader menu fix: after swiping up from the bottom edge to open the text menu, the menu would show once and vanish, leaving only the \"CHỦ\" fragment of the \"TRANG CHỦ\" button at the bottom of the screen (taps still worked). The edge-swipe indicator's delayed small-window refresh still ran after the menu had been painted and desynced the SSD1677 panel's..."
+      ]
+    },
+    {
       "version": "2.2.2",
       "prerelease": true,
       "vi": [
