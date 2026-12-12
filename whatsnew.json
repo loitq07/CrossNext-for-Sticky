@@ -3,7 +3,7 @@
   "releases": [
     {
       "version": "2.2.2",
-      "prerelease": false,
+      "prerelease": true,
       "vi": [
         "[Thay đổi trong v2.2.2]",
         "Dấu tiếng Việt trong font pixel được vẽ lại theo độ dày nét chữ: dấu chấm dưới (ạ, ị, ộ…), dấu hỏi, ngã, mũ, móc đều đọc được ở mọi cỡ; đ/Đ rõ hơn. \"Cài đặt\", \"nhiệt độ\", \"Cập nhật\" không còn bị mất dấu.",
