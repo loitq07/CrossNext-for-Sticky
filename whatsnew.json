@@ -2,6 +2,27 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.2.4",
+      "prerelease": true,
+      "vi": [
+        "[Thay đổi trong v2.2.4]",
+        "Vùng chạm 3x3 khi đọc sách (Cài đặt → Điều khiển → Vùng chạm): tự gán thao tác cho từng ô trong lưới 3x3 (Trang sau, Trang trước, Chương sau, Chương trước, Menu, Không thao tác) cùng các mẫu sẵn có (Mặc định, Một tay trái, Một tay phải, Trên / Dưới, Xóa tất cả).",
+        "Ứng dụng Thời Tiết (weather.elf) — Sửa lỗi hiển thị & nâng cấp toàn diện: Sửa triệt để lỗi chữ nhiệt độ cỡ lớn đè lên mô tả và dòng cảm giác trong thẻ chính; căn giữa chuẩn tất cả nút và thêm ký hiệu độ °; Thêm bộ icon thời tiết vector e-ink (nắng, trăng đêm, mây, sương mù, mưa, tuyết, dông bão) cho thẻ chính và từng mốc dự báo.",
+        "  - Thêm tab 24 Giờ & Chi tiết: dự báo 24 giờ theo từng mốc 4 tiếng (nhiệt độ, icon ngày/đêm, % mưa) cùng bảng Mặt trời mọc/lặn, Khả năng mưa, Chỉ số UV cao nhất và Áp suất khí quyển.",
+        "  - Bổ sung thanh dải nhiệt độ min / max và % mưa trong bảng dự báo 5 ngày, kèm tên thứ dễ đọc (Hôm nay, T4 16/12...).",
+        "  - Hỗ trợ tìm kiếm bất kỳ thành phố nào trên thế giới (Open-Meteo Geocoding), lưu danh sách thành phố tuỳ chỉnh, xoá thành phố và cache riêng theo từng thành phố."
+      ],
+      "en": [
+        "[Changes in v2.2.4]",
+        "3x3 Reading Touch Zones (Settings → Controls → Touch Zone): assign actions per cell on a 3x3 tap grid (Next Page, Previous Page, Next Chapter, Previous Chapter, Menu, No Action) with presets (Default, One-handed Left, One-handed Right, Top / Bottom, Clear All).",
+        "Weather App (weather.elf) — Layout fixes & full upgrade: Fixed the hero temperature text overlapping the weather condition and feels-like line; aligned all controls using ink bounds and added ° degree symbols throughout.",
+        "  - Added crisp vector e-ink weather icons (sun, crescent moon, clouds, fog, rain, showers, snow, thunderstorm) across hero and forecast views.",
+        "  - Added a 24H & Details tab: 24-hour forecast in 4-hour steps (temperature, day/night icon, rain chance) plus Sunrise/Sunset, Rain Chance, UV Max, and Atmospheric Pressure.",
+        "  - Enhanced the 5-day forecast with readable weekdays (Today, Wed 16/12...), rain probability, and relative min / max temperature range bars.",
+        "  - Added global city search (Open-Meteo Geocoding API), persistent saved city list with delete support, and per-city offline caching."
+      ]
+    },
+    {
       "version": "2.2.3",
       "prerelease": false,
       "vi": [
