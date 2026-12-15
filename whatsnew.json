@@ -2,6 +2,28 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.2.5",
+      "prerelease": true,
+      "vi": [
+        "[Thay đổi trong v2.2.5]",
+        "Chọn font thẻ nhớ cho giao diện UI: các font tải về từ Kho font (hoặc chép vào /fonts/ trên thẻ nhớ) nay chọn được làm font giao diện chung và font từng thành phần trong Cài đặt → Giao diện (Font giao diện / Chỉnh font).",
+        "Ẩn sách, ứng dụng và trò chơi theo từng hồ sơ: nhấn giữ sách ở Trang chủ, Thư viện, Tệp hoặc Bộ sưu tập để ẩn riêng cho hồ sơ đang dùng; nhấn giữ mục trong Ứng dụng & Trò chơi để ẩn/hiện nhanh; quản lý và bỏ ẩn tại Cài đặt → Thư viện → Sách đã ẩn.",
+        "Mẫu Vùng chạm \"Chạm bất kỳ (Trang sau)\": thêm mẫu Chạm bất kỳ (Trang sau) trong Cài đặt → Điều khiển → Vùng chạm → Mẫu có sẵn (chạm bất kỳ đâu trên trang để sang trang sau, giữ vuốt để lật trang trước).",
+        "[Bao gồm từ bản beta v2.2.4]",
+        "Vùng chạm 3x3 khi đọc sách (Cài đặt → Điều khiển → Vùng chạm): tuỳ gán thao tác cho từng ô trên lưới 3x3 cùng các mẫu có sẵn.",
+        "Ứng dụng Thời Tiết (weather.elf) nâng cấp toàn diện: sửa lỗi đè chữ, bộ icon vector e-ink, tab 24 Giờ & Chi tiết, dải nhiệt độ min / max 5 ngày và tìm kiếm thành phố toàn cầu."
+      ],
+      "en": [
+        "[Changes in v2.2.5]",
+        "SD fonts for the interface UI: fonts installed from the Font Store (or /fonts/ on the microSD) can now be selected as the menu/interface font and per-element overrides in Settings → Interface / Display (Menu font / Presentation).",
+        "Per-profile book, app & game hiding: long-press any book in Home, Library, Files, or Collections to hide it for the active profile; long-press items in Apps & Games to hide or show them; manage hidden items in Settings → Library → Hidden books.",
+        "\"Tap Anywhere (Next)\" Touch Zone preset: new preset in Settings → Controls → Touch Zone → Presets so tapping anywhere turns to the next page (keeps swipe enabled for previous page).",
+        "[Included from the v2.2.4 beta]",
+        "3x3 Reading Touch Zones (Settings → Controls → Touch Zone): customize tap actions per cell on a 3x3 grid with presets.",
+        "Weather App (weather.elf) redesign: fixed hero overlap, crisp vector e-ink weather icons, 24H & Details tab, 5-day min / max range bars, and global city search."
+      ]
+    },
+    {
       "version": "2.2.4",
       "prerelease": true,
       "vi": [
