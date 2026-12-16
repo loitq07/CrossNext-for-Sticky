@@ -2,6 +2,28 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.2.6",
+      "prerelease": true,
+      "vi": [
+        "[Thay đổi trong v2.2.6]",
+        "Icon giao diện sắc nét 1:1 (pixel-perfect): thay thế toàn bộ SVG trace mờ/lệch bằng icon vector 24×24 chuẩn lưới pixel và rasterize đúng kích thước hiển thị (20 / 24 / 32 / 40 / 48 px, loại bỏ scale nearest-neighbor khi vẽ) trên Trang chủ, Header, Cài đặt nhanh, Menu nguồn, Cài đặt, Kệ ứng dụng và Thư viện / Bộ sưu tập.",
+        "Hiển thị README.md plugin có định dạng: khi xem hướng dẫn plugin trong Kho ứng dụng, các tiêu đề, in đậm/nghiêng, danh sách lồng, trích dẫn, bảng và khối mã được chuyển sang HTML hiển thị gọn gàng thay vì văn bản thô.",
+        "[Bao gồm từ các bản beta v2.2.4 – v2.2.5]",
+        "Chọn font thẻ nhớ cho giao diện UI: font tải từ Kho font hoặc chép vào /fonts/ dùng được làm Font giao diện và chỉnh từng mục trong Cài đặt → Giao diện.",
+        "Ẩn sách, ứng dụng & trò chơi theo từng hồ sơ: nhấn giữ mục để ẩn riêng theo hồ sơ và quản lý tại Cài đặt → Thư viện → Sách đã ẩn.",
+        "Vùng chạm 3x3 & mẫu Chạm bất kỳ (Trang sau) (Cài đặt → Điều khiển → Vùng chạm) và Ứng dụng Thời Tiết (weather.elf) nâng cấp toàn diện."
+      ],
+      "en": [
+        "[Changes in v2.2.6]",
+        "Pixel-perfect 1:1 UI icons: replaced screenshot-traced SVGs with clean pixel-grid 24×24 vector sources rasterized directly at exact display sizes (20 / 24 / 32 / 40 / 48 px, eliminating runtime nearest-neighbor scaling) across Home, Header, Quick Settings, Power Menu, Settings, Shelf, Library, and Collections.",
+        "Formatted plugin README.md viewer: renders Markdown headings, bold/italic, nested lists, quotes, tables, links and code blocks with proper formatting instead of raw syntax when viewing plugin guides.",
+        "[Included from v2.2.4 – v2.2.5 beta]",
+        "SD fonts for the interface UI: /fonts/ families selectable as Menu font and per-element overrides in Settings → Interface / Display.",
+        "Per-profile book, app & game hiding: long-press to hide items per profile and manage them in Settings → Library → Hidden books.",
+        "3x3 Reading Touch Zones & \"Tap Anywhere (Next)\" preset (Settings → Controls → Touch Zone) and the redesigned Weather App (weather.elf)."
+      ]
+    },
+    {
       "version": "2.2.5",
       "prerelease": true,
       "vi": [
