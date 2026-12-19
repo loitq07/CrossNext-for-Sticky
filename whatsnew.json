@@ -3,7 +3,7 @@
   "releases": [
     {
       "version": "2.2.7",
-      "prerelease": true,
+      "prerelease": false,
       "vi": [
         "[Thay đổi trong v2.2.7]",
         "Cân đối tỉ lệ & nét vẽ icon Home (PET, Apps và dock): sửa lỗi các shortcut từ Kệ (PET dùng Paw32) bị nhỏ trên thanh dock 40×40 bằng cách sinh thêm cỡ 40×40 / 48×48 theo kích thước ô; chuẩn hóa nét 1.75 (VECTOR_THRESHOLD = 135) và thu khung các icon vuông giúp Apps, Stats, Settings, Games, Library, PET đều nét và cân mắt hơn.",
