@@ -37,11 +37,11 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Cân đối tỉ lệ & nét icon (v2.2.7)";
-    rowSubtitles_[0] = "Icon PET, Apps, Home, Quick Settings và Cài đặt đồng đều kích thước và nét vẽ";
+    rowLabels_[0] = "1. Thử nghiệm đọc văn bản TTS qua buzzer (v2.2.8 beta)";
+    rowSubtitles_[0] = "Ứng dụng TTS demo mới trong Kệ Apps dùng eSpeak-NG đọc tiếng Việt/Anh và /tts.txt";
 
-    rowLabels_[1] = "2. Xem README.md plugin có định dạng";
-    rowSubtitles_[1] = "Hiển thị tiêu đề, chữ đậm, danh sách, bảng và khối mã gọn đẹp khi xem hướng dẫn plugin";
+    rowLabels_[1] = "2. Cân đối icon & xem README plugin (v2.2.7)";
+    rowSubtitles_[1] = "Icon PET, Apps, Home, Quick Settings đồng đều và hiển thị Markdown README.md";
 
     rowLabels_[2] = "3. Font thẻ nhớ UI & ẩn sách/app theo hồ sơ";
     rowSubtitles_[2] = "Chọn font /fonts/ cho giao diện; nhấn giữ sách hoặc ứng dụng để ẩn theo từng hồ sơ";
