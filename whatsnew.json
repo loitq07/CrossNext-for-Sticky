@@ -2,6 +2,22 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.2.8",
+      "prerelease": true,
+      "vi": [
+        "[Thay đổi trong v2.2.8]",
+        "Ứng dụng thử nghiệm TTS demo (eSpeak-NG qua buzzer): mở tại Apps → TTS demo; hỗ trợ đọc mẫu tiếng Việt, tiếng Anh hoặc file /tts.txt trên thẻ nhớ (UTF-8, tối đa ~4000 byte), nút Dừng, chỉnh âm lượng (0–5) và tốc độ đọc. Âm thanh 22,05 kHz được lọc bỏ âm trầm và phát bằng xung PWM 78,125 kHz qua ngắt timer trên chân buzzer.",
+        "[Bao gồm từ v2.2.7]",
+        "Cân đối tỉ lệ & nét vẽ icon (PET, Apps, Home, Quick Settings, Settings) và hiển thị README.md plugin có định dạng, cùng font thẻ nhớ UI, ẩn mục theo hồ sơ, vùng chạm 3x3 và Thời Tiết."
+      ],
+      "en": [
+        "[Changes in v2.2.8]",
+        "Experimental TTS demo app (eSpeak-NG via buzzer): available under Apps → TTS demo; speaks Vietnamese or English samples or /tts.txt from microSD (UTF-8, up to ~4000 bytes), with Stop, volume (0–5) and speed controls. Outputs 22.05 kHz audio high-pass filtered and driven as 78.125 kHz LEDC PWM duty updates via a hardware timer ISR on the buzzer pin.",
+        "[Included from v2.2.7]",
+        "Balanced 1:1 UI icons (PET, Apps, Home, Quick Settings, Settings), formatted plugin README.md viewer, SD UI fonts, per-profile item hiding, 3x3 Touch Zones and redesigned Weather app."
+      ]
+    },
+    {
       "version": "2.2.7",
       "prerelease": false,
       "vi": [
