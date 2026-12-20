@@ -30,6 +30,9 @@
 #include "pomodoro/PomodoroIcon.h"
 #include "quotes/QuotesActivity.h"
 #include "tools/ToolsActivity.h"
+#if CROSSNEXT_TTS_DEMO
+#include "ttsdemo/TtsDemoActivity.h"
+#endif
 #include "ui/AppCatalogIcons.h"
 #include "ui/ExtraIcons.h"
 #include "ui/ToyboxIcons.h"
@@ -139,6 +142,9 @@ constexpr shelf::Item kApps[] = {
     {"BUS ETA", &caticons::BusEta32, &moduleNotInstalled},
     {"MICRONOTES", &caticons::MicroNotes32, &moduleNotInstalled},
     {"STREAM DECK", &caticons::StreamDeck32, &moduleNotInstalled},
+#if CROSSNEXT_TTS_DEMO  // demo/espeak-buzzer: eSpeak NG through the buzzer
+    {"TTS DEMO", &extra_mic_32, &TtsDemoActivity::create},
+#endif
 };
 
 struct ExtraCatalogIcon {
@@ -550,6 +556,7 @@ const char* label(const char* stableTitle) {
   if (std::strcmp(stableTitle, "Voice Notes") == 0 || std::strcmp(stableTitle, "VOICE NOTES") == 0) {
     return tr(STR_VOICENOTES_SHELF);
   }
+  if (std::strcmp(stableTitle, "TTS DEMO") == 0) return "TTS demo";
   if (std::strcmp(stableTitle, "APP STORE") == 0) {
     return tr(STR_APPSTORE_SHELF);
   }

@@ -17,6 +17,12 @@ class HalBuzzer {
 #endif
 
  public:
+#if FREEINK_CAP_BUZZER && !CROSSPOINT_EMULATED
+  // The one Buzzer that owns the pin, for code that drives it directly (the
+  // TTS demo's PWM PCM player). Callers must leave it attached and silent.
+  static freeink::Buzzer& device() { return instance(); }
+#endif
+
   static void click(uint8_t volume = 1) {
 #if FREEINK_CAP_BUZZER && !CROSSPOINT_EMULATED
     if (!BoardConfig::hasBuzzer()) return;
