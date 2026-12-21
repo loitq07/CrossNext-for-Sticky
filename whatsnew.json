@@ -2,17 +2,19 @@
   "schema": 1,
   "releases": [
     {
-      "version": "2.2.8",
+      "version": "2.2.9",
       "prerelease": true,
       "vi": [
-        "[Thay đổi trong v2.2.8]",
-        "Ứng dụng thử nghiệm TTS demo (eSpeak-NG qua buzzer): mở tại Apps → TTS demo; hỗ trợ đọc mẫu tiếng Việt, tiếng Anh hoặc file /tts.txt trên thẻ nhớ (UTF-8, tối đa ~4000 byte), nút Dừng, chỉnh âm lượng (0–5) và tốc độ đọc. Âm thanh 22,05 kHz được lọc bỏ âm trầm và phát bằng xung PWM 78,125 kHz qua ngắt timer trên chân buzzer.",
+        "[Thay đổi trong v2.2.9]",
+        "Đọc to sách EPUB (eSpeak-NG qua Bluetooth LE Audio): trong trình đọc EPUB, mở thanh công cụ Thêm / Menu → Đọc to (TTS) để nghe đọc toàn trang hiện tại và tự động lật trang sang trang/chương kế tiếp; hỗ trợ Tùy chọn đọc to để đổi giọng (Tự động theo ngôn ngữ sách / VI / EN), tốc độ (130–250 từ/phút), âm lượng (40%–100% qua VCS) và chọn/ghép đôi tai nghe...",
+        "Ứng dụng TTS (LE Audio) trong Kệ Apps: mở Apps → TTS (LE Audio) để quét, ghép đôi, kết nối/quên tai nghe LE Audio, đọc câu mẫu tiếng Việt/Anh hoặc file /tts.txt trên thẻ nhớ; đã bỏ mã phát qua buzzer của v2.2.8.",
         "[Bao gồm từ v2.2.7]",
-        "Cân đối tỉ lệ & nét vẽ icon (PET, Apps, Home, Quick Settings, Settings) và hiển thị README.md plugin có định dạng, cùng font thẻ nhớ UI, ẩn mục theo hồ sơ, vùng chạm 3x3 và Thời Tiết."
+        "Cân đối tỉ lệ & nét vẽ icon (PET, Apps, Home, Quick Settings, Settings), hiển thị README.md plugin có định dạng, font thẻ nhớ UI, ẩn mục theo hồ sơ, vùng chạm 3x3 và Thời Tiết."
       ],
       "en": [
-        "[Changes in v2.2.8]",
-        "Experimental TTS demo app (eSpeak-NG via buzzer): available under Apps → TTS demo; speaks Vietnamese or English samples or /tts.txt from microSD (UTF-8, up to ~4000 bytes), with Stop, volume (0–5) and speed controls. Outputs 22.05 kHz audio high-pass filtered and driven as 78.125 kHz LEDC PWM duty updates via a hardware timer ISR on the buzzer pin.",
+        "[Changes in v2.2.9]",
+        "EPUB Read Aloud (eSpeak-NG over Bluetooth LE Audio): open More / Reader Menu → Read Aloud inside an EPUB to synthesize pages continuously and turn pages automatically across chapters; includes Read Aloud Options for voice (Auto from book metadata / VI / EN), speech rate (130–250 WPM), live VCS volume (40%–100%), and LE Audio earbud pairing; short-press...",
+        "Standalone TTS (LE Audio) app: under Apps → TTS (LE Audio) to scan, pair, connect/forget LE Audio earbuds, play VI/EN samples or /tts.txt from microSD; removed non-working v2.2.8 buzzer output.",
         "[Included from v2.2.7]",
         "Balanced 1:1 UI icons (PET, Apps, Home, Quick Settings, Settings), formatted plugin README.md viewer, SD UI fonts, per-profile item hiding, 3x3 Touch Zones and redesigned Weather app."
       ]
