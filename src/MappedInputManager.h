@@ -159,6 +159,11 @@ class MappedInputManager {
   // the long-press opened. The SDK owns that latch and self-clears it once the
   // contact ends.
   bool wasScreenLongPress(int& x, int& y) const;
+  // Same one-shot long-press, but the contact stays live: isScreenTouchHeld()
+  // keeps tracking the finger so a hold can flow straight into a drag (reader
+  // text selection). The caller owns the lift -- call swallowCurrentTouch() if
+  // the hold ends up opening something a release could tap.
+  bool wasScreenLongPressKeepContact(int& x, int& y) const;
   // A hold the SDK's classifier missed, delivered as an ordinary tap.
   //
   // InputManager::wasTouchTap has NO duration gate (InputManager.cpp:643): it

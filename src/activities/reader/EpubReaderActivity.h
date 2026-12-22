@@ -20,6 +20,7 @@
 #include "ReaderActivity.h"
 #include "ReaderToolbarUi.h"
 #include "apps_local/reader/PageReuse.h"
+#include "clippings/ClippingsManager.h"
 #include "components/OptionPopup.h"
 #include "util/BookDictionarySettings.h"
 
@@ -109,6 +110,8 @@ class EpubReaderActivity final : public ReaderActivity {
   bool showDictionaryMessage = false;
   unsigned long dictionaryMessageTime = 0UL;
   bool showClippingMessage = false;
+  // Set by startClipSelection() once the selection activity is actually pushed.
+  bool clipSelectionStarted = false;
   StrId clippingMessage = StrId::STR_CLIPPING_SAVED;
   unsigned long clippingMessageTime = 0UL;
   bool currentPageBookmarked = false;
@@ -271,6 +274,8 @@ class EpubReaderActivity final : public ReaderActivity {
                           ClipSelectionActivity::Mode mode = ClipSelectionActivity::Mode::Clip,
                           size_t editingIndex = SIZE_MAX);
   void openClippingActions(size_t index);
+  // After a touch selection saves itself: Delete (undo) / Edit / Done.
+  void showSavedClippingActions(size_t index, ClippingsManager::Appended appended, StrId title);
   bool handleReaderTouchActions();
   bool handleTouchZoneAction(touchzone::Action action) override;
   int clippingAtPoint(const Page& page, int x, int y) const;
