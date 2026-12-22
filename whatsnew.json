@@ -2,10 +2,10 @@
   "schema": 1,
   "releases": [
     {
-      "version": "2.2.10",
+      "version": "2.2.12",
       "prerelease": true,
       "vi": [
-        "[Thay đổi trong v2.2.10]",
+        "[Thay đổi trong v2.2.12]",
         "Highlight tự lưu kiểu Plato trên màn hình cảm ứng (ClipSelectionActivity, EpubReaderActivity, MappedInputManager, ClippingsManager): Giữ ngón lên một chữ rồi kéo luôn sang các chữ khác trong một thao tác liền mạch (không cần nhấc tay giữa chừng).",
         "  - Nhấc tay khi chọn từ 2 chữ trở lên: highlight được lưu ngay vào sách và ghi vào /My Clippings.txt, rồi hiện menu Đã lưu trích dẫn với Xóa (hoàn tác cả trong sách lẫn phần vừa ghi ở cuối My Clippings.txt), Sửa đoạn đánh dấu và Xong.",
         "  - Không xung đột với Dịch / Định nghĩa: giữ rồi nhấc trên 1 chữ (kèm vùng đệm 14 px tránh rung tay khi giữ) vẫn mở thanh Dịch / Định nghĩa như cũ và không tự lưu; giữ lên khoảng trắng sẽ nuốt nhả chạm để không nhảy trang nhầm.",
@@ -13,7 +13,7 @@
         "Cân đối tỉ lệ & nét vẽ icon (PET, Apps, Home, Quick Settings, Settings), hiển thị README.md plugin có định dạng, font thẻ nhớ UI, ẩn mục theo hồ sơ, vùng chạm 3x3 và Thời Tiết."
       ],
       "en": [
-        "[Changes in v2.2.10]",
+        "[Changes in v2.2.12]",
         "Plato-style hold-drag-lift auto-save highlights (ClipSelectionActivity, EpubReaderActivity, MappedInputManager, ClippingsManager): Hold on a word and drag continuously in a single gesture without lifting first (wasScreenLongPressKeepContact).",
         "  - Lifting off a multi-word selection (2+ words) saves the highlight immediately to both the book and /My Clippings.txt, then opens a follow-up Clipping Saved popup with Delete (undoes both the saved clipping and the /My Clippings.txt tail append if untouched), Edit, and Done.",
         "  - Single-word Translate / Define preserved: holding and lifting on a single word (protected by a 14 px hold deadzone) still opens the Translate / Define action bar without auto-saving; holding on blank space swallows the release so it never triggers an accidental page tap.",
