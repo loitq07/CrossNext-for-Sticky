@@ -88,7 +88,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "othello", "OTHELLO", "Cờ Lật",
     "Reversi disc-flipping", "Cờ lật Othello Reversi",
-    StoreCategory::Games, "/games", "othello.elf", 2126732, "2076.9 KB", true
+    StoreCategory::Games, "/games", "othello.elf", 138640, "135.4 KB", true
   },
   {
     "chess", "CHESS", "Cờ Vua",
