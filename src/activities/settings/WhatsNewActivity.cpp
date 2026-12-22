@@ -37,16 +37,16 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Cân đối tỉ lệ & nét icon (v2.2.7)";
-    rowSubtitles_[0] = "Icon PET, Apps, Home, Quick Settings và Cài đặt đồng đều kích thước và nét vẽ";
+    rowLabels_[0] = "1. Highlight tự lưu kiểu Plato (beta)";
+    rowSubtitles_[0] = "Giữ ngón rồi kéo liền mạch và nhấc tay để lưu ngay; hiện menu Xóa / Sửa đoạn đánh dấu";
 
-    rowLabels_[1] = "2. Xem README.md plugin có định dạng";
-    rowSubtitles_[1] = "Hiển thị tiêu đề, chữ đậm, danh sách, bảng và khối mã gọn đẹp khi xem hướng dẫn plugin";
+    rowLabels_[1] = "2. Giữ nguyên tra từ / dịch 1 chữ";
+    rowSubtitles_[1] = "Giữ rồi nhấc trên 1 chữ (vùng đệm 14px) vẫn mở Dịch / Định nghĩa, không tự lưu nhầm";
 
-    rowLabels_[2] = "3. Font thẻ nhớ UI & ẩn sách/app theo hồ sơ";
-    rowSubtitles_[2] = "Chọn font /fonts/ cho giao diện; nhấn giữ sách hoặc ứng dụng để ẩn theo từng hồ sơ";
+    rowLabels_[2] = "3. Cân đối icon & xem README plugin (v2.2.7)";
+    rowSubtitles_[2] = "Icon PET/Apps/Home đồng đều, xem README.md có định dạng, font UI thẻ nhớ & ẩn mục";
 
-    rowLabels_[3] = "4. Vùng chạm 3x3, Chạm bất kỳ & Thời Tiết mới";
+    rowLabels_[3] = "4. Vùng chạm 3x3, Chạm bất kỳ & Thời Tiết";
     rowSubtitles_[3] = "Tuỳ biến 3x3 khi đọc, mẫu Chạm bất kỳ (Trang sau) và Thời Tiết v2.2.4+";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
