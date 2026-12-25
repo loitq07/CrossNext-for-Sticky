@@ -3202,28 +3202,33 @@ void EpubReaderActivity::renderContents(Page& content, const int orientedMarginT
       return ESP.getFreeHeap() >= planeBytes + PLANE_BUF_HEADROOM &&
              ESP.getMaxAllocHeap() >= planeBytes + PLANE_BUF_MAX_ALLOC_RESERVE;
     };
+    const bool hasPsram = HalMemory::getPsramHeap().totalBytes > 0;
     auto lsbPlaneBuf = (overlapRefresh && planeBufFits()) ? makeUniqueNoThrow<uint8_t[]>(planeBytes) : nullptr;
     auto msbPlaneBuf = (lsbPlaneBuf && planeBufFits()) ? makeUniqueNoThrow<uint8_t[]>(planeBytes) : nullptr;
-    // Non-overlapping panels can reuse one gray plane in PSRAM (48 KB on X4 Pro).
-    // Keep their internal-RAM scratch fallback when PSRAM is absent or exhausted.
-    const bool usePsramPlane = !overlapRefresh && HalMemory::getPsramHeap().totalBytes > 0;
-    auto psramPlaneBuf = usePsramPlane ? HalMemory::allocatePsram(planeBytes) : HalMemory::PsramBuffer{};
-    if (usePsramPlane && !psramPlaneBuf) {
+    // Use PSRAM when internal SRAM is absent/fragmented (both for non-overlapping
+    // single-plane panels and as fallback for overlapping PSRAM panels like Sticky).
+    auto psramLsbBuf = (!lsbPlaneBuf && hasPsram) ? HalMemory::allocatePsram(planeBytes) : HalMemory::PsramBuffer{};
+    auto psramMsbBuf =
+        (overlapRefresh && !msbPlaneBuf && (lsbPlaneBuf || psramLsbBuf) && hasPsram)
+            ? HalMemory::allocatePsram(planeBytes)
+            : HalMemory::PsramBuffer{};
+    if (hasPsram && !lsbPlaneBuf && !psramLsbBuf) {
       LOG_ERR("ERS", "OOM: grayscale PSRAM plane (%u bytes); using strip scratch", static_cast<unsigned>(planeBytes));
     }
-    uint8_t* const planeBuf = lsbPlaneBuf ? lsbPlaneBuf.get() : psramPlaneBuf.get();
+    uint8_t* const planeBuf = lsbPlaneBuf ? lsbPlaneBuf.get() : psramLsbBuf.get();
+    uint8_t* const secondPlaneBuf = msbPlaneBuf ? msbPlaneBuf.get() : psramMsbBuf.get();
 
     if (planeBuf) {
       renderPlaneToBuffer(true, planeBuf);
-      if (msbPlaneBuf) renderPlaneToBuffer(false, msbPlaneBuf.get());
+      if (secondPlaneBuf) renderPlaneToBuffer(false, secondPlaneBuf);
       const auto tGrayRender = millis();
 
       renderer.waitRefreshComplete();
       const auto tWait = millis();
 
       renderer.writeGrayscalePlaneStrip(true, planeBuf, 0, gh);
-      if (msbPlaneBuf) {
-        renderer.writeGrayscalePlaneStrip(false, msbPlaneBuf.get(), 0, gh);
+      if (secondPlaneBuf) {
+        renderer.writeGrayscalePlaneStrip(false, secondPlaneBuf, 0, gh);
       } else {
         renderPlaneToBuffer(false, planeBuf);
         renderer.writeGrayscalePlaneStrip(false, planeBuf, 0, gh);
@@ -3241,7 +3246,7 @@ void EpubReaderActivity::renderContents(Page& content, const int orientedMarginT
               "Page render (buffered): prewarm=%lums bw_render=%lums display=%lums gray_render=%lums "
               "wait=%lums gray_write=%lums gray_display=%lums cleanup=%lums total=%lums (planes buffered: %d)",
               tPrewarm - t0, tBwRender - tPrewarm, tDisplay - tBwRender, tGrayRender - tDisplay, tWait - tGrayRender,
-              tGrayWrite - tWait, tGrayDisplay - tGrayWrite, tEnd - tGrayDisplay, tEnd - t0, msbPlaneBuf ? 2 : 1);
+              tGrayWrite - tWait, tGrayDisplay - tGrayWrite, tEnd - tGrayDisplay, tEnd - t0, secondPlaneBuf ? 2 : 1);
     } else {
       auto scratch = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(gwBytes) * STRIP_ROWS);
       renderer.waitRefreshComplete();

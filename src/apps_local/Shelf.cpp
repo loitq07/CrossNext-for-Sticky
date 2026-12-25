@@ -37,6 +37,9 @@
 #include "ui/NavigationIcons.h"
 #include "wallpapers/WallpapersActivity.h"
 #include "words/WordsActivity.h"
+#if CROSSNEXT_SHELF_VOICE_NOTES
+#include "voicenotes/VoiceNotesActivity.h"
+#endif
 
 namespace {
 
@@ -102,8 +105,8 @@ constexpr shelf::Item kApps[] = {
     {"HABITS", &navicons::Check32, &moduleNotInstalled},
     {"TO DO LIST", &navicons::List32, &NotesActivity::createTodo},
     {"NOTES", &navicons::Note32, &NotesActivity::create},
-#if CROSSNEXT_SHELF_VOICE_NOTES  // hidden while recording/transcription are fixed
-    {"VOICE NOTES", &extra_mic_32, &moduleNotInstalled},
+#if CROSSNEXT_SHELF_VOICE_NOTES
+    {"VOICE NOTES", &extra_mic_32, &voicenotes::VoiceNotesActivity::create},
 #endif
     {"POMODORO", &navicons::Timer32, &moduleNotInstalled},
     {"WALLPAPERS", &navicons::Image32, &WallpapersActivity::create},

@@ -28,10 +28,11 @@ class HalPowerManager {
  public:
 #if BOARD_HAS_PSRAM
   static constexpr int LOW_POWER_FREQ = 80;  // MHz
+  static constexpr unsigned long IDLE_POWER_SAVING_MS = 1500;  // ms
 #else
   static constexpr int LOW_POWER_FREQ = 10;  // MHz
+  static constexpr unsigned long IDLE_POWER_SAVING_MS = 300;   // ms
 #endif
-  static constexpr unsigned long IDLE_POWER_SAVING_MS = 300;  // ms
   static constexpr unsigned long BATTERY_POLL_MS = 1500;      // ms
 
   void begin();

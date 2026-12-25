@@ -82,11 +82,6 @@ void VoiceNotesActivity::startRecording() {
 
   if (config_.apiKey.empty()) {
     loadConfig(config_);
-    if (config_.apiKey.empty()) {
-      state_ = State::READY;
-      requestUpdate();
-      return;
-    }
   }
 
   if (!recorder_.startRecording()) {
@@ -104,9 +99,27 @@ void VoiceNotesActivity::startRecording() {
   requestUpdate();
 }
 
+std::string VoiceNotesActivity::saveAudioMemo() {
+  Storage.ensureDirectoryExists("/notes");
+
+  char filename[64];
+  const time_t now = time(nullptr);
+  struct tm t;
+  if (now > 1600000000 && localtime_r(&now, &t)) {
+    std::snprintf(filename, sizeof(filename), "/notes/Voice_%04d-%02d-%02d_%02d%02d%02d.wav", t.tm_year + 1900,
+                  t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec);
+  } else {
+    std::snprintf(filename, sizeof(filename), "/notes/Voice_Memo_%lu.wav", static_cast<unsigned long>(millis() / 1000));
+  }
+
+  if (recorder_.saveWav(filename)) {
+    return filename;
+  }
+  return {};
+}
+
 void VoiceNotesActivity::finishRecordingAndTranscribe() {
   recorder_.stopRecording();
-  recorder_.saveWav("/notes/last_recording.wav");
 
   const uint32_t dur = recorder_.durationMs();
   if (dur < 1200) {
@@ -122,6 +135,22 @@ void VoiceNotesActivity::finishRecordingAndTranscribe() {
             static_cast<long>(recorder_.maxPeak()), static_cast<unsigned>(recorder_.recordedSamples()));
     state_ = State::ERROR_STATE;
     errorMessage_ = tr(STR_VOICE_ERR_SILENCE);
+    requestUpdate();
+    return;
+  }
+
+  const std::string wavPath = saveAudioMemo();
+  if (!wavPath.empty()) {
+    lastSavedPath_ = wavPath;
+  }
+
+  // Offline voice memo mode when no Groq API key is configured.
+  if (config_.apiKey.empty()) {
+    char msg[160];
+    std::snprintf(msg, sizeof(msg), "Offline voice memo (%us). Set Groq API key in /settings/voice_ai.json for text transcription.",
+                  static_cast<unsigned>(dur / 1000));
+    transcribedText_ = msg;
+    state_ = State::RESULT;
     requestUpdate();
     return;
   }
@@ -146,8 +175,12 @@ void VoiceNotesActivity::finishRecordingAndTranscribe() {
   }
 
   if (WiFi.status() != WL_CONNECTED) {
-    state_ = State::ERROR_STATE;
-    errorMessage_ = tr(STR_VOICE_ERR_NO_WIFI);
+    // Preserve the recorded audio memo even when Wi-Fi is offline.
+    char msg[160];
+    std::snprintf(msg, sizeof(msg), "Wi-Fi offline - audio memo saved (%us).",
+                  static_cast<unsigned>(dur / 1000));
+    transcribedText_ = msg;
+    state_ = State::RESULT;
     requestUpdate();
     return;
   }
@@ -285,11 +318,7 @@ void VoiceNotesActivity::handleInput() {
   if (confirmPressed) {
     haptic_feedback::touchAction();
     if (state_ == State::READY) {
-      if (config_.apiKey.empty()) {
-        handleReloadConfig();
-      } else {
-        startRecording();
-      }
+      startRecording();
     } else if (state_ == State::RECORDING) {
       if (millis() - recordingStartMs_ >= 1200) {
         finishRecordingAndTranscribe();
@@ -369,47 +398,50 @@ void VoiceNotesActivity::render(RenderLock&&) {
   switch (state_) {
     case State::READY: {
       if (config_.apiKey.empty()) {
-        // --- SETUP GUIDE SCREEN ---
-        const auto noticeRect = fui::makeRect(startX, body.y + 4, contentW, 44);
-        dashboard::button(screen, noticeRect, tr(STR_VOICE_KEY_REQ), ActionReload, 0, true);
+        // --- OFFLINE MEMO + SETUP GUIDE SCREEN ---
+        const auto recBox = fui::makeRect(startX, body.y + 6, contentW, 68);
+        dashboard::action(screen, recBox, tr(STR_VOICE_START_REC), ActionRecord, &extra_mic_32, true);
 
-        const int guideH = std::min(400, static_cast<int>(body.height) - 180);
-        const auto guideBox = fui::makeRect(startX, noticeRect.bottom() + 12, contentW, guideH);
+        const auto noticeRect = fui::makeRect(startX, recBox.bottom() + 10, contentW, 40);
+        dashboard::button(screen, noticeRect, tr(STR_VOICE_KEY_REQ), ActionReload, 0, false);
+
+        const int guideH = std::min(280, static_cast<int>(body.height) - 260);
+        const auto guideBox = fui::makeRect(startX, noticeRect.bottom() + 10, contentW, guideH);
         dashboard::frame(screen, guideBox, 2);
 
-        int textY = guideBox.y + 14;
+        int textY = guideBox.y + 12;
         const int innerW = guideBox.width - 24;
         const int innerX = guideBox.x + 12;
 
         // Step 1
-        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 24), tr(STR_VOICE_STEP1_TITLE), pixelui::kSmall,
+        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 22), tr(STR_VOICE_STEP1_TITLE), pixelui::kSmall,
                         fui::TextAlign::Left);
-        textY += 26;
-        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 54), tr(STR_VOICE_STEP1_BODY),
+        textY += 22;
+        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 44), tr(STR_VOICE_STEP1_BODY),
                          fui::TextAlign::Left, 3);
-        textY += 62;
+        textY += 50;
 
         // Step 2
-        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 24), tr(STR_VOICE_STEP2_TITLE), pixelui::kSmall,
+        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 22), tr(STR_VOICE_STEP2_TITLE), pixelui::kSmall,
                         fui::TextAlign::Left);
-        textY += 26;
-        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 54), tr(STR_VOICE_STEP2_BODY),
+        textY += 22;
+        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 44), tr(STR_VOICE_STEP2_BODY),
                          fui::TextAlign::Left, 3);
-        textY += 62;
+        textY += 50;
 
         // Step 3
-        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 24), tr(STR_VOICE_STEP3_TITLE), pixelui::kSmall,
+        dashboard::text(screen, fui::makeRect(innerX, textY, innerW, 22), tr(STR_VOICE_STEP3_TITLE), pixelui::kSmall,
                         fui::TextAlign::Left);
-        textY += 26;
-        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 54), tr(STR_VOICE_STEP3_BODY),
+        textY += 22;
+        dashboard::prose(screen, fui::makeRect(innerX, textY, innerW, 44), tr(STR_VOICE_STEP3_BODY),
                          fui::TextAlign::Left, 3);
 
         // Action Reload Button
-        const auto reloadRect = fui::makeRect(startX, guideBox.bottom() + 16, contentW, 58);
-        dashboard::action(screen, reloadRect, tr(STR_VOICE_KEY_RELOAD), ActionReload, nullptr, true);
+        const auto reloadRect = fui::makeRect(startX, guideBox.bottom() + 12, contentW, 52);
+        dashboard::action(screen, reloadRect, tr(STR_VOICE_KEY_RELOAD), ActionReload, nullptr, false);
 
         // Back to Menu Button
-        const auto backRect = fui::makeRect(startX, reloadRect.bottom() + 12, contentW, 46);
+        const auto backRect = fui::makeRect(startX, reloadRect.bottom() + 10, contentW, 46);
         dashboard::button(screen, backRect, tr(STR_VOICE_BACK_MENU), ActionBack, 0, false);
       } else {
         // --- READY SCREEN ---

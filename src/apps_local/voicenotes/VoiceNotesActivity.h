@@ -44,6 +44,7 @@ class VoiceNotesActivity final : public Activity {
   void startRecording();
   void finishRecordingAndTranscribe();
   void cancelRecording();
+  std::string saveAudioMemo();
   void saveTranscribedNote();
   void handleReloadConfig();
 
