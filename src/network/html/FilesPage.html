@@ -569,6 +569,7 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.06);
     }
 
+    .select-item, #selectAllCheckbox { cursor: pointer; }
     .grid-checkbox { position: absolute; top: 0.75rem; left: 0.75rem; }
     .grid-icon { font-size: 2.5rem; margin: 0.75rem 0; color: hsl(var(--foreground)); }
     .grid-icon-link {
@@ -1871,7 +1872,13 @@
   }
 
   function onRowCheckboxChange() {
+    const allItems = document.querySelectorAll('.select-item');
     const selected = document.querySelectorAll('.select-item:checked');
+    const selectAll = document.getElementById('selectAllCheckbox');
+    if (selectAll) {
+      selectAll.checked = allItems.length > 0 && selected.length === allItems.length;
+      selectAll.indeterminate = selected.length > 0 && selected.length < allItems.length;
+    }
     const btn = document.getElementById('btnDeleteSelected');
     const btnText = document.getElementById('btnDeleteSelectedText');
     if (btn) {
@@ -6297,8 +6304,6 @@ function retryAllFailedUploads() {
   hydrate();
 
 </script>
-
-<!--#include file="shared/FileManager.html.inc" -->
 </body>
 </html>
 
