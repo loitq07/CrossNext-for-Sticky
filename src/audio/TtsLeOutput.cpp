@@ -1,6 +1,6 @@
 #include "AudioConfig.h"
 
-#if CROSSFADE_AUDIO && CROSSFADE_AUDIO_LE
+#if CROSSFADE_AUDIO
 
 #include "AudioOutput.h"
 
@@ -14,19 +14,22 @@
 #include <cstring>
 
 #include "AudioLog.h"
+
+#if CROSSFADE_AUDIO_LE
 #include "LeAudioStream.h"
 #include "LeLc3.h"
 
 // Required by src/leaudio/manager.cpp HookSetup.
 void (*audioEarbudsRouteHook)(bool earbuds) = nullptr;
+#endif
 
 namespace audio {
 namespace {
 
 constexpr uint32_t kRingBytes = 96000;  // 500 ms at 48 kHz 16-bit stereo
-constexpr uint32_t kStreamStartWaitMs = 3000;
 constexpr unsigned long kStatsEveryMs = 10000;
 
+#if CROSSFADE_AUDIO_LE
 LeStream g_leStream;
 Lc3Encoder g_lc3;
 
@@ -70,6 +73,10 @@ const char* stateName(const LeBudState s) {
 void leFeederTask(void*) {
   Output& out = Output::get();
   for (;;) {
+    if (out.route() != OutputRoute::LeAudio) {
+      vTaskDelay(pdMS_TO_TICKS(20));
+      continue;
+    }
     const FeedStep step = out.leFeedOnce();
     switch (step) {
       case FeedStep::Sent:
@@ -99,16 +106,131 @@ void leEncoderTask(void*) {
     vTaskDelay(pdMS_TO_TICKS(2));
   }
 }
+#endif
 
 }  // namespace
 
+#if CROSSFADE_AUDIO_LE
 __attribute__((weak)) LeLink* defaultLeLink() { return nullptr; }
+#endif
 
 Output& Output::get() {
   static Output instance;
   return instance;
 }
 
+bool Output::allocRing() {
+  if (ringMem_) return true;
+  ringMem_ = static_cast<uint8_t*>(allocate(kRingBytes));
+  if (!ringMem_) {
+    log::line("audio: no memory for ring buffer");
+    return false;
+  }
+  ring_.init(ringMem_, kRingBytes);
+  return true;
+}
+
+bool Output::setRoute(const OutputRoute r) {
+  if (r == route_.load()) return true;
+  if (r == OutputRoute::Usb && !supportsWiredUsb()) return false;
+  if (r == OutputRoute::LeAudio && !supportsLeAudio()) return false;
+  // Once USB OTG takes the PHY or LE radio is running in this boot, switching requires reboot.
+  if (r == OutputRoute::LeAudio && usbStarted_.load()) return false;
+  if (r == OutputRoute::Usb && leStarted_.load()) {
+    if (LeLink* link = leLink()) {
+      if (link->radioUp()) return false;
+    }
+  }
+  flushAndStop();
+  route_.store(r);
+  return true;
+}
+
+uint32_t Output::streamSampleRate() const {
+  if (route_.load() == OutputRoute::Usb && supportsWiredUsb()) {
+    return usbStreamRate();
+  }
+#if CROSSFADE_AUDIO_LE
+  return le::kRate;
+#else
+  return 48000;
+#endif
+}
+
+#if !(CROSSFADE_AUDIO_USB && CROSSFADE_AUDIO_WIRED)
+OutputState Output::usbState() const { return OutputState::Unavailable; }
+void Output::usbProduct(char* out, size_t len) const {
+  if (out && len) out[0] = '\0';
+}
+bool Output::usbStart() { return false; }
+#endif
+
+bool Output::startRoute() {
+  if (route_.load() == OutputRoute::Usb && supportsWiredUsb()) return usbStart();
+#if CROSSFADE_AUDIO_LE
+  return leStart();
+#else
+  return false;
+#endif
+}
+
+bool Output::openAndStartStream(const std::atomic<bool>& abort, const uint32_t timeoutMs) {
+  if (route_.load() == OutputRoute::Usb && supportsWiredUsb()) {
+    return usbOpenAndStartStream(abort, timeoutMs);
+  }
+#if CROSSFADE_AUDIO_LE
+  return leOpenAndStartStream(abort, timeoutMs);
+#else
+  (void)abort;
+  (void)timeoutMs;
+  return false;
+#endif
+}
+
+void Output::writeStereo(const int16_t* stereo, uint32_t frames, const std::atomic<bool>& abort) {
+  if (!stereo || frames == 0 || !running_.load()) return;
+  const uint8_t* p = reinterpret_cast<const uint8_t*>(stereo);
+  uint32_t leftBytes = frames * 4u;
+  while (leftBytes > 0 && !abort.load() && running_.load()) {
+    const uint32_t wrote = ring_.write(p, leftBytes);
+    p += wrote;
+    leftBytes -= wrote;
+    if (leftBytes > 0) vTaskDelay(pdMS_TO_TICKS(5));
+  }
+}
+
+void Output::drain(const std::atomic<bool>& abort) {
+  if (route_.load() == OutputRoute::Usb && supportsWiredUsb()) {
+    usbDrain(abort);
+    return;
+  }
+#if CROSSFADE_AUDIO_LE
+  leDrain(abort);
+#else
+  (void)abort;
+#endif
+}
+
+void Output::flushAndStop() {
+  if (route_.load() == OutputRoute::Usb && supportsWiredUsb()) {
+    usbFlushAndStop();
+    return;
+  }
+#if CROSSFADE_AUDIO_LE
+  leFlushAndStop();
+#else
+  running_ = false;
+  ring_.clear();
+  feedHeldFrames_ = 0;
+#endif
+}
+
+void Output::setVolume(const int percent) {
+  const int p = std::max(0, std::min(100, percent));
+  volume_.store(p);
+}
+
+#if CROSSFADE_AUDIO_LE
 LeStream& Output::leStream() { return g_leStream; }
 
 Lc3Encoder& leDefaultLc3() { return g_lc3; }
@@ -120,20 +242,9 @@ void Output::setLeLink(LeLink* link) {
 
 LeLink* Output::leLink() const { return g_leStream.link(); }
 
-void Output::setVolume(const int percent) {
-  const int p = std::max(0, std::min(100, percent));
-  volume_.store(p);
-}
-
 bool Output::leStart() {
-  if (!ringMem_) {
-    ringMem_ = static_cast<uint8_t*>(allocate(kRingBytes));
-    if (!ringMem_) {
-      log::line("earbuds: no memory for audio ring");
-      return false;
-    }
-    ring_.init(ringMem_, kRingBytes);
-  }
+  if (route_.load() != OutputRoute::LeAudio && usbStarted_.load()) return false;
+  if (!allocRing()) return false;
   if (!g_leStream.init()) {
     log::line("earbuds: no memory for LE stream FIFO");
     return false;
@@ -147,7 +258,7 @@ bool Output::leStart() {
   return g_leStream.link() != nullptr;
 }
 
-bool Output::openAndStartStream(const std::atomic<bool>& abort, const uint32_t timeoutMs) {
+bool Output::leOpenAndStartStream(const std::atomic<bool>& abort, const uint32_t timeoutMs) {
   if (!leStart()) return false;
   LeLink* link = leLink();
   if (!link) return false;
@@ -175,7 +286,6 @@ bool Output::openAndStartStream(const std::atomic<bool>& abort, const uint32_t t
       log::line("earbuds TTS stream ready in %lu ms (lanes=%u)", millis() - t0, lanes);
       return true;
     }
-    // Abort early if link stopped trying (failed / gave up / wifi blocked).
     if (ls.wifi || !ls.available) break;
     if (!ls.saved && !budPresent(ls.bud[0]) && !budPresent(ls.bud[1])) break;
     const bool anyBusy = (ls.bud[0].state == LeBudState::Searching || ls.bud[0].state == LeBudState::Connecting ||
@@ -190,19 +300,7 @@ bool Output::openAndStartStream(const std::atomic<bool>& abort, const uint32_t t
   return false;
 }
 
-void Output::writeStereo(const int16_t* stereo, uint32_t frames, const std::atomic<bool>& abort) {
-  if (!stereo || frames == 0 || !running_.load()) return;
-  const uint8_t* p = reinterpret_cast<const uint8_t*>(stereo);
-  uint32_t leftBytes = frames * 4u;
-  while (leftBytes > 0 && !abort.load() && running_.load()) {
-    const uint32_t wrote = ring_.write(p, leftBytes);
-    p += wrote;
-    leftBytes -= wrote;
-    if (leftBytes > 0) vTaskDelay(pdMS_TO_TICKS(5));
-  }
-}
-
-void Output::drain(const std::atomic<bool>& abort) {
+void Output::leDrain(const std::atomic<bool>& abort) {
   const unsigned long t0 = millis();
   while (!abort.load() && running_.load() && millis() - t0 < 2500) {
     if (ring_.available() == 0 && feedHeldFrames_ == 0 && g_leStream.queuedMs() == 0) break;
@@ -212,7 +310,7 @@ void Output::drain(const std::atomic<bool>& abort) {
   if (LeLink* link = leLink()) link->stopStream();
 }
 
-void Output::flushAndStop() {
+void Output::leFlushAndStop() {
   running_ = false;
   for (int i = 0; i < 100 && leFeederBusy_.load(); i++) vTaskDelay(pdMS_TO_TICKS(2));
   ring_.clear();
@@ -394,7 +492,10 @@ void Output::lePlatformEncoderRelease() {
   Lc3Encoder::stopHelper();
   g_lc3.release();
 }
+#else
+void Output::releaseEncoderIfOff() {}
+#endif
 
 }  // namespace audio
 
-#endif  // CROSSFADE_AUDIO && CROSSFADE_AUDIO_LE
+#endif  // CROSSFADE_AUDIO

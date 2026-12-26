@@ -25,6 +25,7 @@ class EspeakTts {
 
   State state() const { return state_.load(); }
   uint32_t changes() const { return changes_.load(); }
+  bool lastSpeakFailed() const { return speakFailed_.load(); }
   const char* lastError() const { return error_; }
   std::string lastNote() const;
 
@@ -52,6 +53,7 @@ class EspeakTts {
   std::atomic<bool> abort_{false};
   std::atomic<bool> quit_{false};
   std::atomic<bool> done_{true};
+  std::atomic<bool> speakFailed_{false};
   std::atomic<int> rate_{150};
   mutable std::mutex mutex_;
   std::unique_ptr<Request> pending_;

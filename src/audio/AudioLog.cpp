@@ -1,6 +1,6 @@
 #include "AudioConfig.h"
 
-#if CROSSFADE_AUDIO && CROSSFADE_AUDIO_LE
+#if CROSSFADE_AUDIO
 
 #include "AudioLog.h"
 

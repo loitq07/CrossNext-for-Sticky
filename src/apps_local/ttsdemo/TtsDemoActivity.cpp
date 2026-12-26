@@ -12,6 +12,7 @@
 #include <new>
 
 #include "../../MappedInputManager.h"
+#include "../../components/UITheme.h"
 #include "../../fontIds.h"
 #include "../Shelf.h"
 #include "../ui/PixelMenuTheme.h"
@@ -23,16 +24,16 @@
 namespace {
 using ttsdemo::EspeakTts;
 
-constexpr int kW = 480;
+constexpr int kMaxBaseW = 480;
 constexpr int kMargin = 20;
 constexpr size_t kMaxFileBytes = 4000;
 constexpr const char* kFilePath = "/tts.txt";
 
 const char* const kSampleVi =
-    "Xin chào. Đây là bản thử đọc văn bản bằng eSpeak, phát qua tai nghe Bluetooth L E Audio. "
+    "Xin chào. Đây là bản thử đọc văn bản bằng eSpeak, phát qua CrossNext TTS. "
     "Một, hai, ba, bốn, năm.";
 const char* const kSampleEn =
-    "Hello! This is a text to speech demo, playing over Bluetooth L E Audio earbuds. "
+    "Hello! This is a text to speech demo, playing on CrossNext TTS. "
     "One, two, three, four, five.";
 
 bool inRect(int px, int py, int x, int y, int w, int h) { return px >= x && px < x + w && py >= y && py < y + h; }
@@ -141,6 +142,13 @@ std::unique_ptr<Activity> TtsDemoActivity::create(GfxRenderer& renderer, MappedI
   return std::unique_ptr<Activity>(app);
 }
 
+TtsDemoActivity::Rect TtsDemoActivity::contentArea() const {
+  const ::Rect safe = UITheme::getContentArea(renderer);
+  const int w = std::min(kMaxBaseW, safe.width);
+  const int x = safe.x + std::max(0, (safe.width - w) / 2);
+  return {x, safe.y, w, safe.height};
+}
+
 void TtsDemoActivity::onEnter() {
   Activity::onEnter();
   savedOrientation_ = renderer.getOrientation();
@@ -150,11 +158,16 @@ void TtsDemoActivity::onEnter() {
   note_ = "";
   fullRefresh_ = true;
 
-  audio::Output::get().leStart();
-  leaudio::playerScreen(true);
+  auto& out = audio::Output::get();
+  if (out.route() == audio::OutputRoute::LeAudio) {
+    out.leStart();
+    leaudio::playerScreen(true);
+  }
   EspeakTts::instance().begin();
   seenTtsChanges_ = EspeakTts::instance().changes();
-  seenVolume_ = audio::Output::get().volume();
+  seenVolume_ = out.volume();
+  seenUsbState_ = out.usbState();
+  seenUsbStarted_ = out.usbHostStarted();
   if (audio::LeLink* link = audio::defaultLeLink()) {
     audio::LeLinkStatus ls;
     link->status(ls);
@@ -166,7 +179,9 @@ void TtsDemoActivity::onEnter() {
 void TtsDemoActivity::onExit() {
   leaudio::playerScreen(false);
   EspeakTts::instance().end();
-  leaudio::off();
+  if (!audio::Output::supportsWiredUsb() || audio::Output::get().route() == audio::OutputRoute::LeAudio) {
+    leaudio::off();
+  }
   renderer.setOrientation(savedOrientation_);
   Activity::onExit();
 }
@@ -176,48 +191,63 @@ bool TtsDemoActivity::skipLoopDelay() {
   return s == EspeakTts::State::Speaking || s == EspeakTts::State::Loading || leaudio::busy();
 }
 
-bool TtsDemoActivity::preventAutoSleep() { return skipLoopDelay(); }
+bool TtsDemoActivity::preventAutoSleep() { return skipLoopDelay() || audio::Output::get().isStreaming(); }
 
 TtsDemoActivity::Rect TtsDemoActivity::button(int id) const {
-  constexpr int kWide = kW - 2 * kMargin;
+  const Rect a = contentArea();
+  const int wide = a.w - 2 * kMargin;
+  const int x0 = a.x + kMargin;
+  const int y0 = a.y;
+  const int btnW1 = (wide - 20) * 38 / 100;
+  const int btnW2 = (wide - 20) * 32 / 100;
+  const int btnW3 = wide - 20 - btnW1 - btnW2;
+
   switch (id) {
+    case SwitchRoute:
+      return audio::Output::supportsWiredUsb() ? Rect{a.x + a.w - kMargin - 118, y0 + 70, 108, 34} : Rect{0, 0, 0, 0};
     case ChooseDev:
-      return {kMargin, 174, 168, 48};
+      return {x0, y0 + 152, btnW1, 46};
     case ConnAction:
-      return {kMargin + 178, 174, 132, 48};
+      return {x0 + btnW1 + 10, y0 + 152, btnW2, 46};
     case ForgetDev:
-      return {kMargin + 320, 174, 120, 48};
+      return {x0 + btnW1 + btnW2 + 20, y0 + 152, btnW3, 46};
     case SayVi:
-      return {kMargin, 240, kWide, 62};
+      return {x0, y0 + 216, wide, 58};
     case SayEn:
-      return {kMargin, 314, kWide, 62};
+      return {x0, y0 + 284, wide, 58};
     case SayFile:
-      return {kMargin, 388, kWide, 62};
+      return {x0, y0 + 352, wide, 58};
     case Stop:
-      return {kMargin, 462, kWide, 56};
+      return {x0, y0 + 420, wide, 52};
     case VolDown:
-      return {kMargin, 540, 96, 58};
+      return {x0, y0 + 484, 96, 54};
     case VolUp:
-      return {kW - kMargin - 96, 540, 96, 58};
+      return {a.x + a.w - kMargin - 96, y0 + 484, 96, 54};
     case RateDown:
-      return {kMargin, 612, 96, 58};
+      return {x0, y0 + 548, 96, 54};
     case RateUp:
-      return {kW - kMargin - 96, 612, 96, 58};
+      return {a.x + a.w - kMargin - 96, y0 + 548, 96, 54};
     default:
       return {0, 0, 0, 0};
   }
 }
 
 TtsDemoActivity::Rect TtsDemoActivity::deviceRowRect(int index) const {
-  return {kMargin, 120 + index * 70, kW - 2 * kMargin, 60};
+  const Rect a = contentArea();
+  return {a.x + kMargin, a.y + 112 + index * 66, a.w - 2 * kMargin, 56};
 }
 
-TtsDemoActivity::Rect TtsDemoActivity::searchAgainRect() const { return {kMargin, 706, kW - 2 * kMargin, 60}; }
+TtsDemoActivity::Rect TtsDemoActivity::searchAgainRect() const {
+  const Rect a = contentArea();
+  return {a.x + kMargin, a.y + a.h - 72, a.w - 2 * kMargin, 56};
+}
 
 void TtsDemoActivity::leave() {
   leaudio::playerScreen(false);
   EspeakTts::instance().end();
-  leaudio::off();
+  if (!audio::Output::supportsWiredUsb() || audio::Output::get().route() == audio::OutputRoute::LeAudio) {
+    leaudio::off();
+  }
   shelf::leave(renderer, mappedInput);
 }
 
@@ -276,15 +306,47 @@ void TtsDemoActivity::sayFile() {
 void TtsDemoActivity::press(int id) {
   auto& tts = EspeakTts::instance();
   auto& out = audio::Output::get();
+  const bool usbRoute = audio::Output::supportsWiredUsb() && out.route() == audio::OutputRoute::Usb;
   audio::LeLink* link = audio::defaultLeLink();
   audio::LeLinkStatus ls;
   if (link) link->status(ls);
 
   switch (id) {
+    case SwitchRoute: {
+      if (!audio::Output::supportsWiredUsb()) return;
+      const auto next = usbRoute ? audio::OutputRoute::LeAudio : audio::OutputRoute::Usb;
+      if (!out.setRoute(next)) {
+        note_ = "Cần khởi động lại máy để đổi USB <-> BLE";
+        requestUpdate();
+        return;
+      }
+      if (next == audio::OutputRoute::LeAudio) {
+        out.leStart();
+        leaudio::playerScreen(true);
+        note_ = "Đã chuyển sang Bluetooth LE Audio";
+      } else {
+        leaudio::playerScreen(false);
+        note_ = "Đã chuyển sang tai nghe USB-C";
+      }
+      break;
+    }
     case ChooseDev:
+      if (usbRoute) {
+        if (out.usbStart()) {
+          note_ = "USB Host đã bật, hãy cắm tai nghe USB-C";
+        } else {
+          const char* err = out.usbLastError();
+          note_ = (err && err[0]) ? err : "Không bật được USB Host";
+        }
+        break;
+      }
       openDevices();
       return;
     case ConnAction: {
+      if (usbRoute) {
+        press(SwitchRoute);
+        return;
+      }
       if (!link || ls.wifi) return;
       const auto line = audio::leStatusLine(ls);
       const auto act = audio::leRowAction(line);
@@ -300,7 +362,7 @@ void TtsDemoActivity::press(int id) {
       break;
     }
     case ForgetDev:
-      if (link && ls.saved && !ls.wifi) link->forget();
+      if (!usbRoute && link && ls.saved && !ls.wifi) link->forget();
       break;
     case SayVi:
       note_ = "Đọc mẫu tiếng Việt...";
@@ -365,10 +427,21 @@ void TtsDemoActivity::loop() {
       needDraw = true;
     }
 
-    const int vol = audio::Output::get().volume();
+    auto& out = audio::Output::get();
+    const int vol = out.volume();
     if (vol != seenVolume_) {
       seenVolume_ = vol;
       needDraw = true;
+    }
+
+    if (audio::Output::supportsWiredUsb()) {
+      const auto usbSt = out.usbState();
+      const bool usbOn = out.usbHostStarted();
+      if (usbSt != seenUsbState_ || usbOn != seenUsbStarted_) {
+        seenUsbState_ = usbSt;
+        seenUsbStarted_ = usbOn;
+        needDraw = true;
+      }
     }
 
     if (audio::LeLink* link = audio::defaultLeLink()) {
@@ -400,7 +473,8 @@ void TtsDemoActivity::loop() {
 
   int tx = 0, ty = 0;
   if (!mappedInput.wasScreenTapped(tx, ty)) return;
-  if (inRect(tx, ty, 0, 0, 100, 64)) {
+  const Rect area = contentArea();
+  if (inRect(tx, ty, 0, 0, area.x + 110, area.y + 64)) {
     if (view_ == View::Devices) {
       view_ = View::Main;
       fullRefresh_ = true;
@@ -433,7 +507,7 @@ void TtsDemoActivity::loop() {
 
   for (int id = 0; id < Count; ++id) {
     const Rect r = button(id);
-    if (inRect(tx, ty, r.x, r.y, r.w, r.h)) {
+    if (r.w > 0 && inRect(tx, ty, r.x, r.y, r.w, r.h)) {
       press(id);
       return;
     }
@@ -442,13 +516,14 @@ void TtsDemoActivity::loop() {
 
 void TtsDemoActivity::render(RenderLock&&) {
   renderer.clearScreen();
+  const Rect a = contentArea();
 
   if (view_ == View::Devices) {
     pixelui::drawHeader(renderer, "Chọn tai nghe LE Audio", true);
     const char* sub = discovering_ ? "Đang quét thiết bị LE Audio gần đây..."
                       : deviceCount_ == 0 ? "Không thấy tai nghe LE Audio (hãy bật chế độ ghép đôi)."
                                           : "Chạm để chọn và ghép đôi:";
-    renderer.drawText(UI_10_FONT_ID, kMargin, 78, sub, true);
+    renderer.drawText(UI_10_FONT_ID, a.x + kMargin, a.y + 74, sub, true);
 
     for (int i = 0; i < deviceCount_ && i < kMaxDevices; ++i) {
       const Rect r = deviceRowRect(i);
@@ -460,10 +535,10 @@ void TtsDemoActivity::render(RenderLock&&) {
       }
       const char* tag = d.chosen ? "Đã chọn" : d.saved ? "Đã lưu" : d.pair ? "Tai nghe đôi" : "";
       const char* name = d.name[0] ? d.name : "(Không tên)";
-      renderer.drawText(UI_12_FONT_ID, r.x + 14, r.y + 14, name, !d.chosen);
+      renderer.drawText(UI_12_FONT_ID, r.x + 14, r.y + 12, name, !d.chosen);
       if (tag[0]) {
         const int tw = renderer.getTextWidth(UI_10_FONT_ID, tag);
-        renderer.drawText(UI_10_FONT_ID, r.x + r.w - tw - 14, r.y + 18, tag, !d.chosen);
+        renderer.drawText(UI_10_FONT_ID, r.x + r.w - tw - 14, r.y + 16, tag, !d.chosen);
       }
     }
 
@@ -483,54 +558,99 @@ void TtsDemoActivity::render(RenderLock&&) {
     return;
   }
 
-  // Main view
   auto& tts = EspeakTts::instance();
+  auto& out = audio::Output::get();
   const auto state = tts.state();
-  audio::LeLinkStatus ls;
-  if (audio::LeLink* link = audio::defaultLeLink()) link->status(ls);
-  const auto leLine = audio::leStatusLine(ls);
-  const auto leAct = audio::leRowAction(leLine);
+  const bool hasUsb = audio::Output::supportsWiredUsb();
+  const bool usbRoute = hasUsb && out.route() == audio::OutputRoute::Usb;
 
-  pixelui::drawHeader(renderer, "TTS · Bluetooth LE", true);
+  pixelui::drawHeader(renderer, hasUsb ? "TTS · USB-C / BLE" : "TTS · Bluetooth LE", true);
 
-  // LE Audio status card
-  renderer.drawRoundedRect(kMargin, 74, kW - 2 * kMargin, 156, 2, 12, true);
+  // Audio output status card
+  renderer.drawRoundedRect(a.x + kMargin, a.y + 64, a.w - 2 * kMargin, 142, 2, 12, true);
   char line[128];
-  std::snprintf(line, sizeof(line), "Tai nghe: %s", ls.name[0] ? ls.name : "Chưa chọn");
-  renderer.drawText(UI_12_FONT_ID, kMargin + 12, 84, line, true);
 
-  const char* reason = "";
-  if (ls.refusal != audio::LeRefusal::None) {
-    reason = leRefusalText(ls.refusal);
-  } else {
-    reason = audio::leStatusReason(ls, leLine);
+  if (hasUsb) {
+    const Rect sr = button(SwitchRoute);
+    renderer.drawRoundedRect(sr.x, sr.y, sr.w, sr.h, 1, 8, true);
+    const char* swLabel = usbRoute ? "-> BT LE" : "-> USB-C";
+    const int swTw = renderer.getTextWidth(UI_10_FONT_ID, swLabel);
+    const int swTh = renderer.getLineHeight(UI_10_FONT_ID);
+    renderer.drawText(UI_10_FONT_ID, sr.x + (sr.w - swTw) / 2, sr.y + (sr.h - swTh) / 2, swLabel, true);
   }
-  if (reason && reason[0]) {
-    std::snprintf(line, sizeof(line), "%s · %s", leLineText(leLine), reason);
-  } else if (!ls.single && (leLine == audio::LeLine::Connected || leLine == audio::LeLine::ConnectedLeft ||
-                            leLine == audio::LeLine::ConnectedRight)) {
-    const bool lUp = audio::leLinePresent(ls.bud[audio::leLeftLane(ls)].state);
-    const bool rUp = audio::leLinePresent(ls.bud[audio::leRightLane(ls)].state);
-    std::snprintf(line, sizeof(line), "%s (L:%s R:%s)", leLineText(leLine), lUp ? "OK" : "-", rUp ? "OK" : "-");
-  } else {
-    std::snprintf(line, sizeof(line), "%s", leLineText(leLine));
-  }
-  renderer.drawText(UI_10_FONT_ID, kMargin + 12, 118, line, true);
 
-  const char* cardLabels[3] = {"Chọn tai nghe", !ls.saved && leAct == audio::LeRowAction::Connect ? "Tìm" : leActionLabel(leAct),
-                               "Quên"};
-  for (int id = ChooseDev; id <= ForgetDev; ++id) {
-    const Rect r = button(id);
-    const bool disabled = (id == ForgetDev && (!ls.saved || ls.wifi)) || (id == ConnAction && ls.wifi);
-    renderer.drawRoundedRect(r.x, r.y, r.w, r.h, 1, 10, true);
-    const char* lbl = disabled ? "-" : cardLabels[id];
-    const int tw = renderer.getTextWidth(UI_10_FONT_ID, lbl);
-    const int th = renderer.getLineHeight(UI_10_FONT_ID);
-    renderer.drawText(UI_10_FONT_ID, r.x + (r.w - tw) / 2, r.y + (r.h - th) / 2, lbl, true);
+  if (usbRoute) {
+    char prod[40] = {};
+    out.usbProduct(prod, sizeof(prod));
+    const auto ust = out.usbState();
+    std::snprintf(line, sizeof(line), "USB-C: %s",
+                  ust == audio::OutputState::Ready ? (prod[0] ? prod : "Đã nhận DAC")
+                  : out.usbHostStarted()           ? "Đang chờ cắm tai nghe..."
+                                                   : "Chưa bật USB Host");
+    renderer.drawText(UI_12_FONT_ID, a.x + kMargin + 12, a.y + 74, line, true);
+
+    if (ust == audio::OutputState::Ready) {
+      std::snprintf(line, sizeof(line), "Sẵn sàng · %lu Hz (UAC)", static_cast<unsigned long>(out.streamSampleRate()));
+    } else if (ust == audio::OutputState::Failed && out.usbLastError()[0]) {
+      std::snprintf(line, sizeof(line), "%s", out.usbLastError());
+    } else if (out.usbHostStarted()) {
+      std::snprintf(line, sizeof(line), "Cắm tai nghe Type-C có chip DAC");
+    } else {
+      std::snprintf(line, sizeof(line), "Bấm Bật USB-C hoặc Đọc để khởi động");
+    }
+    renderer.drawText(UI_10_FONT_ID, a.x + kMargin + 12, a.y + 110, line, true);
+
+    const char* usbLabels[3] = {out.usbHostStarted() ? "USB Bật" : "Bật USB-C", "Dùng BLE", "-"};
+    for (int id = ChooseDev; id <= ForgetDev; ++id) {
+      const Rect r = button(id);
+      renderer.drawRoundedRect(r.x, r.y, r.w, r.h, 1, 10, true);
+      const char* lbl = usbLabels[id - ChooseDev];
+      const int tw = renderer.getTextWidth(UI_10_FONT_ID, lbl);
+      const int th = renderer.getLineHeight(UI_10_FONT_ID);
+      renderer.drawText(UI_10_FONT_ID, r.x + (r.w - tw) / 2, r.y + (r.h - th) / 2, lbl, true);
+    }
+  } else {
+    audio::LeLinkStatus ls;
+    if (audio::LeLink* link = audio::defaultLeLink()) link->status(ls);
+    const auto leLine = audio::leStatusLine(ls);
+    const auto leAct = audio::leRowAction(leLine);
+
+    std::snprintf(line, sizeof(line), "Tai nghe: %s", ls.name[0] ? ls.name : "Chưa chọn");
+    renderer.drawText(UI_12_FONT_ID, a.x + kMargin + 12, a.y + 74, line, true);
+
+    const char* reason = "";
+    if (ls.refusal != audio::LeRefusal::None) {
+      reason = leRefusalText(ls.refusal);
+    } else {
+      reason = audio::leStatusReason(ls, leLine);
+    }
+    if (reason && reason[0]) {
+      std::snprintf(line, sizeof(line), "%s · %s", leLineText(leLine), reason);
+    } else if (!ls.single && (leLine == audio::LeLine::Connected || leLine == audio::LeLine::ConnectedLeft ||
+                              leLine == audio::LeLine::ConnectedRight)) {
+      const bool lUp = audio::leLinePresent(ls.bud[audio::leLeftLane(ls)].state);
+      const bool rUp = audio::leLinePresent(ls.bud[audio::leRightLane(ls)].state);
+      std::snprintf(line, sizeof(line), "%s (L:%s R:%s)", leLineText(leLine), lUp ? "OK" : "-", rUp ? "OK" : "-");
+    } else {
+      std::snprintf(line, sizeof(line), "%s", leLineText(leLine));
+    }
+    renderer.drawText(UI_10_FONT_ID, a.x + kMargin + 12, a.y + 110, line, true);
+
+    const char* cardLabels[3] = {"Chọn tai nghe", !ls.saved && leAct == audio::LeRowAction::Connect ? "Tìm" : leActionLabel(leAct),
+                                 "Quên"};
+    for (int id = ChooseDev; id <= ForgetDev; ++id) {
+      const Rect r = button(id);
+      const bool disabled = (id == ForgetDev && (!ls.saved || ls.wifi)) || (id == ConnAction && ls.wifi);
+      renderer.drawRoundedRect(r.x, r.y, r.w, r.h, 1, 10, true);
+      const char* lbl = disabled ? "-" : cardLabels[id - ChooseDev];
+      const int tw = renderer.getTextWidth(UI_10_FONT_ID, lbl);
+      const int th = renderer.getLineHeight(UI_10_FONT_ID);
+      renderer.drawText(UI_10_FONT_ID, r.x + (r.w - tw) / 2, r.y + (r.h - th) / 2, lbl, true);
+    }
   }
 
   // TTS action buttons
-  const char* btnLabels[Count] = {"", "", "", "Đọc câu tiếng Việt", "Read English sample", "Đọc file /tts.txt", "Dừng",
+  const char* btnLabels[Count] = {"", "", "", "", "Đọc câu tiếng Việt", "Read English sample", "Đọc file /tts.txt", "Dừng",
                                   "-", "+", "-", "+"};
   for (int id = SayVi; id < Count; ++id) {
     const Rect r = button(id);
@@ -546,22 +666,25 @@ void TtsDemoActivity::render(RenderLock&&) {
   }
 
   const int th = renderer.getLineHeight(UI_12_FONT_ID);
-  std::snprintf(line, sizeof(line), "Âm lượng %d%%", audio::Output::get().volume());
+  std::snprintf(line, sizeof(line), "Âm lượng %d%%", out.volume());
   int tw = renderer.getTextWidth(UI_12_FONT_ID, line);
-  renderer.drawText(UI_12_FONT_ID, (kW - tw) / 2, 540 + (58 - th) / 2, line, true);
+  renderer.drawText(UI_12_FONT_ID, a.x + (a.w - tw) / 2, a.y + 484 + (54 - th) / 2, line, true);
 
   std::snprintf(line, sizeof(line), "Tốc độ %d từ/phút", tts.rate());
   tw = renderer.getTextWidth(UI_12_FONT_ID, line);
-  renderer.drawText(UI_12_FONT_ID, (kW - tw) / 2, 612 + (58 - th) / 2, line, true);
+  renderer.drawText(UI_12_FONT_ID, a.x + (a.w - tw) / 2, a.y + 548 + (54 - th) / 2, line, true);
 
   // Footer
   std::snprintf(line, sizeof(line), "eSpeak: %s", ttsStateText(state));
-  renderer.drawText(UI_10_FONT_ID, kMargin, 688, line, true);
+  renderer.drawText(UI_10_FONT_ID, a.x + kMargin, a.y + 616, line, true);
   const char* foot = (state == EspeakTts::State::Failed) ? tts.lastError()
                      : !note_.empty()                    ? note_.c_str()
                                                          : "Chép /tts.txt (UTF-8) vào thẻ nhớ để đọc.";
-  renderer.drawText(UI_10_FONT_ID, kMargin, 720, foot, true);
-  renderer.drawText(UI_10_FONT_ID, kMargin, 750, "Chỉ hỗ trợ tai nghe Bluetooth LE Audio (LC3 48kHz).", true);
+  renderer.drawText(UI_10_FONT_ID, a.x + kMargin, a.y + 644, foot, true);
+  renderer.drawText(UI_10_FONT_ID, a.x + kMargin, a.y + 672,
+                    hasUsb ? "Hỗ trợ tai nghe USB-C (DAC UAC) & Bluetooth LE Audio."
+                           : "Chỉ hỗ trợ tai nghe Bluetooth LE Audio (LC3 48kHz).",
+                    true);
 
   if (fullRefresh_) {
     fullRefresh_ = false;

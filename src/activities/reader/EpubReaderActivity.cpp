@@ -1707,17 +1707,20 @@ std::string EpubReaderActivity::bookLanguageTag() const {
 }
 
 void EpubReaderActivity::startReadAloud() {
-  audio::LeLinkStatus ls;
-  if (auto* link = audio::defaultLeLink()) link->status(ls);
-  if (!ls.saved) {
-    openReadAloudEarbudPicker(true);
-    return;
-  }
-  if (ls.wifi) {
-    readAloudToastText = tr(STR_READ_ALOUD_FAILED);
-    showReadAloudToast = true;
-    readAloudToastTime = millis();
-    return;
+  auto& out = audio::Output::get();
+  if (!(audio::Output::supportsWiredUsb() && out.route() == audio::OutputRoute::Usb)) {
+    audio::LeLinkStatus ls;
+    if (auto* link = audio::defaultLeLink()) link->status(ls);
+    if (!ls.saved) {
+      openReadAloudEarbudPicker(true);
+      return;
+    }
+    if (ls.wifi) {
+      readAloudToastText = tr(STR_READ_ALOUD_FAILED);
+      showReadAloudToast = true;
+      readAloudToastTime = millis();
+      return;
+    }
   }
   automaticPageTurnActive = false;
   if (!readerTts.start()) {
@@ -1770,10 +1773,22 @@ void EpubReaderActivity::openReadAloudEarbudPicker(const bool autoStartOnReturn)
 }
 
 void EpubReaderActivity::openReadAloudOptionsPopup(const int selectedIndex) {
+  auto& out = audio::Output::get();
+  const bool hasUsb = audio::Output::supportsWiredUsb();
   std::vector<std::string> opts;
-  opts.reserve(5);
+  std::vector<int> actions;
+  opts.reserve(6);
+  actions.reserve(6);
+
   opts.emplace_back(std::string(tr(STR_READ_ALOUD)) + ": " +
                     (readerTts.active ? tr(STR_STATE_ON) : tr(STR_STATE_OFF)));
+  actions.push_back(0);
+
+  if (hasUsb) {
+    opts.emplace_back(std::string(tr(STR_READ_ALOUD_OUTPUT)) + ": " +
+                      (out.route() == audio::OutputRoute::Usb ? tr(STR_READ_ALOUD_USB) : tr(STR_READ_ALOUD_BT_LE)));
+    actions.push_back(1);
+  }
 
   std::string voiceLabel = std::string(tr(STR_READ_ALOUD_VOICE)) + ": ";
   switch (readerTts.voiceMode) {
@@ -1791,46 +1806,71 @@ void EpubReaderActivity::openReadAloudOptionsPopup(const int selectedIndex) {
       break;
   }
   opts.push_back(std::move(voiceLabel));
+  actions.push_back(2);
 
   char buf[64];
   std::snprintf(buf, sizeof(buf), "%s: %d WPM", tr(STR_READ_ALOUD_SPEED), ttsdemo::EspeakTts::instance().rate());
   opts.emplace_back(buf);
+  actions.push_back(3);
 
-  std::snprintf(buf, sizeof(buf), "%s: %d%%", tr(STR_READ_ALOUD_VOLUME), audio::Output::get().volume());
+  std::snprintf(buf, sizeof(buf), "%s: %d%%", tr(STR_READ_ALOUD_VOLUME), out.volume());
   opts.emplace_back(buf);
+  actions.push_back(4);
 
-  audio::LeLinkStatus ls;
-  if (auto* link = audio::defaultLeLink()) link->status(ls);
-  std::string devLabel = tr(STR_READ_ALOUD_CHOOSE_EARBUDS);
-  if (ls.saved && ls.name[0]) {
-    devLabel += ": ";
-    devLabel += ls.name;
+  if (out.route() == audio::OutputRoute::LeAudio) {
+    audio::LeLinkStatus ls;
+    if (auto* link = audio::defaultLeLink()) link->status(ls);
+    std::string devLabel = tr(STR_READ_ALOUD_CHOOSE_EARBUDS);
+    if (ls.saved && ls.name[0]) {
+      devLabel += ": ";
+      devLabel += ls.name;
+    }
+    opts.push_back(std::move(devLabel));
+    actions.push_back(5);
   }
-  opts.push_back(std::move(devLabel));
 
-  overlayPopup.show(StrId::STR_READ_ALOUD_OPTIONS, opts, selectedIndex, [this](int choice) {
-    switch (choice) {
+  const int clampedIdx = std::clamp(selectedIndex, 0, static_cast<int>(opts.size()) - 1);
+  overlayPopup.show(StrId::STR_READ_ALOUD_OPTIONS, opts, clampedIdx, [this, actions](int choice) {
+    if (choice < 0 || choice >= static_cast<int>(actions.size())) return;
+    switch (actions[choice]) {
       case 0:
         overlay = Overlay::None;
         discardOverlayPage();
         toggleReadAloud();
         requestUpdate();
         return;
-      case 1:
+      case 1: {
+        auto& outRef = audio::Output::get();
+        const auto nextRoute =
+            outRef.route() == audio::OutputRoute::Usb ? audio::OutputRoute::LeAudio : audio::OutputRoute::Usb;
+        if (!outRef.setRoute(nextRoute)) {
+          overlay = Overlay::None;
+          discardOverlayPage();
+          readAloudToastText = "Cần khởi động lại máy để đổi USB <-> BLE";
+          showReadAloudToast = true;
+          readAloudToastTime = millis();
+          requestUpdate();
+          return;
+        }
+        if (readerTts.active) readerTts.onManualPageChanged();
+        openReadAloudOptionsPopup(choice);
+        return;
+      }
+      case 2:
         readerTts.cycleVoice();
         if (readerTts.active) readerTts.onManualPageChanged();
-        openReadAloudOptionsPopup(1);
-        return;
-      case 2:
-        readerTts.cycleRate();
-        if (readerTts.active) readerTts.onManualPageChanged();
-        openReadAloudOptionsPopup(2);
+        openReadAloudOptionsPopup(choice);
         return;
       case 3:
-        readerTts.cycleVolume();
-        openReadAloudOptionsPopup(3);
+        readerTts.cycleRate();
+        if (readerTts.active) readerTts.onManualPageChanged();
+        openReadAloudOptionsPopup(choice);
         return;
       case 4:
+        readerTts.cycleVolume();
+        openReadAloudOptionsPopup(choice);
+        return;
+      case 5:
         overlay = Overlay::None;
         discardOverlayPage();
         openReadAloudEarbudPicker(readerTts.active);

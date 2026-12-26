@@ -1,6 +1,6 @@
 #include "AudioConfig.h"
 
-#if CROSSFADE_AUDIO && CROSSFADE_AUDIO_LE
+#if CROSSFADE_AUDIO
 
 #include "AudioEngine.h"
 
@@ -84,4 +84,4 @@ uint32_t RingBuffer::skip(uint32_t n) {
 
 }  // namespace audio
 
-#endif  // CROSSFADE_AUDIO && CROSSFADE_AUDIO_LE
+#endif  // CROSSFADE_AUDIO

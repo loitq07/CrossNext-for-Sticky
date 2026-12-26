@@ -5,10 +5,12 @@
 #define CROSSFADE_AUDIO 0
 #endif
 
+#ifndef CROSSFADE_AUDIO_USB
 #if CROSSFADE_AUDIO && !defined(SIMULATOR)
 #define CROSSFADE_AUDIO_USB 1
 #else
 #define CROSSFADE_AUDIO_USB 0
+#endif
 #endif
 
 #ifndef CROSSFADE_AUDIO_WIRED

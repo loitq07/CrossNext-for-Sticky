@@ -74,6 +74,9 @@
 #include "apps_local/ui/RemoteBindingActions.h"
 #include "apps_local/ui/RemoteShortcutChoices.h"
 #include "apps_local/words/DictionaryDefaults.h"
+#if CROSSFADE_AUDIO
+#include "audio/AudioOutput.h"
+#endif
 #if CROSSFADE_AUDIO_LE
 #include "leaudio/LeAudioRadio.h"
 #include "util/BackgroundService.h"
@@ -1576,6 +1579,9 @@ void loop() {
       activityManager.preventAutoSleep()
 #if CROSSFADE_AUDIO_LE
       || background::keepsAwake()
+#endif
+#if CROSSFADE_AUDIO
+      || audio::Output::get().isStreaming()
 #endif
       ) {
     lastActivityTime = millis();         // Reset inactivity timer

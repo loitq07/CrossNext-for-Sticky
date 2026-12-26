@@ -1,11 +1,12 @@
 #pragma once
 
-// TTS app using eSpeak NG + Bluetooth LE Audio (CrossFade stack).
+// TTS app using eSpeak NG + USB-C UAC DAC (where wired) / Bluetooth LE Audio.
 
 #include <memory>
 #include <string>
 
 #include "../../activities/Activity.h"
+#include "audio/AudioOutput.h"
 #include "audio/LeAudioLink.h"
 
 class TtsDemoActivity final : public Activity {
@@ -26,7 +27,8 @@ class TtsDemoActivity final : public Activity {
  private:
   enum class View : uint8_t { Main, Devices };
   enum Button : int {
-    ChooseDev = 0,
+    SwitchRoute = 0,
+    ChooseDev,
     ConnAction,
     ForgetDev,
     SayVi,
@@ -44,6 +46,7 @@ class TtsDemoActivity final : public Activity {
   };
   static constexpr int kMaxDevices = 8;
 
+  Rect contentArea() const;
   Rect button(int id) const;
   Rect deviceRowRect(int index) const;
   Rect searchAgainRect() const;
@@ -59,6 +62,8 @@ class TtsDemoActivity final : public Activity {
   uint32_t seenTtsChanges_ = 0;
   uint32_t seenLinkVersion_ = 0xFFFFFFFFu;
   int seenVolume_ = -1;
+  audio::OutputState seenUsbState_ = audio::OutputState::Off;
+  bool seenUsbStarted_ = false;
   std::string note_;
   bool fullRefresh_ = true;
 

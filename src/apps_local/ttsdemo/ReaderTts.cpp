@@ -221,6 +221,12 @@ TickAction Controller::tick(const std::string_view bookLang) {
       }
       if (st == ttsdemo::EspeakTts::State::Ready && tts.changes() != baselineChanges &&
           now - phaseAt >= kFastFinishMinMs) {
+        if (tts.lastSpeakFailed()) {
+          errorText = tts.lastNote();
+          if (errorText.empty()) errorText = "TTS playback failed";
+          stop(false);
+          return TickAction::StoppedWithError;
+        }
         phase = Phase::Idle;
         return TickAction::AdvancePage;
       }
@@ -238,6 +244,12 @@ TickAction Controller::tick(const std::string_view bookLang) {
         return TickAction::StoppedWithError;
       }
       if (st == ttsdemo::EspeakTts::State::Ready) {
+        if (tts.lastSpeakFailed()) {
+          errorText = tts.lastNote();
+          if (errorText.empty()) errorText = "TTS playback failed";
+          stop(false);
+          return TickAction::StoppedWithError;
+        }
         phase = Phase::Idle;
         return TickAction::AdvancePage;
       }
@@ -287,7 +299,9 @@ void Controller::cycleVolume() {
 const char* Controller::statusTag(const std::string_view bookLang, char* out, const size_t size) const {
   if (!out || size == 0) return "";
   const char* v = resolveVoice(voiceMode, bookLang);
-  std::snprintf(out, size, "TTS:%c%c", std::toupper(static_cast<unsigned char>(v[0])),
+  const char* prefix =
+      (audio::Output::supportsWiredUsb() && audio::Output::get().route() == audio::OutputRoute::Usb) ? "USB" : "TTS";
+  std::snprintf(out, size, "%s:%c%c", prefix, std::toupper(static_cast<unsigned char>(v[0])),
                 std::toupper(static_cast<unsigned char>(v[1])));
   return out;
 }
