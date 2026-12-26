@@ -146,7 +146,7 @@ constexpr shelf::Item kApps[] = {
     {"MICRONOTES", &caticons::MicroNotes32, &moduleNotInstalled},
     {"STREAM DECK", &caticons::StreamDeck32, &moduleNotInstalled},
 #if CROSSNEXT_TTS_LE
-    {"TTS DEMO", &extra_mic_32, &TtsDemoActivity::create},
+    {"TTS DEMO", &icon_play_32, &TtsDemoActivity::create},
 #endif
 };
 
