@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <Logging.h>
 #include <esp_heap_caps.h>
+#include <esp_memory_utils.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/idf_additions.h>
 #include <freertos/task.h>
@@ -28,6 +29,18 @@
 #include "data/phonindex.h"
 #include "data/phontab.h"
 #include "data/vi_dict.h"
+
+// arduino-espeak-ng's ReadPhFile() assigns flash .rodata pointers from
+// espeak_mem_map() directly into phoneme_tab_data/phoneme_index/phondata_ptr/tunes,
+// and FreePhData() inside espeak_Terminate() calls espeak_free() on them.
+// On ESP32-S3, DROM and PSRAM share 0x3Cxxxxxx, so require !esp_ptr_external_ram()
+// alongside esp_ptr_in_drom() so PSRAM heap allocations are still freed normally.
+extern "C" void __real_espeak_free(void* ptr);
+extern "C" void __wrap_espeak_free(void* ptr) {
+  if (!ptr) return;
+  if (esp_ptr_in_drom(ptr) && !esp_ptr_external_ram(ptr)) return;
+  __real_espeak_free(ptr);
+}
 
 namespace ttsdemo {
 namespace {

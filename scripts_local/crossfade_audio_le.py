@@ -28,6 +28,9 @@ if str(env.GetProjectOption("custom_crossfade_audio_le", "0")).strip() == "1":
             "-Wl,--wrap=esp_wifi_start",
             "-Wl,--wrap=esp_wifi_stop",
             "-Wl,--wrap=esp_wifi_deinit",
+            # src/apps_local/ttsdemo/EspeakTts.cpp: arduino-espeak-ng FreePhData() calls espeak_free() on
+            # flash-mapped .rodata tables returned by espeak_mem_map().
+            "-Wl,--wrap=espeak_free",
         ],
     )
     print("crossfade_audio_le.py: Bluetooth LE Audio is in this build (CROSSFADE_AUDIO_LE=1)")
