@@ -3,9 +3,22 @@
 #include <vector>
 
 #include "driver/Uc8279cA4Driver.h"
+#include "lut/Uc8279cA4Luts.h"
 
 int main() {
   using namespace freeink;
+  // Verify the overlay gray LUT starts with an active Group 0 and leaves WW
+  // undriven while WB/BB lift light/dark gray pixels toward white.
+  static_assert(A4_UC8279C_GRAY_LUT[0] == 0x01, "VCOM LUT must start with an active group");
+  static_assert(A4_UC8279C_GRAY_LUT[A4_UC8279C_GRAY_RECORD_LENGTH + 0] == 0x01, "WW LUT must be active");
+  static_assert((A4_UC8279C_GRAY_LUT[A4_UC8279C_GRAY_RECORD_LENGTH + 1] & 0xC0) == 0x00 &&
+                    (A4_UC8279C_GRAY_LUT[A4_UC8279C_GRAY_RECORD_LENGTH + 2] & 0xC0) == 0x00,
+                "WW LUT must stay undriven for white/black/border");
+  static_assert((A4_UC8279C_GRAY_LUT[3 * A4_UC8279C_GRAY_RECORD_LENGTH + 1] & 0xC0) == 0x80 &&
+                    (A4_UC8279C_GRAY_LUT[3 * A4_UC8279C_GRAY_RECORD_LENGTH + 2] & 0xC0) == 0x80,
+                "WB LUT must drive light gray toward white");
+  static_assert((A4_UC8279C_GRAY_LUT[4 * A4_UC8279C_GRAY_RECORD_LENGTH + 2] & 0xC0) == 0x80,
+                "BB LUT must drive dark gray slightly toward white");
   constexpr size_t bytes = 768 / 8 * 552;
   std::vector<uint8_t> bw(bytes, 0xff), gray(bytes, 0xaa);
   EpdBus bus;
@@ -56,7 +69,7 @@ int main() {
       driver.copyGrayscaleMsb(bus, gray.data());
       const auto before = bus.refreshes;
       driver.displayGray(bus, bw.data(), false, nullptr, false);
-      assert(bus.refreshes == before + 1 && bus.lutBytes == 49);
+      assert(bus.refreshes == before + 1 && bus.lutBytes == 49 && bus.interval == 0x97);
       if (cleanup) driver.cleanupGrayscaleBuffers(bus, bw.data());
       for (auto& b : bw) b = static_cast<uint8_t>(b ^ 0x33);
       driver.display(bus, bw.data(), nullptr, RefreshMode::Fast, page == 2);

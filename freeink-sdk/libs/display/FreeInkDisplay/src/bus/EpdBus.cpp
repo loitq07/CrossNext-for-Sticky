@@ -103,7 +103,10 @@ void EpdBus::begin(const EpdPins& pins, uint32_t spiHz, BusyPolarity busy, int8_
   }
 
   SPI.end();
-  const int8_t misoToAttach = (spiMiso >= 0) ? spiMiso : BoardConfig::ACTIVE.sd.miso;
+  // When SD uses a dedicated SPI controller (separateSpi), leave sd.miso on
+  // that bus instead of attaching it to the display's global SPI (FSPI).
+  const int8_t misoToAttach =
+      (spiMiso >= 0) ? spiMiso : (BoardConfig::ACTIVE.sd.separateSpi ? -1 : BoardConfig::ACTIVE.sd.miso);
   SPI.begin(pins.sclk, misoToAttach, pins.mosi, -1);
 
   pinMode(pins.cs, OUTPUT);

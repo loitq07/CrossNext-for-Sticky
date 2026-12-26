@@ -56,7 +56,7 @@ void Uc8279cA4Driver::hardwareReset(EpdBus& bus) {
   delay(100);
 }
 
-void Uc8279cA4Driver::initController(EpdBus& bus, const bool grayMode) {
+void Uc8279cA4Driver::initController(EpdBus& bus, const bool grayMode, const bool seedWhite) {
   const uint8_t panel[] = {0x3f, 0x4a};
   // Full drive for both B/W and gray (PWR byte0 0x43, VCOM_DC 0x24). The OEM gray
   // path uses these same strong settings; the fork's reduced gray values
@@ -83,13 +83,13 @@ void Uc8279cA4Driver::initController(EpdBus& bus, const bool grayMode) {
 
   if (grayMode) {
     // Four-gray drive uses a lower power setup and powers the panel before
-    // seeding DTM1. Preserve that order exactly.
+    // seeding DTM1. Skip the 0xff fill when the caller writes DTM1 immediately.
     bus.cmd(CMD_POWER_ON);
     bus.waitBusy(" A4 gray power-on");
-    fillControllerRam(bus, CMD_DTM1, 0xff);
+    if (seedWhite) fillControllerRam(bus, CMD_DTM1, 0xff);
   } else {
     // Official 1.2.7 seeds the old plane before enabling panel power.
-    fillControllerRam(bus, CMD_DTM1, 0xff);
+    if (seedWhite) fillControllerRam(bus, CMD_DTM1, 0xff);
     bus.cmd(CMD_POWER_ON);
     bus.waitBusy(" A4 power-on");
   }
@@ -152,7 +152,7 @@ void Uc8279cA4Driver::fillControllerRam(EpdBus& bus, const uint8_t command, cons
 
 void Uc8279cA4Driver::refresh(EpdBus& bus, const bool turnOff, const uint8_t* bwBaseline) {
   bus.cmd(CMD_DISPLAY_REFRESH);
-  bus.waitBusy(" A4 refresh");
+  bus.waitRefreshComplete(" A4 refresh");
   // Keep the next differential baseline coherent before disabling panel power.
   if (bwBaseline) writeFrame(bus, CMD_DTM1, bwBaseline);
   if (turnOff) {
@@ -164,18 +164,18 @@ void Uc8279cA4Driver::refresh(EpdBus& bus, const bool turnOff, const uint8_t* bw
 
 void Uc8279cA4Driver::begin(EpdBus& bus) {
   _redriveAfterGray = false;
+  _pendingTurnOff = false;
+  _pendingWriteBaseline = false;
   hardwareReset(bus);
   initController(bus);
   _firstRefreshPending = true;
 }
 
-void Uc8279cA4Driver::display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, const RefreshMode mode,
-                              const bool turnOff) {
-  (void)prev;
+void Uc8279cA4Driver::startBwRefresh(EpdBus& bus, const uint8_t* fb, const RefreshMode mode, const bool turnOff) {
   // Restore B/W controller registers after a grayscale pass.
   if (_grayControllerMode) {
     hardwareReset(bus);
-    initController(bus, false);
+    initController(bus, false, !(_firstRefreshPending || _redriveAfterGray));
   }
   ensurePowerOn(bus);
   const bool fast = mode == RefreshMode::Fast && !_firstRefreshPending;
@@ -196,9 +196,39 @@ void Uc8279cA4Driver::display(EpdBus& bus, const uint8_t* fb, const uint8_t* pre
     _firstRefreshPending = false;
   }
   writeFrame(bus, CMD_DTM2, fb);
-  refresh(bus, turnOff, fb);
+  bus.cmd(CMD_DISPLAY_REFRESH);
+  _pendingTurnOff = turnOff;
+  _pendingWriteBaseline = true;
   _redriveAfterGray = false;
 }
+
+void Uc8279cA4Driver::finishBwRefresh(EpdBus& bus, const uint8_t* fb) {
+  bus.waitRefreshComplete(" A4 refresh");
+  if (_pendingWriteBaseline && fb) writeFrame(bus, CMD_DTM1, fb);
+  _pendingWriteBaseline = false;
+  if (_pendingTurnOff) {
+    bus.cmd(CMD_POWER_OFF);
+    bus.waitBusy(" A4 power-off");
+    _screenOn = false;
+    _pendingTurnOff = false;
+  }
+}
+
+void Uc8279cA4Driver::display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, const RefreshMode mode,
+                              const bool turnOff) {
+  (void)prev;
+  startBwRefresh(bus, fb, mode, turnOff);
+  finishBwRefresh(bus, fb);
+}
+
+bool Uc8279cA4Driver::displayStart(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, const RefreshMode mode,
+                                   const bool turnOff) {
+  (void)prev;
+  startBwRefresh(bus, fb, mode, turnOff);
+  return true;
+}
+
+void Uc8279cA4Driver::displayFinish(EpdBus& bus, const uint8_t* fb) { finishBwRefresh(bus, fb); }
 
 uint8_t* Uc8279cA4Driver::allocateGrayBuffer() {
   const size_t bytes = static_cast<size_t>(_widthBytes) * _height;
@@ -231,6 +261,19 @@ void Uc8279cA4Driver::copyGrayscaleMsb(EpdBus& bus, const uint8_t* msb) {
   }
 }
 
+void Uc8279cA4Driver::writeGrayscalePlaneStrip(EpdBus& bus, const GrayPlane plane, const uint8_t* rows,
+                                              const uint16_t yStart, const uint16_t numRows) {
+  (void)bus;
+  if (!rows || numRows == 0 || yStart >= _height) return;
+  const uint16_t clippedRows = (yStart + numRows > _height) ? static_cast<uint16_t>(_height - yStart) : numRows;
+  uint8_t*& dst = (plane == GrayPlane::Lsb) ? _grayLsb : _grayMsb;
+  if (!dst) dst = allocateGrayBuffer();
+  if (!dst) return;
+  const size_t offset = static_cast<size_t>(yStart) * _widthBytes;
+  const size_t len = static_cast<size_t>(clippedRows) * _widthBytes;
+  for (size_t i = 0; i < len; ++i) dst[offset + i] = static_cast<uint8_t>(~rows[i]);
+}
+
 void Uc8279cA4Driver::displayGray(EpdBus& bus, const uint8_t* fb, const bool turnOff, const unsigned char* lut,
                                   const bool factoryMode) {
   (void)fb;
@@ -241,7 +284,7 @@ void Uc8279cA4Driver::displayGray(EpdBus& bus, const uint8_t* fb, const bool tur
   if (!_grayLsb || !_grayMsb) return;
 
   hardwareReset(bus);
-  initController(bus, true);
+  initController(bus, true, /*seedWhite=*/false);
   // LSB -> DTM1 (old, 0x10), MSB -> DTM2 (new, 0x13) — the plane order both proven
   // UC8279 drivers (Uc8279Driver / Uc8279X4Driver) use with the standard 0x21-0x24
   // transition LUT. The fork had these swapped, scrambling the four gray levels.
@@ -249,6 +292,10 @@ void Uc8279cA4Driver::displayGray(EpdBus& bus, const uint8_t* fb, const bool tur
   writeFrame(bus, CMD_DTM2, _grayMsb);
   // Both gray planes are fully written, replacing the unknown startup state.
   _firstRefreshPending = false;
+  // Latch KW normal polarity (DDX=01) and map border to 0x21 WW (no-drive in
+  // the overlay gray LUT) after hardwareReset().
+  const uint8_t interval = 0x97;
+  bus.cmdData(CMD_VCOM_DATA_INTERVAL, &interval, 1);
   loadGrayLut(bus);
   refresh(bus, turnOff);
   _redriveAfterGray = true;

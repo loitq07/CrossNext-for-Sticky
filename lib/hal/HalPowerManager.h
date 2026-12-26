@@ -18,8 +18,9 @@ class HalPowerManager {
   bool isLowPower = false;
   bool powerOffRequested = false;
 
-  mutable int _batteryCachedPercent = 0;         // Last read battery percentage (0-100)
+  mutable int _batteryCachedPercent = 0;         // Last read battery percentage (gauge: 0-100, ADC: 0-1000 tenths)
   mutable unsigned long _batteryLastPollMs = 0;  // Timestamp of last battery read in milliseconds
+  mutable bool _batteryPolled = false;           // Whether at least one battery read ran this boot
 
   enum LockMode { None, NormalSpeed };
   LockMode currentLockMode = None;
@@ -28,10 +29,11 @@ class HalPowerManager {
  public:
 #if BOARD_HAS_PSRAM
   static constexpr int LOW_POWER_FREQ = 80;  // MHz
+  static constexpr unsigned long IDLE_POWER_SAVING_MS = 1500;  // ms
 #else
   static constexpr int LOW_POWER_FREQ = 10;  // MHz
+  static constexpr unsigned long IDLE_POWER_SAVING_MS = 300;   // ms
 #endif
-  static constexpr unsigned long IDLE_POWER_SAVING_MS = 300;  // ms
   static constexpr unsigned long BATTERY_POLL_MS = 1500;      // ms
 
   void begin();

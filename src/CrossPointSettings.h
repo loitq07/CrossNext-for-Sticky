@@ -372,8 +372,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t paragraphAlignment = JUSTIFIED;
   // Auto-sleep timeout setting (default 10 minutes). Legacy sleepTimeout enum values are migration-only.
   uint8_t sleepTimeoutMinutes = 10;
-  // E-ink refresh frequency (default 15 pages)
-  uint8_t refreshFrequency = REFRESH_15;
+  // E-ink refresh frequency (default 10 pages to limit ghosting)
+  uint8_t refreshFrequency = REFRESH_10;
   uint8_t hyphenationEnabled = 0;
 
   // Reader screen margin settings

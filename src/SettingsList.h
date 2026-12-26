@@ -392,6 +392,9 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
   v.erase(std::remove_if(v.begin(), v.end(),
                          [](const SettingInfo& s) {
                            if (s.valuePtr == &CrossPointSettings::uiTheme) return true;
+                           if (!BoardConfig::hasTempHumidity() &&
+                               s.valuePtr == &CrossPointSettings::temperatureUnit)
+                             return true;
                            if (BoardConfig::hasHomeKey() && s.nameId == StrId::STR_LONG_PRESS_MENU) return true;
                            return BoardConfig::hasTouch() && (s.valuePtr == &CrossPointSettings::showReaderMenu ||
                                                               s.valuePtr == &CrossPointSettings::pwrBtnFootnoteBack ||

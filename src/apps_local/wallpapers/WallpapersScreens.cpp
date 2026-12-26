@@ -283,15 +283,20 @@ GridGeom gridGeom(const fui::DeviceContext& device) {
 
   // The largest a cell may be in each axis, then the wallpaper's aspect fitted
   // inside that box so the thumbnail is never stretched.
+  const float cellAspect =
+      device.width > 0 && device.height > 0
+          ? static_cast<float>(std::min(device.width, device.height)) /
+                static_cast<float>(std::max(device.width, device.height))
+          : kCellAspectWoverH;
   const int16_t maxCellW = static_cast<int16_t>((gridW - g.gapX * (g.cols - 1)) / g.cols);
   const int16_t maxCellH =
       static_cast<int16_t>((gridH - g.gapY * (g.rows - 1) - (g.captionH + g.markerRoom) * g.rows) / g.rows);
-  int16_t cellW = std::min<int16_t>(maxCellW, static_cast<int16_t>(maxCellH * kCellAspectWoverH));
+  int16_t cellW = std::min<int16_t>(maxCellW, static_cast<int16_t>(maxCellH * cellAspect));
   if (cellW < 1) cellW = 1;
-  int16_t cellH = static_cast<int16_t>(cellW / kCellAspectWoverH);
+  int16_t cellH = static_cast<int16_t>(cellW / cellAspect);
   if (cellH > maxCellH) {
     cellH = maxCellH;
-    cellW = static_cast<int16_t>(cellH * kCellAspectWoverH);
+    cellW = static_cast<int16_t>(cellH * cellAspect);
   }
   g.cellW = cellW;
   g.cellH = cellH;

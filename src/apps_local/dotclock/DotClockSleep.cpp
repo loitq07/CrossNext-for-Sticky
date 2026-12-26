@@ -11,6 +11,7 @@
 
 #if !defined(SIMULATOR)
 #include <BatteryMonitor.h>
+#include <HalPowerManager.h>
 #endif
 
 #include "CrossPointSettings.h"
@@ -45,6 +46,10 @@ int readBatteryPercent() {
   return -1;
 #else
   static const BatteryMonitor battery;
+  if (battery.hasAdcBackend() && !battery.hasGaugeBackend() && !battery.hasM5Pm1Backend()) {
+    if (battery.readMillivolts() == 0) return -1;
+    return static_cast<int>(powerManager.getBatteryPercentage());
+  }
   uint16_t percent = 0;
   if (!battery.readPercentageChecked(percent)) return -1;
   if (percent == 0 && battery.readMillivolts() == 0) return -1;

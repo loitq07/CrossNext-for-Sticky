@@ -537,6 +537,10 @@ bool BatteryMonitor::hasM5Pm1Backend() const {
   return BoardConfig::isM5StackPaperColor() || BoardConfig::isPaperMono();
 }
 
+namespace {
+uint16_t adcMillivoltsToPercentage(uint16_t millivolts, bool charging);
+}  // namespace
+
 uint16_t BatteryMonitor::readPercentage() const {
 #if FREEINK_BATTERY_I2C_GAUGE
   // Runtime, per active profile: gauge boards (X3, LilyGo, X4 Pro) read SoC over I2C;
@@ -553,7 +557,8 @@ uint16_t BatteryMonitor::readPercentage() const {
     return 0;
   }
   if (!hasAdcBackend()) return 0;
-  return percentageFromMillivolts(readMillivolts());
+  const uint16_t mv = readMillivolts();
+  return adcMillivoltsToPercentage(mv, isCharging());
 }
 
 bool BatteryMonitor::readPercentageChecked(uint16_t& out) const {
@@ -572,7 +577,8 @@ bool BatteryMonitor::readPercentageChecked(uint16_t& out) const {
     return true;
   }
   if (!hasAdcBackend()) return false;
-  out = percentageFromMillivolts(readMillivolts());
+  const uint16_t mv = readMillivolts();
+  out = adcMillivoltsToPercentage(mv, isCharging());
   return true;
 }
 
@@ -639,13 +645,13 @@ BatteryMonitor::Status BatteryMonitor::readStatus() const {
     status.supported = true;
     status.millivolts = readMillivolts();
     status.millivoltsKnown = status.millivolts > 0;
-    if (status.millivoltsKnown) {
-      status.percentage = percentageFromMillivolts(status.millivolts);
-      status.percentageKnown = true;
-    }
     if (_chargeStatusPin >= 0) {
       status.chargingKnown = true;
       status.charging = digitalRead(_chargeStatusPin) == chargeActiveLevel();
+    }
+    if (status.millivoltsKnown) {
+      status.percentage = adcMillivoltsToPercentage(status.millivolts, status.chargingKnown && status.charging);
+      status.percentageKnown = true;
     }
   }
   return status;
@@ -673,6 +679,23 @@ uint16_t BatteryMonitor::readMillivolts() const {
   const uint16_t mv = esp_adc_cal_raw_to_voltage(raw, &adc_chars);
 #else
   // ESP-IDF 5.x has analogReadMilliVolts
+  // Discard two warmup samples so the mux/S&H capacitor settles after wake,
+  // then average the middle 5 of 9 readings to drop single-shot ADC spikes.
+  auto readSampledAdcMilliVolts = [](const int8_t pin) -> uint16_t {
+    for (int i = 0; i < 2; ++i) {
+      (void)analogReadMilliVolts(pin);
+    }
+    uint32_t samples[9] = {};
+    for (int i = 0; i < 9; ++i) {
+      samples[i] = analogReadMilliVolts(pin);
+    }
+    std::sort(samples, samples + 9);
+    uint32_t sum = 0;
+    for (int i = 2; i < 7; ++i) {
+      sum += samples[i];
+    }
+    return static_cast<uint16_t>((sum + 2) / 5);
+  };
   // OnePage only: pause charging around the read. Other boards with a
   // chargeEnable pin (e.g. Sticky) must NOT have it glitched during battery reads.
   uint16_t mv = 0;
@@ -682,10 +705,10 @@ uint16_t BatteryMonitor::readMillivolts() const {
     pinMode(ce, OUTPUT);
     digitalWrite(ce, activeHigh ? LOW : HIGH);  // pause charging
     delay(5);
-    mv = analogReadMilliVolts(_adcPin);
+    mv = readSampledAdcMilliVolts(_adcPin);
     digitalWrite(ce, activeHigh ? HIGH : LOW);  // resume charging
   } else {
-    mv = analogReadMilliVolts(_adcPin);
+    mv = readSampledAdcMilliVolts(_adcPin);
   }
 #endif
 
@@ -845,3 +868,42 @@ uint16_t BatteryMonitor::percentageFromMillivolts(uint16_t millivolts, uint16_t 
   const int32_t biased = std::clamp<int32_t>(static_cast<int32_t>(millivolts) + bias, 0, UINT16_MAX);
   return percentageFromMillivolts(static_cast<uint16_t>(biased)) == notch ? notch : previousNotch;
 }
+
+uint16_t BatteryMonitor::percentageFromMillivoltsInterpolated(uint16_t millivolts) {
+  if (millivolts <= LIION_NOTCH_MV[0]) return 0;
+  if (millivolts >= LIION_NOTCH_MV[10]) return 100;
+  for (uint8_t i = 0; i < 10; ++i) {
+    if (millivolts <= LIION_NOTCH_MV[i + 1]) {
+      const uint32_t span = LIION_NOTCH_MV[i + 1] - LIION_NOTCH_MV[i];
+      const uint32_t offset = millivolts - LIION_NOTCH_MV[i];
+      return static_cast<uint16_t>(i * 10 + (offset * 10 + span / 2) / span);
+    }
+  }
+  return 100;
+}
+
+namespace {
+// Converts an ADC battery reading to percentage, compensating on EEGO A4 for
+// the terminal voltage boost caused by active charging current (since EEGO A4
+// cannot pause charging while sampling ADC).
+uint16_t adcMillivoltsToPercentage(uint16_t millivolts, const bool charging) {
+  if (!BoardConfig::isEegoA4()) {
+    return BatteryMonitor::percentageFromMillivolts(millivolts);
+  }
+  // Subtract ~200 mV I*R rise in CC phase, tapering linearly to 0 mV at 4200 mV
+  // as CV current tapers toward termination.
+  constexpr uint16_t kEegoChargeCompMaxMv = 200;
+  constexpr uint16_t kEegoChargeCompTaperStartMv = 4000;
+  constexpr uint16_t kEegoChargeCompFullMv = LIION_NOTCH_MV[10];
+  if (charging && millivolts > 0 && millivolts < kEegoChargeCompFullMv) {
+    const uint16_t comp =
+        millivolts <= kEegoChargeCompTaperStartMv
+            ? kEegoChargeCompMaxMv
+            : static_cast<uint16_t>((static_cast<uint32_t>(kEegoChargeCompMaxMv) *
+                                     (kEegoChargeCompFullMv - millivolts)) /
+                                    (kEegoChargeCompFullMv - kEegoChargeCompTaperStartMv));
+    millivolts = millivolts > comp ? static_cast<uint16_t>(millivolts - comp) : 0;
+  }
+  return BatteryMonitor::percentageFromMillivoltsInterpolated(millivolts);
+}
+}  // namespace

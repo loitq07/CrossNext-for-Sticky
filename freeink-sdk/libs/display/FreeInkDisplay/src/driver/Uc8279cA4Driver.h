@@ -19,24 +19,31 @@ class Uc8279cA4Driver : public PanelDriver {
   void begin(EpdBus& bus) override;
   void deepSleep(EpdBus& bus) override;
   void display(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, RefreshMode mode, bool turnOff) override;
+  bool displayStart(EpdBus& bus, const uint8_t* fb, const uint8_t* prev, RefreshMode mode, bool turnOff) override;
+  void displayFinish(EpdBus& bus, const uint8_t* fb) override;
+  bool supportsAsyncDisplay() const override { return true; }
   GrayscaleCapabilities grayscaleCapabilities(GrayscaleMode mode = GrayscaleMode::Overlay) const override {
     if (mode != GrayscaleMode::Overlay) return {};
-    return {GrayscaleEncoding::OverlayMasks, GrayscaleBase::Separate, false, false, false};
+    return {GrayscaleEncoding::OverlayMasks, GrayscaleBase::Separate, true, true, true};
   }
   void copyGrayscaleLsb(EpdBus& bus, const uint8_t* lsb) override;
   void copyGrayscaleMsb(EpdBus& bus, const uint8_t* msb) override;
+  void writeGrayscalePlaneStrip(EpdBus& bus, GrayPlane plane, const uint8_t* rows, uint16_t yStart,
+                                uint16_t numRows) override;
   void displayGray(EpdBus& bus, const uint8_t* fb, bool turnOff, const unsigned char* lut, bool factoryMode) override;
   void cleanupGrayscaleBuffers(EpdBus& bus, const uint8_t* bw) override;
 
  private:
   void hardwareReset(EpdBus& bus);
-  void initController(EpdBus& bus, bool grayMode = false);
+  void initController(EpdBus& bus, bool grayMode = false, bool seedWhite = true);
   void ensurePowerOn(EpdBus& bus);
   void loadFullLut(EpdBus& bus);
   void loadFastLut(EpdBus& bus);
   void loadGrayLut(EpdBus& bus);
   void writeFrame(EpdBus& bus, uint8_t command, const uint8_t* fb, bool invert = false);
   void fillControllerRam(EpdBus& bus, uint8_t command, uint8_t fill);
+  void startBwRefresh(EpdBus& bus, const uint8_t* fb, RefreshMode mode, bool turnOff);
+  void finishBwRefresh(EpdBus& bus, const uint8_t* fb);
   void refresh(EpdBus& bus, bool turnOff, const uint8_t* bwBaseline = nullptr);
   uint8_t* allocateGrayBuffer();
 
@@ -46,6 +53,8 @@ class Uc8279cA4Driver : public PanelDriver {
   bool _screenOn = false;
   bool _grayControllerMode = false;
   bool _redriveAfterGray = false;  // re-drive all target pixels after AA, using the requested waveform
+  bool _pendingTurnOff = false;
+  bool _pendingWriteBaseline = false;
   // begin() seeds DTM1 white, but after a reflash/reset the glass holds the
   // previous UI, so a white-assumed diff leaves it ghosting through the first
   // paint. Seed DTM1 with the inverse of the first frame instead: every pixel

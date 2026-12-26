@@ -20,8 +20,8 @@
 #include <esp_bt.h>
 #include <esp_heap_caps.h>
 #include <esp_idf_version.h>
-#if CF_DEV_TOOLS
-#include <esp_private/wifi_os_adapter.h>  // 6t test: Wi-Fi's allocator table (wifiInitBesideLink)
+#if CF_DEV_TOOLS || defined(BOARD_HAS_PSRAM)
+#include <esp_private/wifi_os_adapter.h>  // Wi-Fi allocator table (PSRAM-first on PSRAM boards)
 #include <esp_wifi.h>
 #endif
 #include <freertos/FreeRTOS.h>
@@ -3847,19 +3847,11 @@ bool setTxPower(const int dbm) {
 }
 }  // namespace leaudio
 
-#if CF_DEV_TOOLS
-// 6t test (network/WifiEarbudTest.cpp, CMD:WIFITEST): Wi-Fi beside a running earbud link. While set, the wraps below
-// leave the link up, skip the memory floor, and give Wi-Fi Espressif's smallest buffer set for a chip with PSRAM, its
-// own allocations PSRAM first (what CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP does, here at run time). Buffers Wi-Fi hands
-// to its DMA come from its _malloc_internal and stay internal.
+#if CF_DEV_TOOLS || defined(BOARD_HAS_PSRAM)
+// PSRAM-first Wi-Fi allocator table (Espressif minimal PSRAM buffer profile).
+// Buffers Wi-Fi hands to DMA use _malloc_internal and stay in internal SRAM.
 namespace {
-std::atomic<bool> s_wifiBeside{false};
-std::atomic<int> s_wifiTestCore{-1};  // 6t-5: -1 = as the framework sets it
 wifi_osi_funcs_t* s_psramFirstOsi = nullptr;  // internal RAM: Wi-Fi calls through it from IRAM code; kept once made
-// 7a-18 TEST (radio/FastWifiTest.cpp, CMD:RADIO FAST): shown the set-up below once the 6t values are in, and may
-// change it for a Wi-Fi the radio joins with the earbud link not in use. It changes nothing until the console sets
-// something there.
-void (*s_wifiInitTest)(void* cfg, const void* given) = nullptr;
 
 void* IRAM_ATTR psramFirstMalloc(size_t size) {
   return heap_caps_malloc_prefer(size, 2, MALLOC_CAP_DEFAULT | MALLOC_CAP_SPIRAM, MALLOC_CAP_DEFAULT | MALLOC_CAP_INTERNAL);
@@ -3873,6 +3865,39 @@ void* IRAM_ATTR psramFirstCalloc(size_t n, size_t size) {
                                  MALLOC_CAP_DEFAULT | MALLOC_CAP_INTERNAL);
 }
 void* IRAM_ATTR psramFirstZalloc(size_t size) { return psramFirstCalloc(1, size); }
+
+void applyPsramFirstWifiConfig(wifi_init_config_t& cfg, const wifi_init_config_t* given) {
+  cfg.static_rx_buf_num = 2;
+  cfg.static_tx_buf_num = 4;
+  cfg.ampdu_rx_enable = 0;
+  if (!s_psramFirstOsi && given && given->osi_funcs) {
+    s_psramFirstOsi = static_cast<wifi_osi_funcs_t*>(
+        heap_caps_malloc(sizeof(wifi_osi_funcs_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    if (s_psramFirstOsi) {
+      *s_psramFirstOsi = *given->osi_funcs;
+      s_psramFirstOsi->_wifi_malloc = psramFirstMalloc;
+      s_psramFirstOsi->_wifi_realloc = psramFirstRealloc;
+      s_psramFirstOsi->_wifi_calloc = psramFirstCalloc;
+      s_psramFirstOsi->_wifi_zalloc = psramFirstZalloc;
+    }
+  }
+  if (s_psramFirstOsi) cfg.osi_funcs = s_psramFirstOsi;
+}
+}  // namespace
+#endif
+
+#if CF_DEV_TOOLS
+// 6t test (network/WifiEarbudTest.cpp, CMD:WIFITEST): Wi-Fi beside a running earbud link. While set, the wraps below
+// leave the link up, skip the memory floor, and give Wi-Fi Espressif's smallest buffer set for a chip with PSRAM, its
+// own allocations PSRAM first (what CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP does, here at run time). Buffers Wi-Fi hands
+// to its DMA come from its _malloc_internal and stay internal.
+namespace {
+std::atomic<bool> s_wifiBeside{false};
+std::atomic<int> s_wifiTestCore{-1};  // 6t-5: -1 = as the framework sets it
+// 7a-18 TEST (radio/FastWifiTest.cpp, CMD:RADIO FAST): shown the set-up below once the 6t values are in, and may
+// change it for a Wi-Fi the radio joins with the earbud link not in use. It changes nothing until the console sets
+// something there.
+void (*s_wifiInitTest)(void* cfg, const void* given) = nullptr;
 }  // namespace
 namespace leaudio {
 void setWifiBesideLink(const bool on) { s_wifiBeside.store(on); }
@@ -3904,10 +3929,23 @@ extern "C" esp_err_t __real_esp_wifi_init(const void* config);
 namespace {
 constexpr uint32_t kWifiInitMinFree = 76000;
 constexpr uint32_t kWifiInitMinLargest = 26000;
+#ifdef BOARD_HAS_PSRAM
+constexpr uint32_t kWifiPsramMinFree = 42000;
+constexpr uint32_t kWifiPsramMinLargest = 16000;
+#endif
 std::atomic<bool> s_wifiRefused{false};
 // 6n: prepareForWifi() found enough just now: the set-up that follows is not measured a second time (the network
 // layer has taken its share by then, and the floors were measured before it).
 std::atomic<bool> s_wifiCleared{false};
+
+bool wifiMemoryEnough(const uint32_t freeNow, const uint32_t largest) {
+  if (freeNow >= kWifiInitMinFree && largest >= kWifiInitMinLargest) return true;
+#ifdef BOARD_HAS_PSRAM
+  return freeNow >= kWifiPsramMinFree && largest >= kWifiPsramMinLargest;
+#else
+  return false;
+#endif
+}
 }  // namespace
 namespace leaudio {
 bool wifiRefusedForMemory() { return s_wifiRefused.load(); }
@@ -3918,7 +3956,7 @@ bool prepareForWifi() {
   const bool down = beforeWifiWait(8000);
   const uint32_t freeNow = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
   const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
-  const bool enough = freeNow >= kWifiInitMinFree && largest >= kWifiInitMinLargest;
+  const bool enough = wifiMemoryEnough(freeNow, largest);
   audio::log::trace("lea: Wi-Fi wanted, link %s | internal RAM free %u, largest %u%s", down ? "down" : "NOT down",
                     (unsigned)freeNow, (unsigned)largest, enough ? "" : ": too little, not started (a restart frees it)");
   s_wifiRefused.store(!enough);
@@ -3942,18 +3980,7 @@ esp_err_t wifiInitBesideLink(const wifi_init_config_t* given) {
   // 6t-5: only when CMD:WIFITEST CORE asked. Core 0 holds the controller and the right lane's encoder.
   const int coreWas = cfg.wifi_task_core_id;
   if (s_wifiTestCore.load() >= 0) cfg.wifi_task_core_id = s_wifiTestCore.load();
-  if (!s_psramFirstOsi) {
-    s_psramFirstOsi = static_cast<wifi_osi_funcs_t*>(
-        heap_caps_malloc(sizeof(wifi_osi_funcs_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
-    if (s_psramFirstOsi) {
-      *s_psramFirstOsi = *given->osi_funcs;
-      s_psramFirstOsi->_wifi_malloc = psramFirstMalloc;
-      s_psramFirstOsi->_wifi_realloc = psramFirstRealloc;
-      s_psramFirstOsi->_wifi_calloc = psramFirstCalloc;
-      s_psramFirstOsi->_wifi_zalloc = psramFirstZalloc;
-    }
-  }
-  if (s_psramFirstOsi) cfg.osi_funcs = s_psramFirstOsi;
+  applyPsramFirstWifiConfig(cfg, given);
   if (s_wifiInitTest) s_wifiInitTest(&cfg, given);  // 7a-18 TEST: as set above unless the console asked otherwise
   const uint32_t freeBefore = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
   const uint32_t largestBefore = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
@@ -3984,7 +4011,8 @@ extern "C" esp_err_t __wrap_esp_wifi_init(const void* config) {
   const uint32_t freeNow = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
   const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
   const bool cleared = s_wifiCleared.exchange(false);
-  const bool enough = cleared || (freeNow >= kWifiInitMinFree && largest >= kWifiInitMinLargest);
+  const bool stockEnough = freeNow >= kWifiInitMinFree && largest >= kWifiInitMinLargest;
+  const bool enough = cleared || wifiMemoryEnough(freeNow, largest);
   audio::log::trace("lea: Wi-Fi set-up asked | internal RAM free %u, largest %u%s", (unsigned)freeNow,
                     (unsigned)largest, enough ? "" : ": too little, refused (a restart frees it)");
   s_wifiRefused.store(!enough);
@@ -3992,6 +4020,17 @@ extern "C" esp_err_t __wrap_esp_wifi_init(const void* config) {
     leaudio::afterWifi("too little memory to set it up");
     return ESP_ERR_NO_MEM;
   }
+#ifdef BOARD_HAS_PSRAM
+  if (!stockEnough && config != nullptr) {
+    const auto* given = static_cast<const wifi_init_config_t*>(config);
+    wifi_init_config_t cfg = *given;
+    applyPsramFirstWifiConfig(cfg, given);
+    audio::log::trace("lea: Wi-Fi using PSRAM-first allocator (%u free)", (unsigned)freeNow);
+    const esp_err_t rc = __real_esp_wifi_init(&cfg);
+    if (rc != ESP_OK) leaudio::afterWifi("it could not be set up");
+    return rc;
+  }
+#endif
   const esp_err_t rc = __real_esp_wifi_init(config);
   if (rc != ESP_OK) leaudio::afterWifi("it could not be set up");
   return rc;

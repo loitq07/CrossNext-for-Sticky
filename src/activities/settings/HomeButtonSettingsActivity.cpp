@@ -65,7 +65,10 @@ int HomeButtonSettingsActivity::actionAt(int row) const {
   if (remote) return row >= 0 && row < remoteshortcuts::COUNT ? remoteshortcuts::CHOICES[row].action : -1;
   const int count = binding == Binding::Home ? HOME_ACTION_COUNT : int(SideButtonAction::Count);
   for (int action = 0; action < count; ++action) {
-    const bool selectable = binding == Binding::Home ? selectableHomeAction(HomeButtonAction(action))
+    const bool selectable = binding == Binding::Home
+                                ? selectableHomeAction(HomeButtonAction(action)) &&
+                                      (HomeButtonAction(action) != HomeButtonAction::ToggleFrontlight ||
+                                       Frontlight.present())
                             : remote && action == int(SideButtonAction::Navigation)
                                 ? false
                                 : selectableSideAction(SideButtonAction(action)) &&

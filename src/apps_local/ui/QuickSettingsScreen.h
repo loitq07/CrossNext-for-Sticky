@@ -370,26 +370,27 @@ inline Layout layoutForRows(const fui::DeviceContext& device, bool light, bool t
   }
   int rowH = 0;
   int gap = wide ? 8 : 10;
+  const bool compactStack = !wide && light && temperature && tileRows >= 3 && safe.height < 760;
   if (tileRows == 1) {
     rowH = wide ? (bluetooth ? 110 : 120) : 140;
   } else if (tileRows == 2) {
     rowH = wide ? (bluetooth ? 100 : 110) : 128;
   } else {
-    gap = wide ? 4 : (light ? 6 : 8);
-    rowH = wide ? (light ? 48 : 72) : (light ? 84 : 120);
+    gap = wide ? 4 : (compactStack ? 4 : (light ? 6 : 8));
+    rowH = wide ? (light ? 48 : 72) : (compactStack ? 74 : (light ? 84 : 120));
   }
   out.tileRowHeight = touch ? rowH : 0;
   out.tileRowGap = touch && tileRows > 1 ? gap : 0;
-  out.tiles = fui::makeRect(x, out.profile.bottom() + (bluetooth ? (wide ? 6 : 12) : 10), width,
+  out.tiles = fui::makeRect(x, out.profile.bottom() + (bluetooth ? (wide ? 6 : (compactStack ? 8 : 12)) : 10), width,
                             touch ? (rowH * tileRows + gap * (tileRows - 1)) : 0);
-  int y = out.tiles.bottom() + (touch ? (bluetooth ? (wide ? 10 : 16) : 20) : 8);
+  int y = out.tiles.bottom() + (touch ? (compactStack ? 10 : (bluetooth ? (wide ? 10 : 16) : 20)) : 8);
   if (light) {
     const int rowW = wide && temperature ? (width - 24) / 2 : width;
-    const int sliderH = (wide && tileRows >= 3) ? 94 : (tileRows >= 3 ? 108 : 120);
+    const int sliderH = (wide && tileRows >= 3) ? 94 : (compactStack ? 96 : (tileRows >= 3 ? 108 : 120));
     out.brightness = fui::makeRect(x, y, rowW, sliderH);
     if (temperature)
       out.warmth = wide ? fui::makeRect(x + rowW + 24, y, rowW, sliderH)
-                        : fui::makeRect(x, y + sliderH + (bluetooth ? 20 : 16), rowW, sliderH);
+                        : fui::makeRect(x, y + sliderH + (compactStack ? 10 : (bluetooth ? 20 : 16)), rowW, sliderH);
     y = temperature ? out.warmth.bottom() : out.brightness.bottom();
   }
   out.bottom = std::min<int>(safe.bottom(), y + (bluetooth ? kBluetoothSpacing.footer : 54));

@@ -991,7 +991,7 @@ void HomeActivity::render(RenderLock&&) {
     return;
   }
   const bool stickyClean = BoardConfig::isSticky() && SETTINGS.cleanUiRefresh;
-  const uint8_t cleanEvery = stickyClean ? 4 : 10;
+  const uint8_t cleanEvery = stickyClean ? 4 : ((BoardConfig::isSticky() || BoardConfig::isEegoA4()) ? 6 : 10);
   const auto displayHome = [this, stickyClean, cleanEvery](const bool forceClean) {
     const bool interruptedByOverlay = stickyClean && firstRenderDone && lastHomePaint != paintclock::counter();
     const bool needClean =

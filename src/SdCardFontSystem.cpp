@@ -77,6 +77,8 @@ bool usesBundledReaderDefaults(const SdCardFontRegistry& registry, const char* f
   return !family || !family->vector;
 }
 
+constexpr uint8_t kBundledDefaultPointSizes[] = {12, 14, 16, 18};
+
 }  // namespace
 
 void SdCardFontSystem::loadReaderDefaults(GfxRenderer& renderer, uint8_t requestedSize) {
@@ -106,7 +108,7 @@ void SdCardFontSystem::loadReaderDefaults(GfxRenderer& renderer, uint8_t request
   }
   if (requestedSize)
     requestedSize =
-        snapToNearestPointSize(BITMAP_READER_POINT_SIZES, std::size(BITMAP_READER_POINT_SIZES), requestedSize);
+        snapToNearestPointSize(kBundledDefaultPointSizes, std::size(kBundledDefaultPointSizes), requestedSize);
   for (size_t n = 0; n < std::size(POINTS); ++n) {
     const uint8_t size = POINTS[n];
     if ((requestedSize && requestedSize != size) || readerDefaultId("Noto Serif", size)) continue;
@@ -154,7 +156,7 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   };
   const bool useDefaults = usesBundledReaderDefaults(registry_, SETTINGS.sdFontFamilyName);
   if (useDefaults) {
-    snapFontPointSizeTo(snapToNearestPointSize(BITMAP_READER_POINT_SIZES, std::size(BITMAP_READER_POINT_SIZES),
+    snapFontPointSizeTo(snapToNearestPointSize(kBundledDefaultPointSizes, std::size(kBundledDefaultPointSizes),
                                                SETTINGS.fontPointSize));
     loadReaderDefaults(renderer, SETTINGS.fontPointSize);
   }
@@ -282,7 +284,7 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
   const char* wantedFamily = SETTINGS.sdFontFamilyName;
   const bool useDefaults = usesBundledReaderDefaults(registry_, wantedFamily);
   if (useDefaults) {
-    snapFontPointSizeTo(snapToNearestPointSize(BITMAP_READER_POINT_SIZES, std::size(BITMAP_READER_POINT_SIZES),
+    snapFontPointSizeTo(snapToNearestPointSize(kBundledDefaultPointSizes, std::size(kBundledDefaultPointSizes),
                                                SETTINGS.fontPointSize));
     loadReaderDefaults(renderer, SETTINGS.fontPointSize);
   }

@@ -206,7 +206,7 @@ void UiListActivity::render(RenderLock&&) {
   drawFooter();
   const auto prepared = millis();
   const bool stickyClean = BoardConfig::isSticky() && SETTINGS.cleanUiRefresh;
-  const uint8_t cleanEvery = stickyClean ? 8 : 15;
+  const uint8_t cleanEvery = stickyClean ? 8 : ((BoardConfig::isSticky() || BoardConfig::isEegoA4()) ? 8 : 15);
   const bool screenChanged = stickyClean && (lastListPaint == 0 || lastListPaint != paintclock::counter());
   const bool needClean = screenChanged || (++fastRefreshesSinceClean >= cleanEvery);
   if (needClean) fastRefreshesSinceClean = 0;
