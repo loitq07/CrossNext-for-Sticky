@@ -37,20 +37,20 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Đọc to sách EPUB qua LE Audio (beta)";
-    rowSubtitles_[0] = "Mở Thêm/Menu -> Đọc to (TTS) để nghe đọc tự lật trang, chọn VI/EN, chỉnh tốc độ & âm lượng";
+    rowLabels_[0] = "1. Đọc to sách EPUB & TTS qua LE Audio";
+    rowSubtitles_[0] = "Mở Thêm/Menu -> Đọc to hoặc Apps -> TTS (LE Audio) ghép đôi tai nghe LC3 48kHz, chọn VI/EN & tốc độ";
 
-    rowLabels_[1] = "2. Ứng dụng TTS (LE Audio) riêng biệt";
-    rowSubtitles_[1] = "Mở Apps -> TTS (LE Audio) để ghép đôi tai nghe LE Audio (LC3 48kHz) và thử đọc văn bản";
+    rowLabels_[1] = "2. Highlight tự lưu kiểu Plato";
+    rowSubtitles_[1] = "Giữ ngón, kéo liền mạch rồi nhấc tay để lưu ngay; giữ 1 chữ vẫn mở Dịch / Định nghĩa";
 
-    rowLabels_[2] = "3. Cân đối icon & xem README plugin (v2.2.7)";
-    rowSubtitles_[2] = "Icon PET/Apps/Home đồng đều, xem README.md có định dạng, font UI thẻ nhớ & ẩn mục";
+    rowLabels_[2] = "3. Đọc mượt hơn, ít bóng mờ & cỡ chữ 24 pt";
+    rowSubtitles_[2] = "Dựng lớp xám PSRAM, làm sạch thường xuyên hơn, phản hồi nhanh hơn, thêm cỡ 20/22/24 pt";
 
-    rowLabels_[3] = "4. Vùng chạm 3x3, Chạm bất kỳ & Thời Tiết";
-    rowSubtitles_[3] = "Tuỳ biến lưới 3x3 khi đọc, mẫu Chạm bất kỳ (Trang sau) & Thời Tiết v2.2.4+";
+    rowLabels_[3] = "4. Ghi chú giọng nói & Truyền file web";
+    rowSubtitles_[3] = "Voice Notes ghi âm offline lưu /notes/*.wav; Truyền file trên web khôi phục ô chọn file/thư mục";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
-    rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
+    rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng & tiếng Việt qua Wi-Fi";
 
     rowLabels_[5] = "Đóng & tiếp tục sử dụng";
     rowSubtitles_[5] = "Chạm hoặc bấm Confirm để vào trang chủ";

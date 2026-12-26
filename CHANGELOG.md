@@ -1,5 +1,15 @@
 # CrossNext changes
 
+## Sticky v2.2.16 — 2026-12-27
+
+- Public release combining `v2.2.9`, `v2.2.12`, and `v2.2.14` beta features on top of `v2.2.7`.
+- Add EPUB Read Aloud and standalone **TTS (LE Audio)** app using eSpeak-NG + Bluetooth LE Audio (`LC3 48 kHz`), including the `espeak_free` `.rodata` crash fix and unique play icon in Shelf.
+- Add Plato-style hold-drag-lift auto-save highlights (`ClipSelectionActivity`, `EpubReaderActivity`, `MappedInputManager`, `ClippingsManager`).
+- Add PSRAM anti-aliasing gray-layer fallback, reduced ghosting (8 list / 6 Home / 10 reader pages), earlier prefetch, 1.5 s idle CPU delay, and 20/22/24 pt font sizes.
+- Restore **Voice Notes** in Apps with offline `.wav` recording in `/notes/` and DC-bias filtering, plus web File Transfer file/folder checkboxes.
+
+See [Sticky v2.2.16 release notes](docs/releases/CrossNext-Sticky-v2.2.16.md).
+
 ## Sticky v1.4.11 — 2026-11-11
 
 - Add Plugin Hub support: Settings → System → Plugins offers "Install Plugin Hub" until the Hub is on the SD card, then lists and installs community plugins from it.
