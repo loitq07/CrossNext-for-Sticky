@@ -34,6 +34,30 @@ bool formatKindleAddedOn(char* buf, const size_t bufSize) {
 bool ClippingsManager::saveClipping(const std::string& bookTitle, const std::string& author,
                                     const std::string& chapterTitle, const int pageNumber,
                                     const std::string& selectedText) {
+  return saveClipping(bookTitle, author, chapterTitle, pageNumber, selectedText, nullptr);
+}
+
+bool ClippingsManager::undoClipping(const Appended& appended) {
+  if (!appended.valid()) return false;
+  HalFile file = Storage.open(CLIPPINGS_PATH, O_RDWR);
+  if (!file) {
+    LOG_ERR("CLIP", "Failed to open %s to undo clipping", CLIPPINGS_PATH);
+    return false;
+  }
+  if (file.fileSize() != appended.end) {
+    LOG_ERR("CLIP", "%s changed since the clipping was added; leaving it", CLIPPINGS_PATH);
+    return false;
+  }
+  const bool ok = file.truncate(appended.start);
+  file.flush();
+  if (!ok) LOG_ERR("CLIP", "Failed to remove clipping from %s", CLIPPINGS_PATH);
+  return ok;
+}
+
+bool ClippingsManager::saveClipping(const std::string& bookTitle, const std::string& author,
+                                    const std::string& chapterTitle, const int pageNumber,
+                                    const std::string& selectedText, Appended* appended) {
+  if (appended) *appended = Appended{};
   HalFile file = Storage.open(CLIPPINGS_PATH, O_RDWR | O_CREAT | O_AT_END);
   if (!file) {
     LOG_ERR("CLIP", "Failed to open %s for append", CLIPPINGS_PATH);
@@ -78,5 +102,6 @@ bool ClippingsManager::saveClipping(const std::string& bookTitle, const std::str
     return false;
   }
 
+  if (appended) *appended = Appended{originalSize, originalSize + buffer.size()};
   return true;
 }

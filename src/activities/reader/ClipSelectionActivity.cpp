@@ -32,6 +32,10 @@ constexpr size_t FONT_PREWARM_TEXT_MAX = 2048;
 constexpr int TOUCH_DRAG_MOVEMENT_PX = 4;
 constexpr unsigned long TOUCH_PAGE_ADVANCE_HOLD_MS = 1000;
 constexpr int TOUCH_PAGE_END_DWELL_SLOP_PX = 8;
+// A reader long-press flows straight into a drag. Finger roll while holding a
+// single word must not spill onto its neighbour: that would turn a word meant
+// for Translate/Define into a two-word highlight that saves itself on lift.
+constexpr int TOUCH_HOLD_DRAG_DEADZONE_PX = 14;
 
 const char* cleanWordStart(const char* text) {
   if (!text) return "";
@@ -63,6 +67,7 @@ void ClipSelectionActivity::onEnter() {
   lineHeight = renderer.getLineHeight(fontId);
   if (!extractWords() || wordCount == 0) {
     if (wordCount == 0) LOG_ERR("CLIP", "No selectable words on current page");
+    if (initialX >= 0) mappedInput.swallowCurrentTouch();
     cancel();
     return;
   }
@@ -77,11 +82,23 @@ void ClipSelectionActivity::onEnter() {
   if (initialX >= 0) {
     const int hit = wordAt(initialX, initialY);
     if (hit < 0) {
+      mappedInput.swallowCurrentTouch();
       cancel();
       return;
     }
     selected = rangeStart = hit;
-    ignoreInitialTouch = true;
+    if (mappedInput.hasTouch() && mode == Mode::Clip) {
+      // The reader handed over a live contact: keep following the same finger.
+      touchDragSelecting = true;
+      touchDragFromHold = true;
+      touchDragHasMoved = false;
+      touchDragStartX = initialX;
+      touchDragStartY = initialY;
+      dragOffsetX = dragOffsetY = 0;
+      touchDragPageEndIndex = -1;
+    } else {
+      ignoreInitialTouch = true;
+    }
   }
   if (initialSelection && !restoreInitialSelection()) {
     initialSelectionFailed = true;
@@ -583,10 +600,12 @@ void ClipSelectionActivity::loop() {
     if (mappedInput.isScreenTouchHeld(touchX, touchY)) {
       const int deltaX = touchX - touchDragStartX;
       const int deltaY = touchY - touchDragStartY;
-      touchDragHasMoved = touchDragHasMoved || deltaX >= TOUCH_DRAG_MOVEMENT_PX || deltaX <= -TOUCH_DRAG_MOVEMENT_PX ||
-                          deltaY >= TOUCH_DRAG_MOVEMENT_PX || deltaY <= -TOUCH_DRAG_MOVEMENT_PX;
+      const int movement = touchDragFromHold ? TOUCH_HOLD_DRAG_DEADZONE_PX : TOUCH_DRAG_MOVEMENT_PX;
+      touchDragHasMoved = touchDragHasMoved || deltaX >= movement || deltaX <= -movement || deltaY >= movement ||
+                          deltaY <= -movement;
 
-      const int hit = dragWordAt(touchX + dragOffsetX, touchY + dragOffsetY);
+      const int hit =
+          touchDragFromHold && !touchDragHasMoved ? -1 : dragWordAt(touchX + dragOffsetX, touchY + dragOffsetY);
       if (hit >= 0) {
         selectIndex(hit);
       }
@@ -610,8 +629,16 @@ void ClipSelectionActivity::loop() {
       return;
     }
     touchDragSelecting = false;
+    touchDragFromHold = false;
     touchDragHasMoved = false;
     touchDragPageEndIndex = -1;
+    // Plato-style: lifting off a multi-word selection saves it at once; the
+    // reader then offers Delete/Edit instead of asking whether to save. A single
+    // word keeps the Translate/Define bar (selectionActionCount() == 2).
+    if (mode == Mode::Clip && rangeStart >= 0 && rangeStart != selected && selectionActionCount() == 1) {
+      confirmSelection(ClippingResult::Action::Clip);
+      return;
+    }
     requestUpdate();
     return;
   } else if (mappedInput.wasScreenTouchPressed(touchX, touchY)) {

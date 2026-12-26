@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <HalStorage.h>
 #include <Logging.h>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <esp_heap_caps.h>
@@ -119,6 +120,22 @@ void VoiceRecorder::stopRecording() {
   elapsedMs_ = millis() - startMs_;
   mic_.end();
   currentLevel_ = 0;
+  // Remove PDM DC bias before measuring true AC peak or running AGC, so
+  // quiet bias never gets boosted 12x and false-triggers silence checks.
+  if (pcmBuffer_ && samplesCount_ > 0) {
+    int64_t sum = 0;
+    for (size_t i = 0; i < samplesCount_; ++i) sum += pcmBuffer_[i];
+    const int32_t dcOffset = static_cast<int32_t>(sum / static_cast<int64_t>(samplesCount_));
+    int32_t acPeak = 0;
+    for (size_t i = 0; i < samplesCount_; ++i) {
+      const int32_t centered = std::clamp<int32_t>(static_cast<int32_t>(pcmBuffer_[i]) - dcOffset, -32767, 32767);
+      pcmBuffer_[i] = static_cast<int16_t>(centered);
+      const int32_t absVal = std::abs(centered);
+      if (absVal > acPeak) acPeak = absVal;
+    }
+    maxRecordedPeak_ = acPeak;
+  }
+
   // Captured audio vs wall clock: a large gap means the loop did not pump the
   // I2S ring fast enough and samples were dropped.
   LOG_INF("VOICE", "Recording stopped: %u samples (%u ms audio / %u ms wall), maxPeak: %ld",
@@ -134,9 +151,7 @@ void VoiceRecorder::stopRecording() {
     if (gain > 12.0f) gain = 12.0f;
     LOG_INF("VOICE", "Normalizing audio: peak %ld -> target 20000 (gain x%.2f)", static_cast<long>(maxRecordedPeak_), gain);
     for (size_t i = 0; i < samplesCount_; ++i) {
-      int32_t val = static_cast<int32_t>(pcmBuffer_[i] * gain);
-      if (val > 32767) val = 32767;
-      else if (val < -32767) val = -32767;
+      const int32_t val = std::clamp<int32_t>(static_cast<int32_t>(pcmBuffer_[i] * gain), -32767, 32767);
       pcmBuffer_[i] = static_cast<int16_t>(val);
     }
     maxRecordedPeak_ = 20000;

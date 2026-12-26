@@ -500,6 +500,7 @@ void EpubReaderActivity::startClipSelection(const int initialX, const int initia
     return;
   }
   if (editing) activity->setInitialSelection(*editing, pageNumber, pageCount, layoutSignature);
+  clipSelectionStarted = true;
   startActivityForResult(std::move(activity), [this, spineIndex, pageNumber, pageCount, layoutSignature, editingIndex,
                                                bookTitle = std::move(bookTitle), author = std::move(author),
                                                chapterTitle = std::move(chapterTitle)](const ActivityResult& result) {
@@ -599,8 +600,17 @@ void EpubReaderActivity::startClipSelection(const int initialX, const int initia
         spineIndex, startPage, endPage, pageCount, clipping.startWordIndex, clipping.endWordIndex, clipping.wordCount,
         chapterTitle.c_str(), paragraphIndex, clipping.text, layoutSignature, clipping.startOffset, clipping.endOffset);
     bool exported = false;
+    ClippingsManager::Appended appended;
     if (addResult == ClippingStore::AddResult::Added) {
-      exported = ClippingsManager::saveClipping(bookTitle, author, chapterTitle, startPage + 1, clipping.text);
+      exported =
+          ClippingsManager::saveClipping(bookTitle, author, chapterTitle, startPage + 1, clipping.text, &appended);
+    }
+    if (addResult == ClippingStore::AddResult::Added && mappedInput.hasTouch() && CLIPPINGS.hasClippings()) {
+      // Plato-style: the highlight is already saved and drawn; the follow-up
+      // menu is for taking it back or adjusting it, not for confirming it.
+      showSavedClippingActions(CLIPPINGS.clippingCount() - 1, appended,
+                               exported ? StrId::STR_CLIPPING_SAVED : StrId::STR_CLIPPING_EXPORT_FAILED);
+      return;
     }
     clippingMessage = addResult == ClippingStore::AddResult::LimitReached ? StrId::STR_CLIPPING_LIMIT_REACHED
                       : exported                                          ? StrId::STR_CLIPPING_SAVED
@@ -610,6 +620,29 @@ void EpubReaderActivity::startClipSelection(const int initialX, const int initia
     clippingMessageTime = millis();
     requestUpdate();
   });
+}
+
+void EpubReaderActivity::showSavedClippingActions(const size_t index, const ClippingsManager::Appended appended,
+                                                  const StrId title) {
+  if (!CLIPPINGS.clippingAt(index)) return;
+  automaticPageTurnActive = false;
+  pendingManualTurn = 0;
+  pendingManualTurnTouch = false;
+  static constexpr StrId OPTIONS[] = {StrId::STR_DELETE, StrId::STR_EDIT_CLIPPING, StrId::STR_DONE};
+  overlayPopup.show(title, OPTIONS, 3, 2, [this, index, appended](int action) {
+    if (action == 0) {
+      const bool removed = CLIPPINGS.removeClippingAt(index);
+      // Just added and never synced, so it also comes back out of the export.
+      if (removed) ClippingsManager::undoClipping(appended);
+      clippingMessage = removed ? StrId::STR_CLIPPING_REMOVED : StrId::STR_CLIPPING_DELETE_FAILED;
+      showClippingMessage = true;
+      clippingMessageTime = millis();
+    } else if (action == 1) {
+      startClipSelection(-1, -1, ClipSelectionActivity::Mode::Edit, index);
+    }
+    requestUpdate();
+  });
+  requestUpdate();
 }
 
 void EpubReaderActivity::openClippingActions(const size_t index) {
@@ -1032,10 +1065,16 @@ void EpubReaderActivity::loop() {
   if (!atEndOfBook && handleReaderTouchActions()) return;
   int selectionX = 0;
   int selectionY = 0;
-  if (!atEndOfBook && SETTINGS.touchReaderControls && mappedInput.wasScreenLongPress(selectionX, selectionY)) {
+  if (!atEndOfBook && SETTINGS.touchReaderControls &&
+      mappedInput.wasScreenLongPressKeepContact(selectionX, selectionY)) {
     automaticPageTurnActive = false;
     pendingManualTurn = 0;
+    // The contact stays live so the selection can follow the same finger
+    // (hold, drag, lift). Anything else this hold opens -- the clipping actions
+    // popup, or nothing at all -- must not also receive the lift as a tap.
+    clipSelectionStarted = false;
     startClipSelection(selectionX, selectionY);
+    if (!clipSelectionStarted) mappedInput.swallowCurrentTouch();
     return;
   }
 
