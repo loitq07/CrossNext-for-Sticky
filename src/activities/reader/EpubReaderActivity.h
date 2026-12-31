@@ -277,7 +277,7 @@ class EpubReaderActivity final : public ReaderActivity {
                           ClipSelectionActivity::Mode mode = ClipSelectionActivity::Mode::Clip,
                           size_t editingIndex = SIZE_MAX);
   void openClippingActions(size_t index);
-  // After a touch selection saves itself: Delete (undo) / Edit / Done.
+  // After a touch selection saves itself: Delete (undo) / Edit; tap outside to dismiss.
   void showSavedClippingActions(size_t index, ClippingsManager::Appended appended, StrId title);
   bool handleReaderTouchActions();
   bool handleTouchZoneAction(touchzone::Action action) override;

@@ -628,8 +628,8 @@ void EpubReaderActivity::showSavedClippingActions(const size_t index, const Clip
   automaticPageTurnActive = false;
   pendingManualTurn = 0;
   pendingManualTurnTouch = false;
-  static constexpr StrId OPTIONS[] = {StrId::STR_DELETE, StrId::STR_EDIT_CLIPPING, StrId::STR_DONE};
-  overlayPopup.show(title, OPTIONS, 3, 2, [this, index, appended](int action) {
+  static constexpr StrId OPTIONS[] = {StrId::STR_DELETE, StrId::STR_EDIT_CLIPPING};
+  overlayPopup.show(title, OPTIONS, 2, 1, [this, index, appended](int action) {
     if (action == 0) {
       const bool removed = CLIPPINGS.removeClippingAt(index);
       // Just added and never synced, so it also comes back out of the export.

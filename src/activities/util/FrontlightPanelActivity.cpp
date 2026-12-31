@@ -323,18 +323,23 @@ void FrontlightPanelActivity::runTile(const int idx, const bool longPress) {
       activityManager.requestScreenshot();
       close();
       return;
-    case quickui::Shortcut::Lock:
+    case quickui::Shortcut::Lock: {
       if (!quickui::isShortcutSupported(quickui::Shortcut::Lock)) return;
       if (touchlockhint::needed()) {
         promptTouchLockHint();
         return;
       }
-      SETTINGS.touchScreenLocked = SETTINGS.touchScreenLocked ? 0 : 1;
+      const bool wasLocked = SETTINGS.touchScreenLocked != 0;
+      SETTINGS.touchScreenLocked = wasLocked ? 0 : 1;
       mappedInput.swallowCurrentTouch();
       mappedInput.resetHomeButtonInput();
       SETTINGS.saveToFile();
+      if (wasLocked && !SETTINGS.touchScreenLocked) {
+        activityManager.showToast(tr(STR_TOUCH_UNLOCKED));
+      }
       close();
       return;
+    }
     case quickui::Shortcut::Sleep:
       persistLightSettings();
       powermenu::request(powermenu::Action::Sleep);

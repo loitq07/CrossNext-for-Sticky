@@ -63,6 +63,7 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
   // Settle physical release ownership before deriving an action from it.
   // Repeating this for the same frame's edges is idempotent.
   settleReleaseGate();
+  updateEdgeLightTracking();
   updateEdgeSwipeTracking();
   sideEvent = {};
   const uint8_t readerHeld =
@@ -278,7 +279,7 @@ void MappedInputManager::rememberTouchHeldTime() const {
 }
 
 bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
-  if (isTouchscreenLocked()) return false;
+  if (isTouchscreenLocked() || edgeLightTrack.engaged) return false;
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchTap(nx, ny)) return false;
@@ -322,7 +323,7 @@ bool MappedInputManager::tapWasHeldLong() const {
 }
 
 bool MappedInputManager::wasScreenLongPress(int& x, int& y) const {
-  if (isTouchscreenLocked()) return false;
+  if (isTouchscreenLocked() || edgeLightTrack.engaged) return false;
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchLongPress(nx, ny)) return false;
@@ -334,7 +335,7 @@ bool MappedInputManager::wasScreenLongPress(int& x, int& y) const {
 }
 
 bool MappedInputManager::wasScreenLongPressKeepContact(int& x, int& y) const {
-  if (isTouchscreenLocked()) return false;
+  if (isTouchscreenLocked() || edgeLightTrack.engaged) return false;
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchLongPress(nx, ny)) return false;
@@ -399,7 +400,7 @@ MappedInputManager::RowTouch MappedInputManager::colTouch(int& col, const int le
 }
 
 bool MappedInputManager::decodeSwipe(int& sx, int& sy, int& ex, int& ey) const {
-  if (isTouchscreenLocked()) return false;
+  if (isTouchscreenLocked() || edgeLightTrack.engaged) return false;
   float nxs = 0.0f;
   float nys = 0.0f;
   float nxe = 0.0f;
@@ -494,6 +495,93 @@ bool MappedInputManager::edgeSwipeRetained(const EdgeSwipe edge, const int sx, c
     case EdgeSwipe::None:
     default:
       return false;
+  }
+}
+
+void MappedInputManager::updateEdgeLightTracking() const {
+  edgeLight = {};
+  if (!gpio.hasTouch() || isTouchscreenLocked() || !Frontlight.present() || !edgeContext.allowEdgeLight) {
+    edgeLightTrack = {};
+    return;
+  }
+
+  const int width = renderer.getScreenWidth();
+  const int height = renderer.getScreenHeight();
+  int viTop = 0, viRight = 0, viBottom = 0, viLeft = 0;
+  renderer.getOrientedViewableTRBL(&viTop, &viRight, &viBottom, &viLeft);
+
+  int x = 0;
+  int y = 0;
+  if (wasScreenTouchPressed(x, y)) {
+    const auto action = edgelight::edgeActionAt(x, y, width, height, viLeft, viRight, SETTINGS.leftEdgeLightAction,
+                                                  SETTINGS.rightEdgeLightAction);
+    const bool supported =
+        action == edgelight::Action::Brightness ||
+        (action == edgelight::Action::Warmth && Frontlight.hasColorTemperature());
+    if (supported) {
+      edgeLightTrack.tracking = true;
+      edgeLightTrack.engaged = false;
+      edgeLightTrack.action = action;
+      edgeLightTrack.startX = x;
+      edgeLightTrack.startY = y;
+      edgeLightTrack.lastY = y;
+      edgeLightTrack.accumDy = 0;
+    } else {
+      edgeLightTrack = {};
+    }
+    return;
+  }
+
+  if (edgeLightTrack.tracking && isScreenTouchHeld(x, y)) {
+    const int absDx = std::abs(x - edgeLightTrack.startX);
+    const int absDy = std::abs(y - edgeLightTrack.startY);
+    if (!edgeLightTrack.engaged) {
+      constexpr int kCancelHorizontalPx = 24;
+      constexpr int kEngageVerticalPx = 16;
+      if (absDx > kCancelHorizontalPx && absDx > absDy) {
+        edgeLightTrack = {};
+        return;
+      }
+      if (absDy >= kEngageVerticalPx && absDy >= absDx * 2) {
+        edgeLightTrack.engaged = true;
+        edgeLightTrack.accumDy = edgeLightTrack.startY - y;
+        edgeLightTrack.lastY = y;
+        edgeTrack = {};
+      }
+    } else {
+      edgeTrack = {};
+      edgeLightTrack.accumDy += (edgeLightTrack.lastY - y);
+      edgeLightTrack.lastY = y;
+    }
+    if (edgeLightTrack.engaged) {
+      const int pxPerPct = edgelight::pixelsPerPercent(height);
+      const int steps = edgeLightTrack.accumDy / pxPerPct;
+      if (steps != 0) {
+        edgeLightTrack.accumDy -= steps * pxPerPct;
+        edgeLight = {edgeLightTrack.action, static_cast<int8_t>(std::clamp(steps, -100, 100))};
+      }
+    }
+    return;
+  }
+
+  if (edgeLightTrack.tracking && wasScreenTouchReleased()) {
+    if (edgeLightTrack.engaged) {
+      gpio.suppressTouchContact();
+      edgeTrack = {};
+    } else {
+      int sx = 0, sy = 0, ex = 0, ey = 0;
+      if (decodeSwipe(sx, sy, ex, ey)) {
+        const auto ev = edgelight::classify(sx, sy, ex, ey, width, height, viLeft, viRight,
+                                            SETTINGS.leftEdgeLightAction, SETTINGS.rightEdgeLightAction);
+        if (ev.action != edgelight::Action::None &&
+            (ev.action != edgelight::Action::Warmth || Frontlight.hasColorTemperature())) {
+          edgeLight = ev;
+          gpio.suppressTouchContact();
+          edgeTrack = {};
+        }
+      }
+    }
+    edgeLightTrack = {};
   }
 }
 

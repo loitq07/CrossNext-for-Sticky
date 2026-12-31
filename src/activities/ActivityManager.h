@@ -103,6 +103,9 @@ class ActivityManager {
   std::atomic<bool> pendingScreenshot{false};
   std::atomic<Activity*> idleWorkOwner{nullptr};
   bool sleepPreviewActive = false;  // Protected by RenderLock.
+  std::atomic<bool> toastActive{false};
+  char toastMessage[96]{};
+  uint32_t toastExpiresAtMs = 0;
   EdgeSwipeIndicator edgeSwipeIndicator;
   MappedInputManager::EdgeSwipeContext buildEdgeSwipeContext() const;
   void stepEdgeSwipeIndicator();
@@ -226,6 +229,7 @@ class ActivityManager {
   void requestUpdate(bool immediate = false);
   // Schedule a full-frame screenshot right after the next non-panel repaint.
   void requestScreenshot() { pendingScreenshot.store(true, std::memory_order_release); }
+  void showToast(const char* message, uint32_t durationMs = 2000);
   // Caller holds RenderLock; switching activity or requesting a repaint cancels this work.
   void requestIdleWork(Activity& owner);
   bool idleWorkIsCurrent(const Activity& owner) const {

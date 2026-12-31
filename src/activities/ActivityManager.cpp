@@ -13,6 +13,7 @@
 #include <VectorFontSupport.h>
 
 #include <algorithm>
+#include <cstring>
 
 #include "CrossPointSettings.h"
 #include "HapticFeedback.h"
@@ -173,6 +174,22 @@ void ActivityManager::renderTaskLoop() {
       currentActivity->render(std::move(lock));
       if (currentActivity->presentationComplete()) performance::finish(operation, currentActivity.get());
       paintedVisit.store(renderingVisit, std::memory_order_release);
+      if (toastActive.load(std::memory_order_acquire)) {
+        char msg[sizeof(toastMessage)];
+        taskENTER_CRITICAL(&activityManagerSpinlock);
+        const bool active = toastActive.load(std::memory_order_relaxed);
+        std::strncpy(msg, toastMessage, sizeof(msg));
+        msg[sizeof(msg) - 1] = '\0';
+        taskEXIT_CRITICAL(&activityManagerSpinlock);
+        if (active && msg[0] != '\0') {
+          if (lock.ownsLock()) {
+            GUI.drawPopup(renderer, msg);
+          } else {
+            RenderLock toastLock;
+            GUI.drawPopup(renderer, msg);
+          }
+        }
+      }
       if (takeShotAfterRepaint && pendingScreenshot.exchange(false, std::memory_order_acq_rel)) {
         renderer.waitRefreshComplete();
         // `lock` normally still owns the non-recursive renderingMutex here because
@@ -241,6 +258,17 @@ void ActivityManager::loop() {
   mappedInput.settleReleaseGate();
 
   if (mappedInput.consumeSuppressedRelease() && !(pendingActivity && pendingActivity->name == "Sleep")) return;
+
+  if (toastActive.load(std::memory_order_acquire)) {
+    uint32_t expiresAt = 0;
+    taskENTER_CRITICAL(&activityManagerSpinlock);
+    expiresAt = toastExpiresAtMs;
+    taskEXIT_CRITICAL(&activityManagerSpinlock);
+    if (static_cast<int32_t>(millis() - expiresAt) >= 0) {
+      toastActive.store(false, std::memory_order_release);
+      requestUpdate();
+    }
+  }
 
   if (currentActivity && currentActivity->requiresExclusiveStorageLoop()) {
     currentActivity->loop();
@@ -450,6 +478,7 @@ MappedInputManager::EdgeSwipeContext ActivityManager::buildEdgeSwipeContext() co
       (gpio.hasHomeKey() || readertext::menuTrigger(SETTINGS.readerTextTrigger) == readertext::MenuTrigger::SwipeUp);
   ctx.allowLightPanel =
       (Frontlight.present() || mappedInput.hasTouch()) && currentActivity->name != "FrontlightPanel";
+  ctx.allowEdgeLight = Frontlight.present() && currentActivity->name != "FrontlightPanel";
   return ctx;
 }
 
@@ -861,7 +890,28 @@ bool ActivityManager::skipLoopDelay() const { return currentActivity && currentA
 
 std::optional<uint32_t> ActivityManager::nextLoopWakeDelayMs(const uint32_t now) const {
   if (pendingAction != PendingAction::None || requestedUpdate.load()) return 0;
-  return currentActivity ? currentActivity->nextLoopWakeDelayMs(now) : std::nullopt;
+  auto delayMs = currentActivity ? currentActivity->nextLoopWakeDelayMs(now) : std::nullopt;
+  if (toastActive.load(std::memory_order_acquire)) {
+    uint32_t expiresAt = 0;
+    taskENTER_CRITICAL(&activityManagerSpinlock);
+    expiresAt = toastExpiresAtMs;
+    taskEXIT_CRITICAL(&activityManagerSpinlock);
+    const int32_t rem = static_cast<int32_t>(expiresAt - now);
+    const uint32_t toastDelay = rem > 0 ? static_cast<uint32_t>(rem) : 0;
+    delayMs = delayMs ? std::min(*delayMs, toastDelay) : toastDelay;
+  }
+  return delayMs;
+}
+
+void ActivityManager::showToast(const char* message, const uint32_t durationMs) {
+  if (!message || !*message) return;
+  taskENTER_CRITICAL(&activityManagerSpinlock);
+  std::strncpy(toastMessage, message, sizeof(toastMessage) - 1);
+  toastMessage[sizeof(toastMessage) - 1] = '\0';
+  toastExpiresAtMs = millis() + durationMs;
+  toastActive.store(true, std::memory_order_release);
+  taskEXIT_CRITICAL(&activityManagerSpinlock);
+  requestUpdate();
 }
 
 ScreenshotInfo ActivityManager::getScreenshotInfo() const {

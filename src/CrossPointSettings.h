@@ -334,7 +334,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   uint8_t touchPowerShortAction = 0, touchPowerLongAction = 1;
+#if FREEINK_DEVICE_EEGO_A4
+  uint8_t leftEdgeLightAction = 1, rightEdgeLightAction = 2;
+#else
   uint8_t leftEdgeLightAction = 0, rightEdgeLightAction = 0;
+#endif
   uint8_t powerWakeMode = static_cast<uint8_t>(powermenu::WakeMode::ShortPress);
   // X4 Pro: double-click power toggles the frontlight. Disabling frees the
   // power button for shortPwrBtn actions without the double-click wait.

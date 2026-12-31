@@ -31,10 +31,18 @@ inline bool nearerWord(const Rect candidate, const Rect current, const int x, co
 }
 
 inline Rect actions(const Rect safe, const int textTop, const int height, const int gap, const int preferredWidth = 0,
-                    const int anchorX = 0) {
+                    const int anchorX = 0, const int textBottom = -1) {
   const int width = preferredWidth > 0 ? std::min(safe.width, preferredWidth) : safe.width;
-  return Rect{std::clamp(anchorX, safe.x, safe.x + safe.width - width), std::max(safe.y, textTop - height - gap), width,
-              height};
+  const int aboveY = textTop - height - gap;
+  int y = aboveY;
+  if (aboveY < safe.y) {
+    if (textBottom >= 0) {
+      y = std::min(safe.y + safe.height - height, textBottom + gap);
+    } else {
+      y = safe.y;
+    }
+  }
+  return Rect{std::clamp(anchorX, safe.x, safe.x + safe.width - width), std::max(safe.y, y), width, height};
 }
 
 inline Rect button(const Rect actions, const int index, const int padding, const int count = 3) {

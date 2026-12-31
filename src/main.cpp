@@ -55,6 +55,7 @@
 #include "SdCardFontSystem.h"
 #include "SideButtonSettings.h"
 #include "WifiCredentialStore.h"
+#include "util/EdgeLightGesture.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
 #include "activities/boot_sleep/SleepActivity.h"
@@ -360,6 +361,30 @@ void saveEdgeLight(bool force = false) {
     edgeLightDirty = !SETTINGS.saveToFile();
     edgeLightChangedAt = millis();
   }
+}
+void applyEdgeLight(const edgelight::Event event) {
+  if (event.action == edgelight::Action::None || !Frontlight.present()) return;
+  const bool brightness = event.action == edgelight::Action::Brightness;
+  if (!brightness && !Frontlight.hasColorTemperature()) return;
+  const int previous = brightness ? (Frontlight.isOn() ? Frontlight.brightness() : 0) : Frontlight.warmth();
+  const int next = std::clamp(previous + event.step, 0, 100);
+  if (previous == next) return;
+  if (brightness) {
+    if (next) Frontlight.setBrightness(next);
+    Frontlight.setOn(next > 0);
+  } else {
+    Frontlight.setWarmth(next);
+    if (next) {
+      SETTINGS.frontlightWarmthMemory = next;
+      if (!Frontlight.brightness()) Frontlight.setBrightness(5);
+      Frontlight.setOn(true);
+    }
+  }
+  SETTINGS.frontlightBrightness = Frontlight.brightness();
+  SETTINGS.frontlightWarmth = Frontlight.warmth();
+  SETTINGS.frontlightOn = Frontlight.isOn();
+  edgeLightDirty = true;
+  edgeLightChangedAt = millis();
 }
 void adjustRemoteBrightness(int step) {
   if (!Frontlight.present()) return;
@@ -1568,6 +1593,7 @@ void loop() {
 #endif
 
   // Check for any user activity (button press or release) or active background work
+  applyEdgeLight(mappedInputManager.edgeLightEvent());
   saveEdgeLight();
   // devmode::holdsRadio() counts as activity. Deep sleep on this chip is a full
   // reset, so a sleeping device does not merely idle -- it leaves the network
@@ -1793,7 +1819,8 @@ void loop() {
   const bool touchLockCombo = mappedInputManager.wasTouchLockCombo();
   if ((mappedInputManager.homeButtonAction() == HomeButtonAction::ToggleTouchscreen && gpio.hasHomeKey()) ||
       touchLockCombo) {
-    SETTINGS.touchScreenLocked = SETTINGS.touchScreenLocked ? 0 : 1;
+    const bool wasLocked = SETTINGS.touchScreenLocked != 0;
+    SETTINGS.touchScreenLocked = wasLocked ? 0 : 1;
     mappedInputManager.swallowCurrentTouch();
     mappedInputManager.resetHomeButtonInput();
     SETTINGS.saveToFile();
@@ -1808,6 +1835,9 @@ void loop() {
         HalHaptics::feedback(SETTINGS.vibration != CrossPointSettings::VIBRATION_OFF, true, SETTINGS.hapticIntensity);
         if (SETTINGS.keySound) HalBuzzer::click(SETTINGS.buzzerVolume);
       }
+    }
+    if (wasLocked && !SETTINGS.touchScreenLocked) {
+      activityManager.showToast(tr(STR_TOUCH_UNLOCKED));
     }
     activityManager.requestUpdate();
   }

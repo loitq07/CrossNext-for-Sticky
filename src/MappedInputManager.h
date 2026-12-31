@@ -5,6 +5,7 @@
 #include "apps_local/readertext/ReaderMenuTrigger.h"
 #include "apps_local/ui/TouchLock.h"
 #include "util/ButtonReleaseGate.h"
+#include "util/EdgeLightGesture.h"
 #include "util/HomeButtonInput.h"
 #include "util/RemoteButtonInput.h"
 #include "util/SideButtonActions.h"
@@ -43,6 +44,7 @@ class MappedInputManager {
     bool allowHome = false;
     bool allowReaderSettings = false;
     bool allowLightPanel = false;
+    bool allowEdgeLight = false;
   };
 
   void setEdgeBackEnabled(bool enabled) { edgeBackEnabled = enabled; }
@@ -70,7 +72,11 @@ class MappedInputManager {
       edgeTrack.feedbackGiven = true;
     }
   }
-  void clearEdgeSwipeState() const { edgeTrack = {}; }
+  void clearEdgeSwipeState() const {
+    edgeTrack = {};
+    edgeLightTrack = {};
+    edgeLight = {};
+  }
 
   struct Labels {
     const char* btn1;
@@ -96,6 +102,7 @@ class MappedInputManager {
 
   // Timed logical actions can remain pending after their physical contact ends.
   uint32_t nextActionDelayMs(uint32_t now, uint32_t maximum) const;
+  edgelight::Event edgeLightEvent() const { return edgeLight; }
   void setGlobalHomeAction(HomeButtonAction action) { homeAction = action; }
   void setReaderTextContext(bool active) {
     if (!active) {
@@ -295,10 +302,20 @@ class MappedInputManager {
   bool wasBottomEdgeUpSwipe() const;
   // Fetch the pending swipe (if any) and map both endpoints to logical screen coords
   bool decodeSwipe(int& sx, int& sy, int& ex, int& ey) const;
+  void updateEdgeLightTracking() const;
   void updateEdgeSwipeTracking() const;
   EdgeSwipe classifyEdgeSwipeMotion(int sx, int sy, int cx, int cy, bool releaseCheck) const;
   bool edgeSwipeRetained(EdgeSwipe edge, int sx, int sy, int cx, int cy) const;
 
+  struct EdgeLightTrackState {
+    bool tracking = false;
+    bool engaged = false;
+    edgelight::Action action = edgelight::Action::None;
+    int startX = 0;
+    int startY = 0;
+    int lastY = 0;
+    int accumDy = 0;
+  };
   struct EdgeTrackState {
     bool tracking = false;
     int startX = 0;
@@ -318,6 +335,8 @@ class MappedInputManager {
   };
   mutable EdgeSwipeContext edgeContext{};
   mutable EdgeTrackState edgeTrack{};
+  mutable EdgeLightTrackState edgeLightTrack{};
+  mutable edgelight::Event edgeLight{};
 #if FREEINK_CAP_TOUCH
   bool wasPowerConfirmClick() const;
 #endif

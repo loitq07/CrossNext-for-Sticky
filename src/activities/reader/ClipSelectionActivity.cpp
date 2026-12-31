@@ -578,13 +578,8 @@ void ClipSelectionActivity::loop() {
         confirmSelection(selectionAction(action));
         return;
       }
-      const int first = std::min(rangeStart, selected);
-      const int last = std::max(rangeStart, selected);
-      const bool onStart = words[first].pageOffset == currentPageOffset &&
-                           selectionGeometry::contains(handleRect(first, true), touchX, touchY);
-      const bool onEnd = words[last].pageOffset == currentPageOffset &&
-                         selectionGeometry::contains(handleRect(last, false), touchX, touchY);
-      if (!onStart && !onEnd && !selectionContains(touchX, touchY)) cancel();
+      const int hitHandle = handleEndpointAt(touchX, touchY);
+      if (hitHandle < 0 && !selectionContains(touchX, touchY)) cancel();
     } else {
       const int hit = wordAt(touchX, touchY);
       if (hit < 0) {
@@ -649,13 +644,9 @@ void ClipSelectionActivity::loop() {
         return;
       const int first = std::min(rangeStart, selected);
       const int last = std::max(rangeStart, selected);
-      for (int endpoint = 0; endpoint < 2; ++endpoint) {
+      const int endpoint = handleEndpointAt(touchX, touchY);
+      if (endpoint >= 0) {
         const int index = endpoint == 0 ? first : last;
-        if (words[index].pageOffset != currentPageOffset) continue;
-        const Rect handle = handleRect(index, endpoint == 0);
-        if (touchX < handle.x || touchX >= handle.x + handle.width || touchY < handle.y ||
-            touchY >= handle.y + handle.height)
-          continue;
         selected = index;
         rangeStart = endpoint == 0 ? last : first;
         dragOffsetX = words[index].x + words[index].width / 2 - touchX;
@@ -750,11 +741,44 @@ bool ClipSelectionActivity::handleButtons(const uint8_t buttons) {
 Rect ClipSelectionActivity::handleRect(const int index, const bool start) const {
   const WordBox& word = words[index];
   const Rect safe = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
-  const int size = std::max(24, UITheme::getInstance().getMetrics().verticalSpacing * 2);
+  const int size = std::max(28, UITheme::getInstance().getMetrics().verticalSpacing * 2);
   const bool left = start != word.isRtl;
   const int edge = left ? word.x : word.x + word.width;
   return Rect{std::clamp(edge - (left ? size : 0), safe.x, safe.x + safe.width - size),
               std::clamp(word.y + textOffset() + word.height, safe.y, safe.y + safe.height - size), size, size};
+}
+
+Rect ClipSelectionActivity::handleHitRect(const int index, const bool start) const {
+  const Rect handle = handleRect(index, start);
+  const WordBox& word = words[index];
+  constexpr int kPadX = 24;
+  constexpr int kPadBottom = 24;
+  const int padTop = word.height + 12;
+  return Rect{handle.x - kPadX, handle.y - padTop, handle.width + kPadX * 2, handle.height + padTop + kPadBottom};
+}
+
+int ClipSelectionActivity::handleEndpointAt(const int x, const int y) const {
+  if (rangeStart < 0) return -1;
+  const int first = std::min(rangeStart, selected);
+  const int last = std::max(rangeStart, selected);
+  int bestEndpoint = -1;
+  int bestDistSq = INT_MAX;
+  for (int endpoint = 0; endpoint < 2; ++endpoint) {
+    const int index = endpoint == 0 ? first : last;
+    if (words[index].pageOffset != currentPageOffset) continue;
+    if (!selectionGeometry::contains(handleHitRect(index, endpoint == 0), x, y)) continue;
+    const Rect handle = handleRect(index, endpoint == 0);
+    const int cx = handle.x + handle.width / 2;
+    const int cy = handle.y + handle.height / 2;
+    const int dx = x - cx;
+    const int dy = y - cy;
+    const int distSq = dx * dx + dy * dy;
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      bestEndpoint = endpoint;
+    }
+  }
+  return bestEndpoint;
 }
 
 int ClipSelectionActivity::selectionTop() const {
@@ -765,6 +789,19 @@ int ClipSelectionActivity::selectionTop() const {
     if (words[i].pageOffset == currentPageOffset) top = std::min(top, static_cast<int>(words[i].y));
   }
   return top;
+}
+
+int ClipSelectionActivity::selectionBottom() const {
+  const int first = std::min(rangeStart, selected);
+  const int last = std::max(rangeStart, selected);
+  const int handleSize = std::max(28, UITheme::getInstance().getMetrics().verticalSpacing * 2);
+  int bottom = 0;
+  for (int i = first; i <= last; ++i) {
+    if (words[i].pageOffset == currentPageOffset) {
+      bottom = std::max(bottom, static_cast<int>(words[i].y + words[i].height) + handleSize);
+    }
+  }
+  return bottom;
 }
 
 Rect ClipSelectionActivity::actionRect() const {
@@ -791,7 +828,7 @@ Rect ClipSelectionActivity::actionRect() const {
   const int last = std::max(rangeStart, selected);
   while (first < last && words[first].pageOffset < currentPageOffset) ++first;
   return selectionGeometry::actions(safe, selectionTop(), height + padding * 2, metrics.verticalSpacing, width,
-                                    words[first].x - padding);
+                                    words[first].x - padding, selectionBottom());
 }
 
 int ClipSelectionActivity::textOffset() const {
