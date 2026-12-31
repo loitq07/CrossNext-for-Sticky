@@ -2,6 +2,20 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.2.17",
+      "prerelease": true,
+      "vi": [
+        "Sửa highlight kéo tay nắm dễ dàng hơn: mở rộng vùng chạm của 2 tay nắm đầu/cuối và tự dời thanh nút Lưu trích dẫn xuống dưới khi đoạn highlight nằm sát mép trên trang.",
+        "Popup sau khi bôi đen gọn hơn: bỏ nút Xong, chỉ giữ Xóa và Sửa đoạn đánh dấu; chạm ra ngoài popup tương đương với Xong.",
+        "Thông báo thoát chế độ không cảm ứng: hiển thị thông báo nhỏ \"Đã thoát chặn cảm ứng\" trong 2 giây khi bật lại cảm ứng (giữ Up+Down hoặc tắt trong Cài đặt)."
+      ],
+      "en": [
+        "Highlight editing handle drag fix: enlarged touch hit targets for the start/end handles and moved the Save quote bar below the selection when near the top of the page.",
+        "Streamlined saved-highlight popup: removed the Done button (keeping Delete and Edit highlight); tapping outside dismisses the popup.",
+        "No Touch exit notification: displays a brief \"Touch unlocked\" toast for 2 seconds when exiting No Touch mode (via Up+Down hold or Settings)."
+      ]
+    },
+    {
       "version": "2.2.16",
       "prerelease": false,
       "vi": [
