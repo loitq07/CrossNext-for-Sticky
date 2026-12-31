@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Đọc to sách EPUB & TTS qua LE Audio";
-    rowSubtitles_[0] = "Mở Thêm/Menu -> Đọc to hoặc Apps -> TTS (LE Audio) ghép đôi tai nghe LC3 48kHz, chọn VI/EN & tốc độ";
+    rowLabels_[0] = "1. Sửa highlight & bỏ nút Xong";
+    rowSubtitles_[0] = "Kéo tay nắm sửa highlight nhạy hơn; chạm ngoài popup sau khi bôi đen tương đương Xong";
 
-    rowLabels_[1] = "2. Highlight tự lưu kiểu Plato";
-    rowSubtitles_[1] = "Giữ ngón, kéo liền mạch rồi nhấc tay để lưu ngay; giữ 1 chữ vẫn mở Dịch / Định nghĩa";
+    rowLabels_[1] = "2. Thông báo thoát chế độ không cảm ứng";
+    rowSubtitles_[1] = "Hiện thông báo nhỏ 'Đã thoát chặn cảm ứng' trong 2 giây khi bật lại cảm ứng";
 
-    rowLabels_[2] = "3. Đọc mượt hơn, ít bóng mờ & cỡ chữ 24 pt";
-    rowSubtitles_[2] = "Dựng lớp xám PSRAM, làm sạch thường xuyên hơn, phản hồi nhanh hơn, thêm cỡ 20/22/24 pt";
+    rowLabels_[2] = "3. Đọc to EPUB & TTS qua LE Audio (v2.2.16)";
+    rowSubtitles_[2] = "Mở Thêm/Menu -> Đọc to hoặc Apps -> TTS (LE Audio) ghép đôi tai nghe LC3 48kHz";
 
-    rowLabels_[3] = "4. Ghi chú giọng nói & Truyền file web";
-    rowSubtitles_[3] = "Voice Notes ghi âm offline lưu /notes/*.wav; Truyền file trên web khôi phục ô chọn file/thư mục";
+    rowLabels_[3] = "4. Đọc mượt, cỡ chữ 24 pt & Voice Notes";
+    rowSubtitles_[3] = "Dựng lớp xám PSRAM, giảm bóng mờ, ghi âm offline /notes/*.wav & Truyền file web";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng & tiếng Việt qua Wi-Fi";

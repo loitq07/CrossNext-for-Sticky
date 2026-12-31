@@ -1,5 +1,12 @@
 # CrossNext changes
 
+## Sticky v2.2.17 (Beta) — 2026-12-31
+
+- Fix highlight edit handle dragging (`ClipSelectionActivity`, `SelectionGeometry`) and drop the **Done** button from the post-highlight popup (`EpubReaderActivity`; tapping outside dismisses it).
+- Show a 2-second `"Touch unlocked"` / `"Đã thoát chặn cảm ứng"` toast when exiting No Touch mode (`ActivityManager`, `main.cpp`, `SettingsActivity`, `FrontlightPanelActivity`).
+
+See [Sticky v2.2.17 release notes](docs/releases/CrossNext-Sticky-v2.2.17.md).
+
 ## Sticky v2.2.16 — 2026-12-27
 
 - Public release combining `v2.2.9`, `v2.2.12`, and `v2.2.14` beta features on top of `v2.2.7`.

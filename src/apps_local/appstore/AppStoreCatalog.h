@@ -458,7 +458,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "lang-vi", "VIETNAMESE", "Tiếng Việt",
     "Vietnamese interface language", "Gói ngôn ngữ giao diện tiếng Việt",
-    StoreCategory::Languages, "/languages", "vi.cplang", 502209, "490.4 KB", true, true
+    StoreCategory::Languages, "/languages", "vi.cplang", 502196, "490.4 KB", true, true
   },
   {
     "lang-ar", "ARABIC", "Tiếng Ả Rập",
