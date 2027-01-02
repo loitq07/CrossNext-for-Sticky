@@ -37,11 +37,11 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Sửa highlight & bỏ nút Xong";
-    rowSubtitles_[0] = "Kéo tay nắm sửa highlight nhạy hơn; chạm ngoài popup sau khi bôi đen tương đương Xong";
+    rowLabels_[0] = "1. Thanh trượt tiến độ kiểu Kobo";
+    rowSubtitles_[0] = "Kéo nhảy nhanh tới trang/vị trí, có chấm gốc và nút Về trang/Về %; hỗ trợ EPUB & XTC";
 
-    rowLabels_[1] = "2. Thông báo thoát chế độ không cảm ứng";
-    rowSubtitles_[1] = "Hiện thông báo nhỏ 'Đã thoát chặn cảm ứng' trong 2 giây khi bật lại cảm ứng";
+    rowLabels_[1] = "2. Sửa highlight & thoát không cảm ứng (v2.2.17)";
+    rowSubtitles_[1] = "Kéo tay nắm highlight nhạy hơn, bỏ nút Xong popup & thông báo 'Đã thoát chặn cảm ứng'";
 
     rowLabels_[2] = "3. Đọc to EPUB & TTS qua LE Audio (v2.2.16)";
     rowSubtitles_[2] = "Mở Thêm/Menu -> Đọc to hoặc Apps -> TTS (LE Audio) ghép đôi tai nghe LC3 48kHz";
