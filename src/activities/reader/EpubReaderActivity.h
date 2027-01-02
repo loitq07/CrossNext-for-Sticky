@@ -141,6 +141,19 @@ class EpubReaderActivity final : public ReaderActivity {
   // Whether the panel draws its cursor row. Button boards always do; touch
   // boards only once a button has moved it, so a tapped row is not left inverted.
   bool panelCursorShown = false;
+  struct ScrubOrigin {
+    bool active = false;
+    int spineIndex = 0;
+    int page = 0;
+    std::optional<uint32_t> offset;
+    int permille = 0;
+    int percent = 0;
+  };
+  ScrubOrigin scrubOrigin;
+  int scrubPreviewPermille = -1;
+  int scrubLastPreviewPermille = -1;
+  unsigned long scrubLastPreviewAt = 0;
+  bool scrubPreviewActive = false;
   // FreeInkUI chrome + tap targets for the overlay; created when it opens,
   // released when it closes.
   std::unique_ptr<ReaderToolbarUi> toolbarUi;
@@ -218,6 +231,11 @@ class EpubReaderActivity final : public ReaderActivity {
   void rememberCurrentContentOffset();
   bool saveProgress(int spineIndex, int currentPage, int pageCount);
   void jumpToPercent(int percent);
+  bool jumpToBookPermille(int permille);
+  int currentBookPermille() const;
+  int spineIndexForPermille(int permille, float* spineProgressOut = nullptr) const;
+  void captureScrubOrigin();
+  void restoreScrubOrigin();
   void onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction action, bool contentsSheet = false);
   // Live section position, or the values cached before a child screen
   // released the section.
@@ -227,12 +245,13 @@ class EpubReaderActivity final : public ReaderActivity {
   void openSavedItemsMenu();
   // Toolbar reader menu (see Overlay above).
   bool usesToolbarMenu() const;
-  void openOverlay(Overlay target, bool showStyle = false);
+  void openOverlay(Overlay target, bool showStyle = false, int textTab = 2);
   void closeOverlayToPage();
   void discardOverlayPage();
   void handleOverlayInput();
   void renderOverlay();
   std::string currentChapterTitle() const;
+  std::string chapterTitleForSpine(int spineIndex) const;
   // Text panel rows (font, size, line spacing, alignment, focus reading).
   // Persist + re-paginate + re-render under the open panel (live preview).
   void applyTextSettingLive();

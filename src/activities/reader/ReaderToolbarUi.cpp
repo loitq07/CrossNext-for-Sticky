@@ -20,22 +20,18 @@ extern SdCardFontSystem sdFontSystem;
 namespace fui = freeink::ui;
 
 namespace {
-constexpr fui::ActionId ACTION_DISMISS = 1;  // tap anywhere on the page above the sheet
-constexpr fui::ActionId ACTION_TOOL = 2;     // value = 0 Contents, 1 Text, 2 More
-constexpr fui::ActionId ACTION_PREV = 3;     // scrub row: previous chapter
-constexpr fui::ActionId ACTION_NEXT = 4;     // scrub row: next chapter
-constexpr fui::ActionId ACTION_SCRUB = 5;    // progress track: dragPermille along the book
-constexpr fui::ActionId ACTION_ROW = 6;      // panel list row, value = row index
-constexpr fui::ActionId ACTION_HOME = 7;     // home button
+constexpr fui::ActionId ACTION_DISMISS = 1;         // tap anywhere on the page above the sheet
+constexpr fui::ActionId ACTION_TOOL = 2;            // value = 0 Contents, 1 Text, 2 More
+constexpr fui::ActionId ACTION_PREV = 3;            // scrub row: previous chapter
+constexpr fui::ActionId ACTION_NEXT = 4;            // scrub row: next chapter
+constexpr fui::ActionId ACTION_SCRUB = 5;           // progress track: dragPermille along the book
+constexpr fui::ActionId ACTION_ROW = 6;             // panel list row, value = row index
+constexpr fui::ActionId ACTION_HOME = 7;            // home button
+constexpr fui::ActionId ACTION_BACK_TO_ORIGIN = 8;  // jump back to pre-scrub reading position
+constexpr fui::ActionId ACTION_SEARCH = 9;          // launch book search
 
-// Scrub row: two small round-cornered chapter buttons flanking a thin progress
-// track with a round knob -- the reading page's chrome is light, so the
-// controls stay slim rather than control-center sized.
-constexpr int16_t kScrubButton = 36;  // chapter step buttons (square)
-constexpr int16_t kScrubKnob = 16;    // round knob on the 2px progress track
-constexpr int16_t kScrubGap = 12;     // air between the buttons and the track
-// Tool row: a 24px glyph centred in each slot, the active slot in an outline
-// pill. The whole slot is the tap target; the row height sets its size.
+// Tool row (panel switcher): a 24px glyph centred in each slot, the active
+// slot in an outline pill. The whole slot is the tap target.
 constexpr int16_t kToolRowH = 80;
 constexpr int16_t kToolPillInset = 10;
 constexpr int kToolCount = 3;
@@ -54,7 +50,7 @@ void ReaderToolbarUi::begin() {
   resetUi();
   pending_ = Routed{};
   nav_.reset();
-  for (fui::ActionId id = ACTION_DISMISS; id <= ACTION_HOME; ++id) {
+  for (fui::ActionId id = ACTION_DISMISS; id <= ACTION_SEARCH; ++id) {
     app.on(id, &ReaderToolbarUi::onAction, this);
   }
   app.setScreen(&ReaderToolbarUi::screenFn, this);
@@ -75,10 +71,11 @@ ReaderToolbarUi::Routed ReaderToolbarUi::route(const MappedInputManager& input) 
   pending_.routed = touch.routed;
   pending_.x = touch.snap.touchX;
   pending_.y = touch.snap.touchY;
-  // Only the release commits a scrub: every held frame dispatches too
-  // (dragPermille set), and re-paginating a chapter per frame would be seconds
-  // of work per swipe.
-  if (pending_.event == Event::Scrub && !touch.snap.touchReleased) pending_.event = Event::None;
+  // While dragging, scrubCommit stays false so the reader can update a
+  // lightweight preview; touchReleased commits the actual page navigation.
+  if (pending_.event == Event::Scrub) {
+    pending_.scrubCommit = touch.snap.touchReleased;
+  }
   return pending_;
 }
 
@@ -87,7 +84,7 @@ void ReaderToolbarUi::onAction(const fui::ActionEvent& event, void* user) {
   Routed& out = self->pending_;
   out.value = event.value;
   out.permille = event.dragPermille;
-  if (event.action >= ACTION_DISMISS && event.action <= ACTION_HOME) out.event = static_cast<Event>(event.action);
+  if (event.action >= ACTION_DISMISS && event.action <= ACTION_SEARCH) out.event = static_cast<Event>(event.action);
   if (out.event == Event::Scrub && event.dragPermille < 0) out.event = Event::None;
   // A handled action repaints through the reader's own fast path, not through
   // app.invalidate(): the page underneath is the reader's to draw.
@@ -143,86 +140,28 @@ void ReaderToolbarUi::buildToolRow(UiScreen& screen, const fui::LayoutAnchor anc
 }
 
 void ReaderToolbarUi::buildToolbar(UiScreen& screen) {
-  const auto& tokens = screen.theme();
+  readertext::ProgressToolbarModel toolbarModel;
+  toolbarModel.chapterTitle = model_.chapterTitle;
+  toolbarModel.pageInfo = model_.pageInfo;
+  toolbarModel.backToLabel = model_.backToLabel;
+  toolbarModel.progressPermille = model_.progressPermille;
+  toolbarModel.originPermille = model_.originPermille;
+  toolbarModel.activeTool = model_.activeTool;
+  toolbarModel.prevChapterEnabled = model_.prevChapterEnabled;
+  toolbarModel.nextChapterEnabled = model_.nextChapterEnabled;
+  toolbarModel.contentsAvailable = model_.contentsAvailable;
+  toolbarModel.searchAvailable = model_.searchAvailable;
 
-  // Sheet height from its content: scrub row, meta line, tool row, and the
-  // air between them (a full spaceLg under the scrub row, so the progress
-  // track and its chapter buttons don't crowd the meta line).
-  const int16_t metaH = screen.target().lineHeight(tokens.smallText.font);
-  const int16_t contentH = static_cast<int16_t>(tokens.spaceMd + kScrubButton + tokens.spaceLg + metaH +
-                                                tokens.spaceSm + kToolRowH + tokens.spaceSm);
-  fui::SheetProps sheetProps;
-  sheetProps.anchor = fui::SheetEdge::Bottom;
-  sheetProps.dismissAction = ACTION_DISMISS;
-  // Grabber air matches the frontlight panel's card language (spaceLg around
-  // the grabber, spaceMd more toward the free edge) so the two sheets read as
-  // the same family.
-  sheetProps.grabberMargin = tokens.spaceLg;
-  sheetProps.grabberInset = static_cast<int16_t>(tokens.spaceLg + tokens.spaceMd);
-  const int16_t grabberBand =
-      static_cast<int16_t>(sheetProps.grabberMargin + sheetProps.grabberHeight + sheetProps.grabberInset);
-  screen.sheet(sheetProps, static_cast<int16_t>(contentH + grabberBand));
-  screen.insetContent(fui::Insets{0, tokens.spaceLg, 0, tokens.spaceLg});
-  screen.spacer(tokens.spaceMd);
+  readertext::ProgressToolbarActions actions;
+  actions.dismiss = ACTION_DISMISS;
+  actions.tool = ACTION_TOOL;
+  actions.prevChapter = ACTION_PREV;
+  actions.nextChapter = ACTION_NEXT;
+  actions.scrub = ACTION_SCRUB;
+  actions.backToOrigin = ACTION_BACK_TO_ORIGIN;
+  actions.search = ACTION_SEARCH;
 
-  // Scrub row: < [progress track + knob: tap/drag to jump] >
-  {
-    const fui::Rect band = screen.takeTop(kScrubButton, tokens.spaceLg);
-    stepProps_.label = nullptr;
-    stepProps_.icon = fui::bitmapFromIcon(icon_reader_back_24);
-    stepProps_.action = ACTION_PREV;
-    stepProps_.inputMask = fui::InputTouch;
-    stepProps_.styles.explicitlySet = true;
-    stepProps_.styles.normal.background = fui::Paint::solid(fui::Color::White);
-    stepProps_.styles.normal.foreground = fui::Paint::solid(fui::Color::Black);
-    stepProps_.styles.normal.border = fui::Paint::solid(fui::Color::Black);
-    stepProps_.styles.normal.borderWidth = 1;
-    stepProps_.styles.normal.radius = tokens.controlRadius;
-    stepProps_.styles.selected = stepProps_.styles.normal;
-    stepProps_.styles.focused = stepProps_.styles.normal;
-    stepProps_.styles.disabled = stepProps_.styles.normal;
-    stepProps_.styles.active = stepProps_.styles.normal;
-    stepProps_.styles.active.background = fui::Paint::solid(fui::Color::Black);
-    stepProps_.styles.active.foreground = fui::Paint::solid(fui::Color::White);
-    screen.button(stepProps_, fui::Rect{band.x, band.y, kScrubButton, kScrubButton});
-    stepProps_.icon = fui::bitmapFromIcon(icon_reader_next_24);
-    stepProps_.action = ACTION_NEXT;
-    screen.button(stepProps_,
-                  fui::Rect{static_cast<int16_t>(band.right() - kScrubButton), band.y, kScrubButton, kScrubButton});
-
-    // Progress: a 2px track with a solid round knob at the book position (the
-    // fill edge IS the handle, so nothing else is drawn), the scrub hit rect
-    // spanning the whole band height so a finger a little off the line still
-    // scrubs. Tap-to-jump / drag arrive as dragPermille along this rect.
-    const int16_t trackX = static_cast<int16_t>(band.x + kScrubButton + kScrubGap);
-    const int16_t trackW = static_cast<int16_t>(band.width - 2 * (kScrubButton + kScrubGap));
-    const int16_t trackY = static_cast<int16_t>(band.y + band.height / 2);
-    const fui::Paint ink = fui::Paint::solid(fui::Color::Black);
-    screen.target().fill(fui::Rect{trackX, static_cast<int16_t>(trackY - 1), trackW, 2}, ink);
-    const int permille = std::clamp(model_.progressPermille, 0, 1000);
-    const int16_t knobX = static_cast<int16_t>(trackX + (static_cast<int32_t>(trackW - 1) * permille) / 1000);
-    screen.target().fill(fui::Rect{static_cast<int16_t>(knobX - kScrubKnob / 2),
-                                   static_cast<int16_t>(trackY - kScrubKnob / 2), kScrubKnob, kScrubKnob},
-                         ink, static_cast<uint8_t>(kScrubKnob / 2));
-    screen.frame().hit(fui::Rect{trackX, band.y, trackW, band.height}, ACTION_SCRUB, 0,
-                       fui::InputTouch | fui::InputDrag);
-  }
-
-  // Meta line: chapter title (left), chapter page / book percent (right).
-  {
-    const fui::Rect line = screen.takeTop(metaH, tokens.spaceSm);
-    fui::TextStyle titleStyle = tokens.smallText;
-    titleStyle.bold = true;
-    fui::TextStyle infoStyle = tokens.smallText;
-    infoStyle.align = fui::TextAlign::Right;
-    const int16_t infoW =
-        model_.pageInfo ? screen.target().measureText(infoStyle.font, model_.pageInfo, infoStyle).width : 0;
-    const fui::Rect titleRect{line.x, line.y, static_cast<int16_t>(line.width - infoW - tokens.spaceMd), line.height};
-    if (model_.chapterTitle) screen.target().text(titleRect, model_.chapterTitle, titleStyle);
-    if (model_.pageInfo) screen.target().text(line, model_.pageInfo, infoStyle);
-  }
-
-  buildToolRow(screen, fui::LayoutAnchor::Top, 0);  // content band already spaceLg-inset
+  readertext::buildProgressToolbar(screen, toolbarModel, actions);
 }
 
 void ReaderToolbarUi::buildPanel(UiScreen& screen) {

@@ -30,13 +30,110 @@ void XtcReaderActivity::openTextSettings() {
     LOG_ERR("XTR", "OOM: page sheet");
     return;
   }
+  toolbarOpen = true;
+  scrubOrigin = {};
+  scrubPreviewPermille = -1;
+  scrubPreviewActive = false;
+  overlayPageStored = renderer.storeBwBuffer();
   settingsTab = xtc->getBitDepth() == 1 && !SETTINGS.readerBars.customized ? 1 : 3;
   pageSettings->begin();
   renderPageSettings();
   renderer.displayBuffer(HalDisplay::FAST_REFRESH);
 }
+
+int XtcReaderActivity::currentBookPermille() const {
+  if (!xtc || xtc->getPageCount() <= 1) return 0;
+  const uint32_t last = xtc->getPageCount() - 1;
+  const uint32_t clamped = std::min(currentPage, last);
+  return static_cast<int>((static_cast<uint64_t>(clamped) * 1000) / last);
+}
+
+std::string XtcReaderActivity::chapterTitleForPage(const uint32_t page) const {
+  if (!xtc) return "";
+  if (xtc->hasChapters()) {
+    const auto& chapters = xtc->getChapters();
+    const auto it = std::find_if(chapters.begin(), chapters.end(), [page](const xtc::ChapterInfo& ch) {
+      return page >= ch.startPage && page <= ch.endPage;
+    });
+    if (it != chapters.end()) {
+      return it->name.empty() ? std::string(tr(STR_UNNAMED)) : it->name;
+    }
+  }
+  return xtc->getTitle();
+}
+
+void XtcReaderActivity::captureScrubOrigin() {
+  if (scrubOrigin.active) return;
+  scrubOrigin.active = true;
+  scrubOrigin.page = currentPage;
+  scrubOrigin.permille = currentBookPermille();
+}
+
+void XtcReaderActivity::restoreScrubOrigin() {
+  if (!scrubOrigin.active) return;
+  const uint32_t target = scrubOrigin.page;
+  scrubOrigin = {};
+  scrubPreviewPermille = -1;
+  scrubPreviewActive = false;
+  currentPage = target;
+  requestUpdate();
+}
+
+void XtcReaderActivity::closePageSettings() {
+  RenderLock lock;
+  pageSettings.reset();
+  toolbarOpen = false;
+  scrubOrigin = {};
+  scrubPreviewPermille = -1;
+  scrubPreviewActive = false;
+  if (overlayPageStored) {
+    renderer.discardStoredBwBuffer();
+    overlayPageStored = false;
+  }
+  requestUpdate();
+}
+
 void XtcReaderActivity::renderPageSettings() {
   if (!pageSettings) return;
+  if (toolbarOpen) {
+    const uint32_t pageCount = std::max<uint32_t>(1, xtc->getPageCount());
+    const bool previewing = scrubPreviewActive && scrubPreviewPermille >= 0;
+    if (scrubOrigin.active && !previewing && currentPage == scrubOrigin.page) {
+      scrubOrigin = {};
+    }
+    const int displayPermille = previewing ? scrubPreviewPermille : currentBookPermille();
+    const uint32_t displayPage =
+        previewing ? (pageCount > 1
+                          ? static_cast<uint32_t>((static_cast<uint64_t>(displayPermille) * (pageCount - 1) + 500) / 1000)
+                          : 0)
+                   : std::min(currentPage, pageCount - 1);
+    const std::string chapterTitle = chapterTitleForPage(displayPage);
+    char pageInfoBuf[48];
+    std::snprintf(pageInfoBuf, sizeof(pageInfoBuf), tr(STR_READER_PAGE_OF_TOTAL), static_cast<int>(displayPage + 1),
+                  static_cast<int>(pageCount));
+    char backToBuf[48]{};
+    if (scrubOrigin.active) {
+      std::snprintf(backToBuf, sizeof(backToBuf), tr(STR_READER_BACK_TO_PAGE), static_cast<int>(scrubOrigin.page + 1));
+    }
+
+    auto& model = overlayModel;
+    model = {};
+    model.textSheet = false;
+    model.panel = false;
+    model.chapterTitle = chapterTitle.c_str();
+    model.pageInfo = pageInfoBuf;
+    model.backToLabel = scrubOrigin.active ? backToBuf : nullptr;
+    model.progressPermille = displayPermille;
+    model.originPermille = scrubOrigin.active ? scrubOrigin.permille : -1;
+    model.activeTool = -1;
+    model.prevChapterEnabled = currentPage > 0;
+    model.nextChapterEnabled = currentPage + 1 < pageCount;
+    model.contentsAvailable = xtc->hasChapters() && !xtc->getChapters().empty();
+    model.searchAvailable = false;
+    pageSettings->setModel(model);
+    pageSettings->render();
+    return;
+  }
   static constexpr StrId positions[] = {StrId::STR_HIDE, StrId::STR_BOTTOM, StrId::STR_TOP};
   static constexpr StrId refresh[] = {StrId::STR_PAGES_1,  StrId::STR_PAGES_5,  StrId::STR_PAGES_10,
                                       StrId::STR_PAGES_15, StrId::STR_PAGES_30, StrId::STR_NEVER};
@@ -119,6 +216,151 @@ bool XtcReaderActivity::handleFormatInput() {
 
   if (pageSettings) {
     const auto routed = pageSettings->route(mappedInput);
+    if (toolbarOpen) {
+      const uint32_t pageCount = std::max<uint32_t>(1, xtc->getPageCount());
+      if (routed.event == ReaderToolbarUi::Event::Home) {
+        if (routed.routed) haptic_feedback::touchAction();
+        RenderLock lock;
+        pageSettings.reset();
+        toolbarOpen = false;
+        scrubOrigin = {};
+        if (overlayPageStored) {
+          renderer.discardStoredBwBuffer();
+          overlayPageStored = false;
+        }
+        saveProgress();
+        onGoHome();
+        return true;
+      }
+      if (routed.event == ReaderToolbarUi::Event::Dismiss ||
+          mappedInput.wasReleased(MappedInputManager::Button::Back) ||
+          mappedInput.wasSwipe() == MappedInputManager::SwipeDir::Down) {
+        closePageSettings();
+        return true;
+      }
+      if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+        RenderLock lock;
+        toolbarOpen = false;
+        settingsTab = xtc->getBitDepth() == 1 && !SETTINGS.readerBars.customized ? 1 : 3;
+        settingsPage = 0;
+        if (overlayPageStored) renderer.copyStoredBwBuffer();
+        pageSettings->begin();
+        renderPageSettings();
+        renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+        return true;
+      }
+      if (routed.event == ReaderToolbarUi::Event::BackToOrigin) {
+        restoreScrubOrigin();
+        return true;
+      }
+      if (routed.event == ReaderToolbarUi::Event::PrevChapter || routed.event == ReaderToolbarUi::Event::NextChapter) {
+        const bool forward = routed.event == ReaderToolbarUi::Event::NextChapter;
+        uint32_t target = currentPage;
+        if (xtc->hasChapters() && !xtc->getChapters().empty()) {
+          const auto& chapters = xtc->getChapters();
+          int idx = -1;
+          for (size_t i = 0; i < chapters.size(); ++i) {
+            if (currentPage >= chapters[i].startPage && currentPage <= chapters[i].endPage) {
+              idx = static_cast<int>(i);
+              break;
+            }
+          }
+          if (forward) {
+            if (idx >= 0 && idx + 1 < static_cast<int>(chapters.size())) {
+              target = chapters[idx + 1].startPage;
+            } else {
+              for (const auto& ch : chapters) {
+                if (ch.startPage > currentPage) {
+                  target = ch.startPage;
+                  break;
+                }
+              }
+            }
+          } else {
+            if (idx >= 0 && currentPage > chapters[idx].startPage) {
+              target = chapters[idx].startPage;
+            } else if (idx > 0) {
+              target = chapters[idx - 1].startPage;
+            } else {
+              target = 0;
+            }
+          }
+        } else {
+          const int step = forward ? 10 : -10;
+          target = static_cast<uint32_t>(std::clamp(static_cast<int>(currentPage) + step, 0,
+                                                    static_cast<int>(pageCount) - 1));
+        }
+        if (target != currentPage) {
+          captureScrubOrigin();
+          currentPage = target;
+          requestUpdate();
+        }
+        return true;
+      }
+      if (routed.event == ReaderToolbarUi::Event::Scrub) {
+        if (!routed.scrubCommit) {
+          const int p = std::clamp(routed.permille, 0, 1000);
+          if (!scrubPreviewActive) {
+            scrubPreviewActive = true;
+            scrubLastPreviewPermille = currentBookPermille();
+            scrubLastPreviewAt = millis();
+          }
+          if (std::abs(p - scrubLastPreviewPermille) >= 15 && (millis() - scrubLastPreviewAt) >= 120) {
+            scrubPreviewPermille = p;
+            scrubLastPreviewPermille = p;
+            scrubLastPreviewAt = millis();
+            RenderLock lock;
+            if (overlayPageStored) renderer.copyStoredBwBuffer();
+            renderPageSettings();
+            renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+          }
+          return true;
+        }
+        const bool hadPreview = scrubPreviewPermille >= 0;
+        scrubPreviewActive = false;
+        scrubPreviewPermille = -1;
+        const uint32_t target =
+            pageCount > 1
+                ? static_cast<uint32_t>((static_cast<uint64_t>(std::clamp(routed.permille, 0, 1000)) * (pageCount - 1) +
+                                         500) /
+                                        1000)
+                : 0;
+        if (target != currentPage) {
+          captureScrubOrigin();
+          currentPage = target;
+          requestUpdate();
+        } else {
+          if (scrubOrigin.active && currentPage == scrubOrigin.page) scrubOrigin = {};
+          if (hadPreview) {
+            RenderLock lock;
+            if (overlayPageStored) renderer.copyStoredBwBuffer();
+            renderPageSettings();
+            renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+          }
+        }
+        return true;
+      }
+      if (routed.event == ReaderToolbarUi::Event::Tool) {
+        RenderLock lock;
+        toolbarOpen = false;
+        if (routed.value == 0) {
+          settingsTab = 2;
+        } else if (routed.value == 1) {
+          settingsTab = xtc->getBitDepth() == 1 && !SETTINGS.readerBars.customized ? 1 : 3;
+        } else {
+          settingsTab = 3;
+        }
+        settingsPage = 0;
+        if (overlayPageStored) renderer.copyStoredBwBuffer();
+        pageSettings->begin();
+        renderPageSettings();
+        renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+        return true;
+      }
+      return true;
+    }
+
+    const auto routedTab = routed;
     int swipeStep = 0;
     if (settingsTab == 2 || settingsTab == 3) {
       switch (mappedInput.wasSwipe()) {
@@ -134,44 +376,54 @@ bool XtcReaderActivity::handleFormatInput() {
           break;
       }
     }
-    if (routed.event == ReaderToolbarUi::Event::Home || (routed.event == ReaderToolbarUi::Event::Row && routed.value == readertext::GoHome)) {
-      if (routed.routed) haptic_feedback::touchAction();
+    if (routedTab.event == ReaderToolbarUi::Event::Home || (routedTab.event == ReaderToolbarUi::Event::Row && routedTab.value == readertext::GoHome)) {
+      if (routedTab.routed) haptic_feedback::touchAction();
       RenderLock lock;
       pageSettings.reset();
+      toolbarOpen = false;
+      scrubOrigin = {};
+      if (overlayPageStored) {
+        renderer.discardStoredBwBuffer();
+        overlayPageStored = false;
+      }
       saveProgress();
       onGoHome();
       return true;
     }
-    if (routed.event == ReaderToolbarUi::Event::Dismiss ||
+    if (routedTab.event == ReaderToolbarUi::Event::Dismiss ||
         (!swipeStep && mappedInput.wasReleased(MappedInputManager::Button::Back)) ||
         mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
         mappedInput.wasSwipe() == MappedInputManager::SwipeDir::Down) {
-      RenderLock lock;
-      pageSettings.reset();
-      requestUpdate();
+      closePageSettings();
       return true;
     }
-    if (routed.event == ReaderToolbarUi::Event::Tool) {
+    if (routedTab.event == ReaderToolbarUi::Event::Tool) {
       RenderLock lock;
-      settingsTab = std::clamp(routed.value, 1, 3);
+      settingsTab = std::clamp(routedTab.value, 1, 3);
       settingsPage = 0;
       pageSettings->begin();
       renderPageSettings();
       renderer.displayBuffer(HalDisplay::FAST_REFRESH);
       return true;
     }
-    if (routed.event == ReaderToolbarUi::Event::Row || swipeStep) {
-      if (!swipeStep && settingsTab == 3 && routed.value == readertext::MorePick + 1) {
+    if (routedTab.event == ReaderToolbarUi::Event::Row || swipeStep) {
+      if (!swipeStep && settingsTab == 3 && routedTab.value == readertext::MorePick + 1) {
         {
           RenderLock lock;
           pageSettings.reset();
+          toolbarOpen = false;
+          scrubOrigin = {};
+          if (overlayPageStored) {
+            renderer.discardStoredBwBuffer();
+            overlayPageStored = false;
+          }
         }
         requestFinishBook();
         return true;
       }
       {
         RenderLock lock;
-        int control = routed.value;
+        int control = routedTab.value;
         if (swipeStep || control == readertext::SheetPrevious || control == readertext::SheetNext) {
           const int count = settingsTab == 2 ? xtc->getChapters().size() : 2;
           const int capacity = readertext::sheetRowsPerPage(pageSettings->uiTarget.deviceContext(), true);
@@ -245,6 +497,11 @@ void XtcReaderActivity::renderBook() {
   renderPage();
   saveProgress();
   if (pageSettings) {
+    if (overlayPageStored) {
+      renderer.discardStoredBwBuffer();
+      overlayPageStored = false;
+    }
+    overlayPageStored = renderer.storeBwBuffer();
     renderPageSettings();
     renderer.displayBuffer(HalDisplay::FAST_REFRESH);
   }
@@ -571,6 +828,12 @@ bool XtcReaderActivity::saveFinishedPosition() {
   publishBookProgress(bookPath, 100);
   currentPage = lastSavedPage = page;
   pageSettings.reset();
+  toolbarOpen = false;
+  scrubOrigin = {};
+  if (overlayPageStored) {
+    renderer.discardStoredBwBuffer();
+    overlayPageStored = false;
+  }
   return true;
 }
 

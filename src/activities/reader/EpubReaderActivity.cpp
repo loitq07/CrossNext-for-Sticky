@@ -921,7 +921,7 @@ void EpubReaderActivity::openTextSettings() {
     pendingManualTurnTouch = false;
     overlayPopup.dismiss();
   }
-  openOverlay(Overlay::Text);
+  openOverlay(Overlay::Toolbar);
 }
 
 void EpubReaderActivity::loop() {
@@ -1366,23 +1366,28 @@ void EpubReaderActivity::loop() {
   requestUpdate();
 }
 
-void EpubReaderActivity::jumpToPercent(int percent) {
-  if (!epub) return;
+int EpubReaderActivity::currentBookPermille() const {
+  if (!epub || epub->getBookSize() == 0) return 0;
+  const float fraction = epub->calculateProgress(currentSpineIndex, chapterPosition().chapterFraction());
+  return std::clamp(static_cast<int>(fraction * 1000.0f + 0.5f), 0, 1000);
+}
+
+int EpubReaderActivity::spineIndexForPermille(int permille, float* spineProgressOut) const {
+  if (!epub) return 0;
   const size_t bookSize = epub->getBookSize();
-  if (bookSize == 0) return;
-
-  percent = clampPercent(percent);
-
-  size_t targetSize =
-      (bookSize / 100) * static_cast<size_t>(percent) + (bookSize % 100) * static_cast<size_t>(percent) / 100;
-  if (percent >= 100) targetSize = bookSize - 1;
-
   const int spineCount = epub->getSpineItemsCount();
-  if (spineCount == 0) return;
+  if (bookSize == 0 || spineCount <= 0) {
+    if (spineProgressOut) *spineProgressOut = 0.0f;
+    return 0;
+  }
+
+  permille = std::clamp(permille, 0, 1000);
+  size_t targetSize =
+      (bookSize / 1000) * static_cast<size_t>(permille) + (bookSize % 1000) * static_cast<size_t>(permille) / 1000;
+  if (permille >= 1000) targetSize = bookSize - 1;
 
   int targetSpineIndex = spineCount - 1;
   size_t prevCumulative = 0;
-
   for (int i = 0; i < spineCount; i++) {
     const size_t cumulative = epub->getCumulativeSpineItemSize(i);
     if (targetSize <= cumulative) {
@@ -1392,19 +1397,86 @@ void EpubReaderActivity::jumpToPercent(int percent) {
     }
   }
 
-  const size_t cumulative = epub->getCumulativeSpineItemSize(targetSpineIndex);
-  const size_t spineSize = (cumulative > prevCumulative) ? (cumulative - prevCumulative) : 0;
-  pendingSpineProgress =
-      (spineSize == 0) ? 0.0f : static_cast<float>(targetSize - prevCumulative) / static_cast<float>(spineSize);
-  pendingSpineProgress = std::clamp(pendingSpineProgress, 0.0f, 1.0f);
+  if (spineProgressOut) {
+    const size_t cumulative = epub->getCumulativeSpineItemSize(targetSpineIndex);
+    const size_t spineSize = (cumulative > prevCumulative) ? (cumulative - prevCumulative) : 0;
+    const float progress =
+        (spineSize == 0) ? 0.0f : static_cast<float>(targetSize - prevCumulative) / static_cast<float>(spineSize);
+    *spineProgressOut = std::clamp(progress, 0.0f, 1.0f);
+  }
+  return targetSpineIndex;
+}
+
+bool EpubReaderActivity::jumpToBookPermille(int permille) {
+  if (!epub || epub->getBookSize() == 0 || epub->getSpineItemsCount() == 0) return false;
+
+  float targetProgress = 0.0f;
+  const int targetSpineIndex = spineIndexForPermille(permille, &targetProgress);
 
   {
     RenderLock lock;
+    if (section && !formatReflowPending && targetSpineIndex == currentSpineIndex && !section->isPartial() &&
+        !section->isBuilding() && section->pageCount > 0) {
+      const int newPage =
+          std::clamp(static_cast<int>(targetProgress * static_cast<float>(section->pageCount)), 0,
+                     static_cast<int>(section->pageCount) - 1);
+      if (newPage == section->currentPage) {
+        return false;
+      }
+      clearDeferredReposition();
+      section->currentPage = newPage;
+    } else {
+      clearDeferredReposition();
+      pendingSpineProgress = targetProgress;
+      currentSpineIndex = targetSpineIndex;
+      nextPageNumber = 0;
+      pendingPercentJump = true;
+      resetSection();
+    }
+  }
+  requestUpdate();
+  return true;
+}
+
+void EpubReaderActivity::jumpToPercent(int percent) { jumpToBookPermille(clampPercent(percent) * 10); }
+
+void EpubReaderActivity::captureScrubOrigin() {
+  if (scrubOrigin.active) return;
+  const auto pos = chapterPosition();
+  scrubOrigin.active = true;
+  scrubOrigin.spineIndex = currentSpineIndex;
+  scrubOrigin.page = pos.pageIndex;
+  scrubOrigin.offset = currentPageVisibleOffset;
+  scrubOrigin.permille = currentBookPermille();
+  scrubOrigin.percent = bookPercentFor(pos);
+}
+
+void EpubReaderActivity::restoreScrubOrigin() {
+  if (!scrubOrigin.active) return;
+  const auto origin = scrubOrigin;
+  scrubOrigin = {};
+  scrubPreviewPermille = -1;
+  scrubPreviewActive = false;
+  {
+    RenderLock lock;
     clearDeferredReposition();
-    currentSpineIndex = targetSpineIndex;
-    nextPageNumber = 0;
-    pendingPercentJump = true;
-    resetSection();
+    pendingAnchor.clear();
+    pendingPageJump.reset();
+    pendingPercentJump = false;
+    pendingOffsetJump.reset();
+    if (section && currentSpineIndex == origin.spineIndex && !section->isPartial() && !section->isBuilding() &&
+        section->pageCount > 0) {
+      int targetPage = origin.page;
+      if (origin.offset.has_value()) {
+        if (const auto mapped = section->getPageForVisibleTextOffset(*origin.offset)) targetPage = *mapped;
+      }
+      section->currentPage = std::clamp(targetPage, 0, static_cast<int>(section->pageCount) - 1);
+    } else {
+      currentSpineIndex = origin.spineIndex;
+      nextPageNumber = origin.page;
+      if (origin.offset.has_value()) pendingOffsetJump = *origin.offset;
+      resetSection();
+    }
   }
   requestUpdate();
 }
@@ -3927,14 +3999,16 @@ bool EpubReaderActivity::usesToolbarMenu() const {
   return true;
 }
 
-std::string EpubReaderActivity::currentChapterTitle() const {
+std::string EpubReaderActivity::chapterTitleForSpine(const int spineIndex) const {
   if (!epub) return "";
-  const int tocIndex = epub->getTocIndexForSpineIndex(currentSpineIndex);
+  const int tocIndex = epub->getTocIndexForSpineIndex(spineIndex);
   if (tocIndex != -1) {
     return epub->getTocItem(tocIndex).title;
   }
   return tr(STR_UNNAMED);
 }
+
+std::string EpubReaderActivity::currentChapterTitle() const { return chapterTitleForSpine(currentSpineIndex); }
 
 // Paint the controls immediately; coalesce rapid adjustments before the page preview reflows.
 void EpubReaderActivity::applyTextSettingLive() {
@@ -3989,7 +4063,7 @@ void EpubReaderActivity::settleOverlayRefresh() {
   if (presentationComplete()) performance::finish(renderedOperation, this);
 }
 
-void EpubReaderActivity::openOverlay(Overlay target, const bool showStyle) {
+void EpubReaderActivity::openOverlay(Overlay target, const bool showStyle, const int textTab) {
   RenderLock lock;
   readingPace.pause();
   clearPrefetchedPage();
@@ -4009,7 +4083,12 @@ void EpubReaderActivity::openOverlay(Overlay target, const bool showStyle) {
     panelCursorShown = !mappedInput.hasTouch();
     switch (target) {
       case Overlay::Toolbar:
-        focusedTool = 0;
+        focusedTool = epub && epub->getTocItemsCount() > 0 ? 0 : 1;
+        if (previous == Overlay::None) {
+          scrubOrigin = {};
+          scrubPreviewPermille = -1;
+          scrubPreviewActive = false;
+        }
         break;
       case Overlay::Contents:
         panelIndex = std::max(0, epub->getTocIndexForSpineIndex(currentSpineIndex));
@@ -4019,10 +4098,11 @@ void EpubReaderActivity::openOverlay(Overlay target, const bool showStyle) {
         break;
       case Overlay::Text:
         textSheetView = showStyle ? readertext::SheetView::Style : readertext::SheetView::Controls;
-        textSheetTab = showStyle ? 3 : 2;
+        textSheetTab = showStyle ? 3 : textTab;
         // Choose the initial page when the Contents view reads the current chapter.
         textListPage = showStyle ? 0 : -1;
-        if (showStyle) buildMoreActions();
+        if (textSheetTab == 0) loadTextSheetSizes();
+        if (showStyle || textSheetTab == 3) buildMoreActions();
         panelIndex = 0;
         toolbarUi->nav().reset();
         break;
@@ -4081,6 +4161,9 @@ void EpubReaderActivity::closeOverlayToPage() {
   settleOverlayRefresh();
   mappedInput.resetHomeButtonInput();
   overlay = Overlay::None;
+  scrubOrigin = {};
+  scrubPreviewPermille = -1;
+  scrubPreviewActive = false;
   textSheetView = readertext::SheetView::Controls;
   overlayPopup.dismiss();  // an option picker cannot outlive its panel
   toolbarUi.reset();       // only needed while open
@@ -4178,19 +4261,47 @@ void EpubReaderActivity::renderOverlay() {
   // Panels override below: there the pill marks the open panel on every board.
   model.activeTool = (overlay == Overlay::Toolbar && !panelCursorShown) ? -1 : focusedTool;
   // Strings the model points at live here until render() returns.
-  std::string chapterTitle, pageInfo;
+  std::string chapterTitle, pageInfo, backToLabel;
 
   if (overlay == Overlay::Toolbar) {
-    chapterTitle = currentChapterTitle();
-    const int pageCount = section->estimatedTotalPages();
-    const float chapterProgress =
-        pageCount > 0 ? static_cast<float>(section->currentPage + 1) / static_cast<float>(pageCount) : 0.0f;
-    const float bookProgress = epub->calculateProgress(currentSpineIndex, chapterProgress);
-    pageInfo = std::to_string(section->currentPage + 1) + "/" + std::to_string(pageCount) + "   " +
-               std::to_string(clampPercent(static_cast<int>(bookProgress * 100.0f + 0.5f))) + "%";
+    if (scrubOrigin.active && !scrubPreviewActive && currentSpineIndex == scrubOrigin.spineIndex &&
+        section->currentPage == scrubOrigin.page && !pendingPercentJump) {
+      scrubOrigin = {};
+    }
+    const bool previewing = scrubPreviewActive && scrubPreviewPermille >= 0;
+    const int displayPermille = previewing ? scrubPreviewPermille : currentBookPermille();
+    if (previewing) {
+      const int previewSpine = spineIndexForPermille(displayPermille);
+      chapterTitle = chapterTitleForSpine(previewSpine);
+      const int pct = clampPercent((displayPermille + 5) / 10);
+      pageInfo = std::to_string(pct) + "%";
+    } else {
+      chapterTitle = currentChapterTitle();
+      const int pageCount = section->estimatedTotalPages();
+      const int pct = bookPercentFor(chapterPosition());
+      char infoBuf[48];
+      std::snprintf(infoBuf, sizeof(infoBuf), "%s · %d%%",
+                    (std::to_string(section->currentPage + 1) + "/" + std::to_string(pageCount)).c_str(), pct);
+      pageInfo = infoBuf;
+    }
+    if (scrubOrigin.active) {
+      char backBuf[48];
+      if (!previewing && scrubOrigin.spineIndex == currentSpineIndex) {
+        std::snprintf(backBuf, sizeof(backBuf), tr(STR_READER_BACK_TO_PAGE), scrubOrigin.page + 1);
+      } else {
+        std::snprintf(backBuf, sizeof(backBuf), tr(STR_READER_BACK_TO_PERCENT), scrubOrigin.percent);
+      }
+      backToLabel = backBuf;
+    }
     model.chapterTitle = chapterTitle.c_str();
     model.pageInfo = pageInfo.c_str();
-    model.progressPermille = static_cast<int>(bookProgress * 1000.0f + 0.5f);
+    model.backToLabel = backToLabel.empty() ? nullptr : backToLabel.c_str();
+    model.progressPermille = displayPermille;
+    model.originPermille = scrubOrigin.active ? scrubOrigin.permille : -1;
+    model.prevChapterEnabled = currentSpineIndex > 0 || (section && section->currentPage > 0);
+    model.nextChapterEnabled = currentSpineIndex + 1 < epub->getSpineItemsCount();
+    model.contentsAvailable = epub->getTocItemsCount() > 0;
+    model.searchAvailable = true;
     toolbarUi->setModel(model);
     toolbarUi->render();
     return;
@@ -4665,10 +4776,27 @@ void EpubReaderActivity::handleOverlayInput() {
 
   // --- Toolbar ---
   if (overlay == Overlay::Toolbar) {
+    const auto openSelectedTool = [this](int tool) {
+      if (tool == 3) {
+        {
+          RenderLock lock;
+          overlay = Overlay::None;
+          discardOverlayPage();
+          toolbarUi.reset();
+          scrubOrigin = {};
+        }
+        onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction::SEARCH);
+        return;
+      }
+      const int tab = tool == 0 ? 2 : (tool == 1 ? 0 : 3);
+      openOverlay(Overlay::Text, false, tab);
+    };
+
     switch (routed.event) {
       case ReaderToolbarUi::Event::Home: {
         RenderLock lock;
         overlay = Overlay::None;
+        scrubOrigin = {};
         discardOverlayPage();
         toolbarUi.reset();
         onGoHome();
@@ -4679,21 +4807,76 @@ void EpubReaderActivity::handleOverlayInput() {
         return;
       case ReaderToolbarUi::Event::Tool:
         focusedTool = routed.value;
-        openOverlay(toolOverlay(focusedTool));
+        openSelectedTool(focusedTool);
+        return;
+      case ReaderToolbarUi::Event::Search:
+        openSelectedTool(3);
+        return;
+      case ReaderToolbarUi::Event::BackToOrigin:
+        restoreScrubOrigin();
         return;
       case ReaderToolbarUi::Event::PrevChapter:
-        gotoSpine(currentSpineIndex - 1);
+        if (currentSpineIndex == 0 && section && section->currentPage > 0) {
+          captureScrubOrigin();
+          {
+            RenderLock lock;
+            clearDeferredReposition();
+            section->currentPage = 0;
+          }
+          requestUpdate();
+        } else if (currentSpineIndex > 0) {
+          captureScrubOrigin();
+          gotoSpine(currentSpineIndex - 1);
+        }
         return;
       case ReaderToolbarUi::Event::NextChapter:
-        gotoSpine(currentSpineIndex + 1);
+        if (currentSpineIndex + 1 < epub->getSpineItemsCount()) {
+          captureScrubOrigin();
+          gotoSpine(currentSpineIndex + 1);
+        }
         return;
-      case ReaderToolbarUi::Event::Scrub:
-        gotoSpine(static_cast<int>((static_cast<float>(routed.permille) / 1000.0f) *
-                                       static_cast<float>(epub->getSpineItemsCount() - 1) +
-                                   0.5f));
+      case ReaderToolbarUi::Event::Scrub: {
+        if (!routed.scrubCommit) {
+          const int p = std::clamp(routed.permille, 0, 1000);
+          if (!scrubPreviewActive) {
+            scrubPreviewActive = true;
+            scrubLastPreviewPermille = currentBookPermille();
+            scrubLastPreviewAt = millis();
+          }
+          if (std::abs(p - scrubLastPreviewPermille) >= 15 && (millis() - scrubLastPreviewAt) >= 120) {
+            scrubPreviewPermille = p;
+            scrubLastPreviewPermille = p;
+            scrubLastPreviewAt = millis();
+            if (overlayPageStored) {
+              RenderLock lock;
+              settleOverlayRefresh();
+              if (renderer.copyStoredBwBuffer()) {
+                renderOverlay();
+                pushOverlayRefresh();
+              }
+            }
+          }
+          return;
+        }
+        const bool hadPreview = scrubPreviewPermille >= 0;
+        scrubPreviewActive = false;
+        scrubPreviewPermille = -1;
+        captureScrubOrigin();
+        if (!jumpToBookPermille(routed.permille)) {
+          if (scrubOrigin.active && currentSpineIndex == scrubOrigin.spineIndex && section &&
+              section->currentPage == scrubOrigin.page) {
+            scrubOrigin = {};
+          }
+          if (hadPreview) fastRedraw();
+        }
         return;
+      }
       default:
         break;
+    }
+    if (mappedInput.wasSwipe() == MappedInputManager::SwipeDir::Down) {
+      closeOverlayToPage();
+      return;
     }
     if (routed.routed) return;  // a touch frame the chrome consumed (or dead space)
 
@@ -4701,26 +4884,45 @@ void EpubReaderActivity::handleOverlayInput() {
       closeOverlayToPage();
       return;
     }
-    if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
-      focusedTool = (focusedTool + 2) % 3;
-      panelCursorShown = true;
-      fastRedraw();
-      return;
-    }
-    if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
-      focusedTool = (focusedTool + 1) % 3;
+    if (mappedInput.wasReleased(MappedInputManager::Button::Left) ||
+        mappedInput.wasReleased(MappedInputManager::Button::Right)) {
+      const bool hasToc = epub->getTocItemsCount() > 0;
+      const int order[] = {0, 1, 3, 2};
+      int idx = 0;
+      for (int i = 0; i < 4; ++i) {
+        if (order[i] == focusedTool) {
+          idx = i;
+          break;
+        }
+      }
+      const int step = mappedInput.wasReleased(MappedInputManager::Button::Right) ? 1 : 3;
+      do {
+        idx = (idx + step) % 4;
+      } while (order[idx] == 0 && !hasToc);
+      focusedTool = order[idx];
       panelCursorShown = true;
       fastRedraw();
       return;
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-      openOverlay(toolOverlay(focusedTool));
+      openSelectedTool(focusedTool);
       return;
     }
     const bool prev = mappedInput.wasReleased(MappedInputManager::Button::Up);
     const bool next = mappedInput.wasReleased(MappedInputManager::Button::Down);
-    if (prev || next) {
-      gotoSpine(currentSpineIndex + (next ? 1 : -1));
+    if (prev && (currentSpineIndex > 0 || (section && section->currentPage > 0))) {
+      captureScrubOrigin();
+      if (currentSpineIndex == 0 && section && section->currentPage > 0) {
+        RenderLock lock;
+        clearDeferredReposition();
+        section->currentPage = 0;
+        requestUpdate();
+      } else {
+        gotoSpine(currentSpineIndex - 1);
+      }
+    } else if (next && currentSpineIndex + 1 < epub->getSpineItemsCount()) {
+      captureScrubOrigin();
+      gotoSpine(currentSpineIndex + 1);
     }
     return;
   }

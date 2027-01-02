@@ -17,6 +17,23 @@ class XtcReaderActivity final : public ReaderActivity {
   std::unique_ptr<ReaderToolbarUi> pageSettings;
   ReaderToolbarUi::Model overlayModel;
   int settingsTab = 0, settingsPage = 0;
+  bool toolbarOpen = false;
+  bool overlayPageStored = false;
+  struct ScrubOrigin {
+    bool active = false;
+    uint32_t page = 0;
+    int permille = 0;
+  };
+  ScrubOrigin scrubOrigin;
+  int scrubPreviewPermille = -1;
+  int scrubLastPreviewPermille = -1;
+  unsigned long scrubLastPreviewAt = 0;
+  bool scrubPreviewActive = false;
+  int currentBookPermille() const;
+  std::string chapterTitleForPage(uint32_t page) const;
+  void captureScrubOrigin();
+  void restoreScrubOrigin();
+  void closePageSettings();
   void renderPageSettings();
 
   enum class StatusBarOverlayPosition { Bottom, Top };

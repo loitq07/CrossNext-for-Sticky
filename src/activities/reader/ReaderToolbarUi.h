@@ -3,6 +3,7 @@
 #include <functional>
 #include <string>
 
+#include "../../apps_local/readertext/ReaderProgressToolbar.h"
 #include "../../apps_local/readertext/ReaderTextSheet.h"
 #include "components/UiAppHost.h"
 #include "components/lists/list.h"
@@ -26,7 +27,18 @@ class MappedInputManager;
 // clears the screen: the page stays visible around the chrome.
 class ReaderToolbarUi : public UiAppHost {
  public:
-  enum class Event { None = 0, Dismiss = 1, Tool = 2, PrevChapter = 3, NextChapter = 4, Scrub = 5, Row = 6, Home = 7 };
+  enum class Event {
+    None = 0,
+    Dismiss = 1,
+    Tool = 2,
+    PrevChapter = 3,
+    NextChapter = 4,
+    Scrub = 5,
+    Row = 6,
+    Home = 7,
+    BackToOrigin = 8,
+    Search = 9,
+  };
 
   struct Model {
     bool textSheet = false;  // The current page is the preview; no replacement header/sample.
@@ -34,8 +46,14 @@ class ReaderToolbarUi : public UiAppHost {
     bool panel = false;  // false = toolbar, true = a Contents/Text/More panel
     // Toolbar
     const char* chapterTitle = nullptr;
-    const char* pageInfo = nullptr;  // "12/40   51%"
-    int progressPermille = 0;        // 0..1000 book progress (scrub handle)
+    const char* pageInfo = nullptr;      // "Page 187 of 352" or "12/40 · 51%"
+    const char* backToLabel = nullptr;   // "Back to page 287" (nullptr when at origin)
+    int progressPermille = 0;            // 0..1000 book progress (scrub handle)
+    int originPermille = -1;             // 0..1000 starting position marker dot (-1 = hidden)
+    bool prevChapterEnabled = true;
+    bool nextChapterEnabled = true;
+    bool contentsAvailable = true;
+    bool searchAvailable = false;
     // Panel
     const char* panelTitle = nullptr;
     int itemCount = 0;
@@ -44,7 +62,7 @@ class ReaderToolbarUi : public UiAppHost {
     std::function<std::string(int)> rowValue;
     void (*rowCheckbox)(void* ctx, int index, freeink::ui::ListItem& item) = nullptr;
     void* rowCheckboxContext = nullptr;
-    // Tile row: the tool in focus (toolbar) / the open panel (panel). 0..2.
+    // Tile row: the tool in focus (toolbar) / the open panel (panel). 0..3.
     int activeTool = 0;
     // Button boards keep the theme's denser list row height (as every other
     // list does there); touch boards use FreeInkUI's finger-sized rows.
@@ -53,10 +71,11 @@ class ReaderToolbarUi : public UiAppHost {
 
   struct Routed {
     Event event = Event::None;
-    int value = 0;        // Tool: tool index; Row: row index
-    int permille = -1;    // Scrub: 0..1000 along the track
-    bool routed = false;  // the gate was open and a touch frame was routed
-    int x = 0;            // touch position of the routed frame (logical px)
+    int value = 0;             // Tool: tool index; Row: row index
+    int permille = -1;         // Scrub: 0..1000 along the track
+    bool scrubCommit = false;  // Scrub: true on release, false while dragging
+    bool routed = false;       // the gate was open and a touch frame was routed
+    int x = 0;                 // touch position of the routed frame (logical px)
     int y = 0;
   };
 
