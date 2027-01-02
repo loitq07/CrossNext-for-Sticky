@@ -2,6 +2,22 @@
   "schema": 1,
   "releases": [
     {
+      "version": "2.2.18",
+      "prerelease": true,
+      "vi": [
+        "Thanh trượt tiến độ đọc kiểu Kobo (EPUB & XTC): khi mở menu đọc sách, thanh bar gọn hiện ở mép dưới mà không che phần nội dung trang phía trên; Kéo hoặc chạm trực tiếp trên thanh trượt để nhảy nhanh tới vị trí bất kỳ (hiển thị xem trước % và tên chương khi kéo).",
+        "  - Sau khi nhảy sang trang khác, thanh trượt hiển thị chấm đen tại vị trí xuất phát và nút Về trang X / Về X% ở góc trên phải để quay lại chỉ với một chạm.",
+        "  - Nút |< / >| chuyển nhanh chương trước/sau, hàng dưới truy cập nhanh Mục lục, Cỡ chữ/Giao diện, Tìm kiếm (EPUB) và Thêm.",
+        "Bao gồm các sửa lỗi từ v2.2.17 (beta): kéo tay nắm sửa highlight nhạy hơn, popup sau khi bôi đen bỏ nút Xong, và thông báo \"Đã thoát chặn cảm ứng\"."
+      ],
+      "en": [
+        "Kobo-style reading progress slider (EPUB & XTC): opening the reader menu now brings up a compact bottom bar that keeps the book page visible above it; Drag or tap along the track to scrub to any position in the book (showing live % and chapter preview while dragging).",
+        "  - After jumping away, the track keeps a black marker dot at your starting position along with a Back to page X / Back to X% button for one-tap return.",
+        "  - Includes |< / >| chapter step buttons and quick bottom shortcuts to Contents, Text/Layout, Search (EPUB), and More.",
+        "Includes all fixes from v2.2.17 (beta): easier highlight handle dragging, streamlined post-highlight popup without Done button, and \"Touch unlocked\" toast."
+      ]
+    },
+    {
       "version": "2.2.17",
       "prerelease": true,
       "vi": [
